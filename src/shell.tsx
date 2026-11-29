@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Image, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Image, Platform, Pressable, RefreshControl, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import * as Updates from 'expo-updates';
@@ -157,10 +157,11 @@ function BottomFade({ solid, height }: { solid: number; height: number }) {
 
 // One continuous glass bar: the mark, the chapter's name, the streak chip and your profile.
 function Header() {
+  const win = useWindowDimensions();
   return (
     <Glass style={st.header}>
       <Image source={require('../assets/mark.png')} style={st.logo} resizeMode="contain" />
-      <Text style={st.topName} numberOfLines={1}>{CHAPTER.name}</Text>
+      <Text style={st.topName} numberOfLines={1}>{win.width < 400 ? 'CTeen GN' : CHAPTER.name}</Text>
       <HeaderButtons />
     </Glass>
   );

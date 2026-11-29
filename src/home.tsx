@@ -51,7 +51,7 @@ export function Home() {
   const measure = () => wrap.current?.measureInWindow((_x, y) => { const at = Math.round(y - bandH); if (Number.isFinite(at) && Math.abs(at - startY) > 3) setStartY(at); });
   useEffect(() => { const t = setTimeout(measure, 150); return () => clearTimeout(t); }, [liveAlert, now, bandH, win.height]);
   const top = Math.max(insets.top + 58 + 16, startY);
-  const visible = Math.max(430, win.height - top - insets.bottom - TAB_BAR - 40 - (invites.length ? bandH : 0));
+  const visible = Math.max(340, win.height - top - insets.bottom - TAB_BAR - 40 - (invites.length ? bandH : 0));
   const pageH = visible - DATE_ROW - HINT_ROW;
   // which page the carousel is on (the marker beside the date changes it too)
   const scroller = useRef<ScrollView>(null);
@@ -205,7 +205,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   if (isPoster) {
     // from the width first: at least 62% of the screen, as tall as the screen allows beyond that, never wider than the column
     const byHeight = Math.floor((availH - 24) * ratio);
-    imgW = Math.min(col - 24, Math.max(byHeight, Math.round(win.width * 0.62)));
+    imgW = Math.min(col - 24, Math.max(byHeight, Math.round(win.width * (win.height < 740 ? 0.4 : 0.62))));
     imgH = Math.round(imgW / ratio);
     panelW = imgW + 24; panelH = imgH + 24;
   } else if (picture) {
