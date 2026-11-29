@@ -458,7 +458,7 @@ function WrapClock({ until }: { until: number }) {
   }, []);
   const s = Math.max(0, Math.floor((until - now) / 1000));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-  return <Text style={st.clock} numberOfLines={1} accessibilityLabel={`${h} hours ${m} minutes left`}>{h}:{pad2(m)}:{pad2(s % 60)}</Text>;
+  return <Text style={st.clock} accessibilityLabel={`${h} hours ${m} minutes left`}>{h}:{pad2(m)}:{pad2(s % 60)}</Text>;
 }
 
 // Any other live challenge: one row under the scoreboard.
@@ -666,8 +666,8 @@ const st = StyleSheet.create({
   scoreBig: { flexDirection: 'row', alignItems: 'baseline', marginTop: 1.7, marginBottom: -2 },
   scoreNum: { fontFamily: F.num, fontSize: 54, lineHeight: 51, color: C.blue, paddingRight: 7 },
   scoreOf: { fontFamily: F.boldItalic, fontSize: 24, lineHeight: 26, color: C.faint, textTransform: 'uppercase', marginLeft: -2, paddingRight: 3 },
-  scoreRight: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '62%' },
-  clock: { fontFamily: F.display, fontSize: 26, lineHeight: 28, letterSpacing: 0.3, color: C.orangeText, fontVariant: ['tabular-nums'], textAlign: 'right', paddingRight: 4, marginRight: -4 },
+  scoreRight: { alignItems: 'flex-end', flexShrink: 0 },
+  clock: { fontFamily: F.display, fontSize: 26, lineHeight: 28, letterSpacing: 0.3, color: C.orangeText, fontVariant: ['tabular-nums'], textAlign: 'right', paddingRight: 4, marginRight: -4, flexShrink: 0 },
   sideLabel: { marginTop: 4, lineHeight: 12, letterSpacing: 1.92, textAlign: 'right' },
   scoreBtn: { marginTop: 7, alignSelf: 'flex-end' },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
