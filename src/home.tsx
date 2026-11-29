@@ -79,17 +79,17 @@ export function Home() {
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
       {/* Nothing below the page may show behind the glass tab bar at rest: start well below it, then reveal each section as it scrolls up */}
-      <View style={{ height: insets.bottom + TAB_BAR + 40 }} />
+      <View style={{ height: 48 }} />
       {main ? (
-        <Reveal>
+        <>
           <Scoreboard ch={main} />
           {others.map((c, i) => <ChallengeRow key={c.id} ch={c} last={i === others.length - 1} />)}
-        </Reveal>
+        </>
       ) : null}
-      <Reveal><WeeklyEvents /></Reveal>
-      <Reveal><OnTheMenu /></Reveal>
-      <Reveal><FromRabbi /></Reveal>
-      <Reveal><ShabbatBand /></Reveal>
+      <WeeklyEvents />
+      <OnTheMenu />
+      <FromRabbi />
+      <ShabbatBand />
     </>
   );
 }
@@ -382,7 +382,7 @@ function Scoreboard({ ch, style }: { ch: Challenge; style?: StyleProp<ViewStyle>
     <Band group onPress={card.open} style={[st.status, style]}>
       <View style={st.scoreTop}>
         <View style={st.scoreLeft} accessible accessibilityRole="button" accessibilityLabel={`${ch.title}. ${card.line}`}>
-          <Label numberOfLines={1} style={st.scoreLabel}>{mine ? `${short} · ${daily ? 'Day' : 'Week'}` : short}</Label>
+          <Label numberOfLines={1} style={st.scoreLabel}>{short}</Label>
           <View style={st.scoreBig}>
             <Text style={st.scoreNum}>{number}</Text>
             <Text style={st.scoreOf}>{mine ? `/${ch.goal}` : daily ? 'days' : 'weeks'}</Text>
@@ -613,7 +613,7 @@ const st = StyleSheet.create({
   rowRule: { borderBottomWidth: 1, borderBottomColor: C.line },
   rowLast: {},
   lineText: { flex: 1, minWidth: 0 },
-  lineTitle: { ...display(22) },
+  lineTitle: { ...T.h3 },
   lineSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
   thumb: { width: 56, height: 56, borderRadius: R.print, backgroundColor: C.card },
   status: { paddingTop: 16, paddingBottom: 16 },
@@ -650,8 +650,8 @@ const st = StyleSheet.create({
   line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 8 },
   small: { marginTop: 8 },
   btn: { marginTop: 16, marginBottom: 0 },
-  btnRow: { flexDirection: 'row', gap: 12 },
-  btnMain: { flex: 1 },
+  btnRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  btnMain: { minWidth: 152 },
   btnSide: { minWidth: 112 },
   chips: { gap: 8, alignItems: 'stretch' },
   panel: { marginTop: 16, marginBottom: 16, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
@@ -673,7 +673,7 @@ const st = StyleSheet.create({
   // the scoreboard
   scoreTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   scoreLeft: { flexShrink: 1, minWidth: 0 },
-  scoreLabel: { lineHeight: 12, letterSpacing: 1.92 },
+  scoreLabel: { lineHeight: 19, letterSpacing: 0 },
   // The number's own line is taller here than on the mockup (so its top is never clipped on the
   // phone); the two margins take that back, so the label above and the bars below sit where they do there.
   scoreBig: { flexDirection: 'row', alignItems: 'baseline', marginTop: 1.7, marginBottom: -2 },

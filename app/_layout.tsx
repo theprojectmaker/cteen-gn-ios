@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
-import { Appearance, Platform, Text, View } from 'react-native';
+import { Appearance, Image, Platform, Text, View } from 'react-native';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { C, PREFS, T } from '../src/theme';
@@ -104,7 +104,8 @@ export default function RootLayout() {
   });
   const [waited, setWaited] = useState(false);
   useEffect(() => { const t = setTimeout(() => setWaited(true), 1500); return () => clearTimeout(t); }, []);
-  if (!fontsReady && !fontError && !waited) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  // while the fonts load: the same dark backdrop with the mark (never a white or blank flash)
+  if (!fontsReady && !fontError && !waited) return <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><Image source={require('../assets/mark.png')} style={{ width: 93, height: 120 }} resizeMode="contain" /></View>;
   return (
     <StoreProvider>
       <Root />
