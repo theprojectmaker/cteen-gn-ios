@@ -11,7 +11,7 @@ import { wrapWindow } from './zmanim';
 import { WrapBanner, useWrapStatus } from './wrap';
 import { Glass } from './glass';
 import { ShabbatTab } from './shabbatTab';
-import { Avatar, Backdrop, Band, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
+import { Avatar, Backdrop, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
 import { CHAPTER, challengeFits, doneThisPeriod, open, streak, useShabbat, useStore, type Alert } from './store';
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
@@ -68,6 +68,8 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
   const [refreshing, setRefreshing] = useState(false);
   const enter = useRef(new Animated.Value(PREFS.reduceMotion ? 1 : 0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollAt = useRef(0); // the same position as a plain number, for sections that measure themselves
+  const scrollCtx = useRef({ y: scrollY, at: scrollAt }).current;
   // Ease in once when the page first opens; coming back to a tab is instant (no flicker).
   useEffect(() => {
     if (PREFS.reduceMotion) return;
@@ -90,13 +92,13 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
         scrollIndicatorInsets={{ top: barBottom }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: NATIVE_DRIVER })}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: NATIVE_DRIVER, listener: (e: { nativeEvent: { contentOffset: { y: number } } }) => { scrollAt.current = e.nativeEvent.contentOffset.y; } })}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.blue} colors={[C.blue]} progressViewOffset={barBottom + 8} />}>
         <View style={st.col}>
           {/* at most one banner at a time, the most urgent one */}
           {wrapBanner ? <WrapBanner /> : liveAlert ? <TopAlert alert={liveAlert} /> : noShabbat ? null : <ShabbatBanner />}
           <Animated.View style={{ opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
-            {children}
+            <ScrollCtx.Provider value={scrollCtx}>{children}</ScrollCtx.Provider>
           </Animated.View>
         </View>
       </Animated.ScrollView>

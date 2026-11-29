@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
-import { Band, BrushTag, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth } from './look';
+import { Band, BrushTag, CountChip, Reveal, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth } from './look';
 import { useChallengeCard } from './rewards';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
@@ -76,16 +76,18 @@ export function Home() {
       <View onLayout={(ev) => { const w = Math.round(ev.nativeEvent.layout.width); if (w > 0 && w !== cw) setCw(w); }}>
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
+      {/* Nothing below the page may show behind the glass tab bar at rest: start well below it, then reveal each section as it scrolls up */}
+      <View style={{ height: insets.bottom + TAB_BAR + 40 }} />
       {main ? (
-        <>
-          <Scoreboard ch={main} style={{ marginTop: GAP }} />
+        <Reveal>
+          <Scoreboard ch={main} />
           {others.map((c, i) => <ChallengeRow key={c.id} ch={c} last={i === others.length - 1} />)}
-        </>
+        </Reveal>
       ) : null}
-      <WeeklyEvents />
-      <OnTheMenu />
-      <FromRabbi />
-      <ShabbatBand />
+      <Reveal><WeeklyEvents /></Reveal>
+      <Reveal><OnTheMenu /></Reveal>
+      <Reveal><FromRabbi /></Reveal>
+      <Reveal><ShabbatBand /></Reveal>
     </>
   );
 }
