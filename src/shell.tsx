@@ -10,7 +10,7 @@ import { Icon, challengeIcon } from './icons';
 import { wrapWindow } from './zmanim';
 import { WrapBanner, useWrapStatus } from './wrap';
 import { Glass } from './glass';
-import { ShabbatTab } from './shabbatTab';
+import { ShabbatButton, ShabbatTab } from './shabbatTab';
 import { Avatar, Backdrop, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
 import { CHAPTER, challengeFits, doneThisPeriod, open, streak, useShabbat, useStore, type Alert } from './store';
 
@@ -161,7 +161,7 @@ function Header() {
   return (
     <Glass style={st.header}>
       <Image source={require('../assets/mark.png')} style={st.logo} resizeMode="contain" />
-      <Text style={st.topName} numberOfLines={1}>{win.width < 400 ? 'CTeen GN' : CHAPTER.name}</Text>
+      <Text style={st.topName} numberOfLines={1}>{win.width < 460 ? 'CTeen GN' : CHAPTER.name}</Text>
       <HeaderButtons />
     </Glass>
   );
@@ -208,6 +208,7 @@ function HeaderButtons() {
           </View>
         </Pressable>
       ) : null}
+      <ShabbatButton />
       <Pressable onPress={() => router.push('/inbox')} style={({ pressed }) => [st.bell, pressed && { opacity: 0.6 }]} hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }} accessibilityRole="button" accessibilityLabel={inboxUnread ? `Inbox, ${inboxUnread} new` : 'Inbox'}>
         <Icon name="bell" size={22} color={C.ink} stroke={1.9} />
         {inboxUnread ? <View style={st.bellDot} /> : null}
