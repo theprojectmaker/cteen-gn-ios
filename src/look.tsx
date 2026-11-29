@@ -262,7 +262,7 @@ export function Band({ children, tone = 'plain', onPress, group, accessibilityLa
   );
 }
 const bn = StyleSheet.create({
-  box: { paddingTop: 18, paddingBottom: 18, paddingHorizontal: SP.gutter, borderRadius: R.photo },
+  box: { paddingTop: 16, paddingBottom: 16, paddingHorizontal: SP.gutter, borderRadius: R.photo },
   panel: { backgroundColor: C.raised, borderWidth: 1, borderColor: C.line },
   flat: { borderWidth: 1, borderColor: C.line },
   orange: { backgroundColor: C.orange },
@@ -312,7 +312,7 @@ export function Label({ children, tone = 'sub', size = 12, numberOfLines, onPres
   children: React.ReactNode; tone?: Tone; size?: 11 | 12 | 13; numberOfLines?: number; onPress?: () => void; accessibilityLabel?: string; style?: StyleProp<TextStyle>;
 }) {
   const text = (
-    <Text numberOfLines={numberOfLines} style={[lb.text, { fontSize: size, lineHeight: size + 3, letterSpacing: size === 13 ? 2.1 : size === 11 ? 1.8 : 2, color: TONES[tone] }, style]}>
+    <Text numberOfLines={numberOfLines} style={[lb.text, { fontSize: Math.max(size, 13), lineHeight: Math.round(Math.max(size, 13) * 1.4), color: TONES[tone] }, style]}>
       {children}
     </Text>
   );
@@ -324,7 +324,7 @@ export function Label({ children, tone = 'sub', size = 12, numberOfLines, onPres
   );
 }
 const lb = StyleSheet.create({
-  text: { fontFamily: F.bold, textTransform: 'uppercase' },
+  text: { fontWeight: '600' },
   pressed: { opacity: 0.55 },
 });
 
@@ -381,7 +381,7 @@ export function Stat({ value, label, size = 40, tone = 'ink', align = 'left', st
   return (
     <View style={[{ alignItems: side }, style]}>
       <Text style={numeral(size, TONES[tone])} numberOfLines={1}>{value}</Text>
-      <Label style={{ marginTop: 2 }}>{label}</Label>
+      <Label style={{ marginTop: 4 }}>{label}</Label>
     </View>
   );
 }
@@ -428,9 +428,9 @@ export function heroType(title: string, width = 339): TextStyle {
 export type SlabKind = 'cyan' | 'orange' | 'paper' | 'outline' | 'ghost' | 'danger';
 export type SlabSize = 'lg' | 'md' | 'chip';
 const SLAB_SIZE = {
-  lg: { h: 48, r: R.btn, font: 23, pad: 20, icon: 20, gap: 8 },
-  md: { h: 36, r: R.btnSm, font: 19, pad: 20, icon: 16, gap: 6 },
-  chip: { h: 32, r: R.chip, font: 15, pad: 12, icon: 13, gap: 5 },
+  lg: { h: 48, r: R.btn, font: 17, pad: 20, icon: 20, gap: 8 },
+  md: { h: 40, r: R.btnSm, font: 16, pad: 16, icon: 18, gap: 8 },
+  chip: { h: 32, r: R.chip, font: 15, pad: 12, icon: 16, gap: 8 },
 } as const;
 const SLAB_KIND: Record<SlabKind, { fg: string; box: ViewStyle }> = {
   cyan: { fg: C.onBlue, box: { backgroundColor: C.blue } },
@@ -448,12 +448,12 @@ export function Slab({ label, onPress, kind = 'cyan', size = 'lg', height, icon,
   const z = SLAB_SIZE[size];
   const k = SLAB_KIND[kind];
   const h = height ?? z.h;
-  const slant = Math.ceil(z.font * 0.12); // room for the slant of the last letter, taken back out of the box so the label stays centered
+  const slant = 0; // (the label is upright system text now: no slant to make room for)
   const box: StyleProp<ViewStyle> = [sl.box, { minHeight: h, borderRadius: z.r, paddingLeft: z.pad, paddingRight: z.pad - slant, gap: z.gap }, k.box, disabled && sl.off, style];
   const inside = (
     <>
       {icon ? <Icon name={icon} size={z.icon} color={k.fg} stroke={2.8} /> : null}
-      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[sl.label, { fontSize: z.font, lineHeight: Math.round(z.font * 1.1), color: k.fg, paddingRight: slant }]}>{label}</Text>
+      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[sl.label, { fontSize: z.font, lineHeight: Math.round(z.font * 1.3), color: k.fg }]}>{label}</Text>
     </>
   );
   if (!onPress) return <View accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel ?? label} style={box}>{inside}</View>;
@@ -467,8 +467,8 @@ export function Slab({ label, onPress, kind = 'cyan', size = 'lg', height, icon,
   );
 }
 const sl = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 3 },
-  label: { fontFamily: F.display, letterSpacing: 1.1, textTransform: 'uppercase', textAlign: 'center', flexShrink: 1 },
+  box: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
+  label: { fontWeight: '700', letterSpacing: 0.1, textAlign: 'center', flexShrink: 1 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   off: { opacity: 0.45 },
 });
@@ -492,9 +492,9 @@ const tt = StyleSheet.create({
   wrap: { flexGrow: 0, marginHorizontal: -SP.gutter },
   row: { paddingHorizontal: SP.gutter, gap: 24 },
   tab: { minHeight: 44, justifyContent: 'center' },
-  text: { fontFamily: F.bold, fontSize: 16, lineHeight: 18, letterSpacing: 0.9, color: C.sub, textTransform: 'uppercase' },
+  text: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: C.sub },
   textOn: { color: C.ink },
-  bar: { height: 3, marginTop: 5, borderRadius: 1, transform: [{ skewX: '-16deg' }] },
+  bar: { height: 3, marginTop: 4, borderRadius: 1, transform: [{ skewX: '-16deg' }] },
   barOn: { backgroundColor: C.blue },
 });
 
@@ -518,7 +518,8 @@ export function DayBlock({ date, big, today: sayToday = true, align = 'center', 
   const dt = parseDay(date);
   const n = now === undefined ? daysUntil(date) : daysAway(date, now); // a page that keeps its own clock hands it over
   const today = n === 0 && sayToday;
-  const label = today ? 'TODAY' : n >= 0 && n < 7 ? WEEKDAYS[dt.getDay()] : MONTHS[dt.getMonth()];
+  const sent = (w: string) => w.charAt(0) + w.slice(1).toLowerCase();
+  const label = today ? 'Today' : sent(n >= 0 && n < 7 ? WEEKDAYS[dt.getDay()] : MONTHS[dt.getMonth()]);
   const side = align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start';
   return (
     <View style={[big ? null : db.box, { alignItems: side }, style]} accessible accessibilityLabel={dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}>
@@ -530,10 +531,10 @@ export function DayBlock({ date, big, today: sayToday = true, align = 'center', 
 }
 const db = StyleSheet.create({
   box: { width: 42 },
-  label: { fontFamily: F.bold, fontSize: 11, lineHeight: 12, letterSpacing: 1.8, color: C.blue, marginRight: -1.8 },
-  labelBig: { fontFamily: F.bold, fontSize: 13, lineHeight: 15, letterSpacing: 2.1, color: C.blue },
+  label: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.blue },
+  labelBig: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.blue },
   today: { color: C.orangeText },
-  num: { fontFamily: F.display, fontSize: 29, lineHeight: 29, color: C.ink, marginTop: 2, paddingHorizontal: 3 },
+  num: { fontFamily: F.display, fontSize: 29, lineHeight: 29, color: C.ink, marginTop: 4, paddingHorizontal: 4 },
   numBig: { fontFamily: F.display, fontSize: 64, lineHeight: 60, color: C.ink, paddingRight: 8, marginRight: -4 },
 });
 
@@ -553,9 +554,9 @@ export function TimeBlock({ time, style }: { time: string; style?: StyleProp<Vie
 }
 const tb = StyleSheet.create({
   box: { width: 50, alignItems: 'center' },
-  time: { ...display(20), paddingHorizontal: 2, paddingRight: 2 },
-  half: { fontFamily: F.bold, fontSize: 11, lineHeight: 12, letterSpacing: 1.8, color: C.blue, marginRight: -1.8, marginTop: 1 },
-  typed: { fontFamily: F.bold, fontSize: 13, lineHeight: 15, letterSpacing: 0.5, color: C.ink, textTransform: 'uppercase', textAlign: 'center' },
+  time: { ...display(20), paddingHorizontal: 4, paddingRight: 4 },
+  half: { fontSize: 13, lineHeight: 16, fontWeight: '600', color: C.blue, marginTop: 1 },
+  typed: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.ink, textAlign: 'center' },
 });
 
 export function Thumb({ source, size = 56, radius = R.print, style }: { source: Pic; size?: number; radius?: number; style?: StyleProp<ViewStyle> }) {
@@ -600,9 +601,9 @@ const rw = StyleSheet.create({
   rule: { borderBottomWidth: 1, borderBottomColor: C.line },
   pressed: { opacity: 0.6 },
   text: { flex: 1, minWidth: 0 },
-  kicker: { marginBottom: 3 },
-  meta: { marginTop: 3 },
-  foot: { marginTop: 5 },
+  kicker: { marginBottom: 4 },
+  meta: { marginTop: 4 },
+  foot: { marginTop: 4 },
   value: { fontSize: 15, fontWeight: '600', color: C.blue, fontVariant: ['tabular-nums'], flexShrink: 0 },
 });
 
@@ -685,7 +686,7 @@ export function CountChip({ n, style }: { n: number; style?: StyleProp<ViewStyle
   if (n < 2) return null;
   return (
     <View pointerEvents="none" style={[{ position: 'absolute', top: 10, right: 10, paddingHorizontal: 8, height: 24, borderRadius: 6, backgroundColor: 'rgba(11,18,32,0.72)', justifyContent: 'center' }, style]}>
-      <Text style={{ fontFamily: F.bold, fontSize: 12, lineHeight: 15, letterSpacing: 1.2, color: C.white }}>1/{n}</Text>
+      <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: C.white }}>1/{n}</Text>
     </View>
   );
 }
@@ -761,7 +762,7 @@ const tp = StyleSheet.create({
   box: { width: 130, height: 176, backgroundColor: C.raised, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 11 },
   num: { ...numeral(64), marginTop: 1, marginLeft: -2 },
   gap: { flex: 1 },
-  bar: { width: 22, height: 4, borderRadius: 1, backgroundColor: C.blue, transform: [{ skewX: '-16deg' }], marginLeft: 1, marginBottom: 7 },
+  bar: { width: 22, height: 4, borderRadius: 1, backgroundColor: C.blue, transform: [{ skewX: '-16deg' }], marginLeft: 1, marginBottom: 8 },
   title: { ...upright(15) },
 });
 
@@ -844,15 +845,15 @@ const wl = StyleSheet.create({
   // bleeds to both screen edges; the first poster starts at the page gutter. The padding above
   // keeps tilted corners from being cut; the captions below leave room for the shadows.
   scroll: { flexGrow: 0, marginHorizontal: -SP.gutter, ...(WEB ? ({ scrollSnapType: 'x mandatory', scrollPaddingLeft: SP.gutter } as object) : null) },
-  row: { paddingHorizontal: SP.gutter, paddingTop: 14, paddingBottom: 6, gap: WALL_GAP, alignItems: 'flex-start' },
+  row: { paddingHorizontal: SP.gutter, paddingTop: 12, paddingBottom: 8, gap: WALL_GAP, alignItems: 'flex-start' },
   item: { ...(WEB ? ({ scrollSnapAlign: 'start' } as object) : null) },
   pressed: { opacity: 0.8 },
   hang: { height: WALL_HEIGHT, justifyContent: 'flex-end', alignItems: 'flex-start' },
-  caption: { marginTop: 14 },
+  caption: { marginTop: 12 },
   when: { minHeight: 30, justifyContent: 'flex-end' },
-  kicker: { marginBottom: 2 },
+  kicker: { marginBottom: 4 },
   title: { fontFamily: F.bold, fontSize: 17, lineHeight: 18, letterSpacing: 0.5, color: C.ink, textTransform: 'uppercase', marginTop: 4 },
-  mine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
+  mine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 },
 });
 
 export function PosterStage({ source, maxHeight = 300, radius = R.photo, onPress, accessibilityLabel, style, children }: {

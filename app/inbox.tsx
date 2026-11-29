@@ -34,7 +34,7 @@ export default function InboxRoute() {
       {items === null ? <Text style={T.small}>Loading…</Text> : items.length === 0 ? (
         <View style={st.empty}>
           <Text style={[T.h2, { color: C.sub }]}>Nothing yet</Text>
-          <Text style={[T.small, { marginTop: 6 }]}>Notifications and banners from Rabbi Zevy will show up here.</Text>
+          <Text style={[T.small, { marginTop: 8 }]}>Notifications and banners from Rabbi Zevy will show up here.</Text>
         </View>
       ) : (
         <View>
@@ -49,7 +49,7 @@ export default function InboxRoute() {
                     <Label tone={k.tone} size={12} style={{ flex: 1 }}>{k.label}</Label>
                     <Text style={st.ago}>{timeAgo(b.at)}</Text>
                   </View>
-                  <Text style={[T.h3, { marginTop: 5 }]} numberOfLines={2}>{b.title}</Text>
+                  <Text style={[T.h3, { marginTop: 4 }]} numberOfLines={2}>{b.title}</Text>
                   {b.text ? <Text style={st.text} numberOfLines={3}>{b.text}</Text> : null}
                 </View>
                 {b.target ? <Icon name="right" size={16} color={C.faint} stroke={2.4} /> : null}
@@ -65,10 +65,10 @@ export default function InboxRoute() {
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 20 },
   text: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
-  sub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 6, marginBottom: 20 },
+  sub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 8, marginBottom: 20 },
   rule: { borderTopWidth: 1, borderTopColor: C.line },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ago: { fontSize: 14, color: C.faint, fontWeight: '500' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.orange },
-  empty: { paddingTop: 40 },
+  empty: { paddingTop: 32 },
 });

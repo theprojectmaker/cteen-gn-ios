@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { C, R, T, display } from './theme';
+import { C, R, T, display, eventTitle } from './theme';
 import { Icon } from './icons';
 import { Glass } from './glass';
 import { BrushTag, TimeBlock } from './look';
@@ -177,30 +177,30 @@ export function CalendarScreen() {
 const st = StyleSheet.create({
   head: { marginBottom: 20 },
   sub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
-  monthBar: { flexDirection: 'row', alignItems: 'center', borderRadius: R.input, padding: 4, marginBottom: 14 },
+  monthBar: { flexDirection: 'row', alignItems: 'center', borderRadius: R.input, padding: 4, marginBottom: 12 },
   navBtn: { width: 44, height: 44, borderRadius: R.btnSm, alignItems: 'center', justifyContent: 'center' },
   monthLabelWrap: { flex: 1, alignItems: 'center' },
-  monthLabel: { ...display(28) },
+  monthLabel: { ...T.h2 },
   todayHint: { fontSize: 13, lineHeight: 16, fontWeight: '700', color: C.blue, marginTop: 1 },
   weekRow: { flexDirection: 'row', marginBottom: 4 },
   weekLabel: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '700', color: C.faint },
   grid: { position: 'relative' },
   week: { flexDirection: 'row' },
-  cell: { flex: 1, height: CELL_H, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  cell: { flex: 1, height: CELL_H, alignItems: 'center', justifyContent: 'center', gap: 4 },
   dayNumWrap: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   todayRing: { borderWidth: 1.5, borderColor: C.orange },
   dayNum: { fontSize: 16, fontWeight: '600', color: C.ink },
-  dots: { flexDirection: 'row', gap: 3, height: 5 },
+  dots: { flexDirection: 'row', gap: 4, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
-  lensWrap: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 5 },
+  lensWrap: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 4 },
   lensCircle: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.blue },
   dayHead: { marginTop: 24, marginBottom: 8 },
-  todayTag: { marginBottom: 14 },
-  dayHeadText: { ...display(28) },
-  evRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 18 },
+  todayTag: { marginBottom: 12 },
+  dayHeadText: { ...T.h2 },
+  evRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
   evRule: { borderBottomWidth: 1, borderBottomColor: C.line },
-  evTitle: { ...display(22) },
-  evLine: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 3 },
-  empty: { paddingTop: 14 },
-  emptyText: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 6 },
+  evTitle: { ...eventTitle(24) },
+  evLine: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
+  empty: { paddingTop: 12 },
+  emptyText: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 8 },
 });

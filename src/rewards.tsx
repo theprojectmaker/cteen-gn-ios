@@ -64,7 +64,7 @@ export function ChallengeBanner({ ch }: { ch: Challenge }) {
       <Icon name={challengeIcon(ch)} size={36} color={done ? C.blue : C.orangeText} stroke={2} />
       <View style={{ flex: 1 }}>
         <Text style={T.h3} numberOfLines={2}>{ch.title}</Text>
-        <Text style={[T.small, { marginTop: 2 }]} numberOfLines={2}>{line}</Text>
+        <Text style={[T.small, { marginTop: 4 }]} numberOfLines={2}>{line}</Text>
       </View>
       <View style={[st.pill, done && st.pillDone]}>
         {done ? <Icon name="tick" size={14} color={C.blue} stroke={2.8} /> : ch.photo && mine ? <Icon name="camera" size={14} color={C.onOrange} stroke={2.4} /> : null}
@@ -93,7 +93,7 @@ export function NameGate({ onDone, title, cta = 'Save' }: { onDone: () => void; 
       <Text style={T.h2}>{title}</Text>
       <Text style={[T.small, { marginTop: 4 }]}>First name and last initial is perfect. Only the rabbi sees sign-up lists.</Text>
       <Field label="Your name" value={n} onChange={setN} placeholder="Like: Noah S." />
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>Grade</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>Grade</Text>
       <View style={u.chipsFlow}>
         {['8', '9', '10', '11', '12'].map((x) => (
           <Pressable key={x} onPress={() => setG(x)} style={[u.chip, g === x && u.chipOn]} accessibilityRole="button" accessibilityState={{ selected: g === x }} accessibilityLabel={`Grade ${x}`}>
@@ -101,7 +101,7 @@ export function NameGate({ onDone, title, cta = 'Save' }: { onDone: () => void; 
           </Pressable>
         ))}
       </View>
-      <View style={{ marginTop: 18 }}>
+      <View style={{ marginTop: 16 }}>
         <Button label={cta} disabled={n.trim().length < 2} onPress={() => { setProfile(n, g); onDone(); }} />
       </View>
     </View>
@@ -130,8 +130,8 @@ function ReminderPicker({ value, onChange, ch }: { value: number | null; onChang
     <View>
       <Text style={u.fieldLabel}>{ch.every === 'day' ? 'Remind me every day' : 'Remind me every Friday'}</Text>
       <Chips wrap options={REMINDERS.map((r) => r.l)} value={REMINDERS.find((r) => r.h === value)?.l ?? REMINDERS[0].l} onChange={(l) => onChange(REMINDERS.find((r) => r.l === l)!.h)} />
-      {push === 'unsupported' ? <Text style={[T.small, { marginTop: 6, fontSize: 12 }]}>Reminders work in the app on your phone.</Text> : null}
-      {push === 'blocked' ? <Text style={[T.small, { marginTop: 6, fontSize: 12 }]}>Notifications are off for CTeen GN in your phone's Settings.</Text> : null}
+      {push === 'unsupported' ? <Text style={[T.small, { marginTop: 8, fontSize: 13 }]}>Reminders work in the app on your phone.</Text> : null}
+      {push === 'blocked' ? <Text style={[T.small, { marginTop: 8, fontSize: 13 }]}>Notifications are off for CTeen GN in your phone's Settings.</Text> : null}
     </View>
   );
 }
@@ -259,7 +259,7 @@ export function ChallengePage({ ch }: { ch: Challenge }) {
 
   if (!challengeFits(ch, gender)) {
     return (
-      <View style={{ paddingTop: 40, alignItems: 'center' }}>
+      <View style={{ paddingTop: 32, alignItems: 'center' }}>
         <Text style={[T.h2, { textAlign: 'center' }]}>{ch.title}</Text>
         <Text style={[T.body, { textAlign: 'center', color: C.sub, marginTop: 8, maxWidth: 320 }]}>This challenge is for boys, so it's not part of your app. Check Events for what's coming up.</Text>
       </View>
@@ -287,7 +287,7 @@ export function ChallengePage({ ch }: { ch: Challenge }) {
             </View>
             <Text style={[st.scoreState, me.out && { color: C.red }]}>{me.out ? 'Out' : left === 0 ? 'Done' : `${left} to go`}</Text>
           </View>
-          <Ticks total={me.goal} done={me.count} pending={!done && !me.out} style={{ marginTop: 14 }} />
+          <Ticks total={me.goal} done={me.count} pending={!done && !me.out} style={{ marginTop: 12 }} />
         </View>
       ) : null}
 
@@ -311,20 +311,20 @@ export function ChallengePage({ ch }: { ch: Challenge }) {
         <Icon name="right" size={17} color={C.faint} stroke={2.4} />
       </Pressable>
 
-          <View style={{ marginTop: 18 }}>
+          <View style={{ marginTop: 16 }}>
             <View style={st.steps}>
               <Step icon={challengeIcon(ch)} title={ch.id === 'tefillin' ? 'Wrap tefillin' : 'Do it'} sub={ch.every === 'day' ? "Every day. Shabbat doesn't count." : 'Once a week.'} />
               {ch.photo ? <Step icon="camera" title="Snap a selfie" sub={timed ? 'Between sunrise and sunset.' : 'Right here in the app.'} /> : null}
               <Step icon="send" title="Post it here" sub="Everyone in the challenge sees today's photos." last />
             </View>
             <View style={{ marginTop: 16 }}><ReminderPicker value={hour} onChange={setHour} ch={ch} /></View>
-            <View style={{ marginTop: 18 }}>
+            <View style={{ marginTop: 16 }}>
               <Button label={busy ? 'Joining…' : `Join as ${name.split(' ')[0] || 'me'}`} color={hue.solid} disabled={busy || name.trim().length < 2} onPress={doJoin} />
             </View>
             {note ? <Text style={st.note}>{note}</Text> : null}
           </View>
           </>
-        ) : <Text style={[T.body, { textAlign: 'center', marginTop: 18 }]}>This challenge has ended.</Text>
+        ) : <Text style={[T.body, { textAlign: 'center', marginTop: 16 }]}>This challenge has ended.</Text>
       ) : (
         <>
           {/* today: one clear thing to do */}
@@ -386,7 +386,7 @@ export function ChallengePage({ ch }: { ch: Challenge }) {
 
           {/* today's board */}
           {ch.photo ? (
-            <View style={{ marginTop: 40 }}>
+            <View style={{ marginTop: 32 }}>
               <View style={st.wallHead}>
                 <Text style={st.section0}>Today</Text>
                 <View style={st.liveRow}><View style={st.liveDot} /><Text style={T.small}>{wall ? `${wall.posts.length} of ${total} wrapped` : 'Live'}</Text></View>
@@ -396,7 +396,7 @@ export function ChallengePage({ ch }: { ch: Challenge }) {
             </View>
           ) : null}
 
-          <View style={{ marginTop: 40 }}>
+          <View style={{ marginTop: 32 }}>
             <ReminderPicker value={hour} ch={ch} onChange={(h) => { setHour(h); join(ch.id, h); setNote(h === null ? 'Reminder turned off.' : `Reminder set for ${hourLabel(h)}.`); }} />
           </View>
           <Pressable onPress={() => leave(ch.id)} hitSlop={8} style={{ alignSelf: 'center', marginTop: 24 }} accessibilityRole="button">
@@ -406,17 +406,17 @@ export function ChallengePage({ ch }: { ch: Challenge }) {
           <Modal visible={!!pending || !!party} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { setPending(null); setParty(null); }}>
             <View style={{ flex: 1, backgroundColor: C.bg }}>
               {party ? <Celebrate ch={ch} count={party.count} streak={party.streak} onClose={() => setParty(null)} /> : (
-              <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" contentContainerStyle={{ padding: 20, paddingBottom: 40, maxWidth: 600, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+              <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" contentContainerStyle={{ padding: 20, paddingBottom: 32, maxWidth: 600, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
                 <View style={st.sheetHead}>
                   <Text style={[T.h2, { flex: 1 }]}>Today's selfie</Text>
                   <Pressable onPress={() => setPending(null)} style={st.sheetClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cancel"><Icon name="x" size={18} color={C.ink} stroke={2.4} /></Pressable>
                 </View>
                 {pending ? <Image source={{ uri: pending.uri }} style={st.bigPhoto} resizeMode="cover" accessibilityLabel="Your photo" /> : null}
                 <TextInput value={caption} onChangeText={setCaption} placeholder="Add a caption (optional)" placeholderTextColor={C.faint} maxLength={140} style={st.captionInput} accessibilityLabel="Caption" />
-                <View style={{ marginTop: 14 }}>
+                <View style={{ marginTop: 12 }}>
                   <Button label={busy ? 'Posting…' : 'Post'} color={hue.solid} disabled={busy} onPress={() => pending && post(pending.base64, caption.trim())} />
                 </View>
-                <Pressable onPress={doCheck} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14 }} accessibilityRole="button"><Text style={u.link}>Retake</Text></Pressable>
+                <Pressable onPress={doCheck} hitSlop={8} style={{ alignSelf: 'center', marginTop: 12 }} accessibilityRole="button"><Text style={u.link}>Retake</Text></Pressable>
               </ScrollView>
               )}
             </View>
@@ -510,7 +510,7 @@ function Celebrate({ ch, count, streak: days, onClose }: { ch: Challenge; count:
         <Text style={st.partySub}>{count} of {ch.goal} done. Your photo is on today's board.</Text>
         {next ? <Text style={st.partyNext}>{next.at - count} more to go for the {next.prize.replace(/\s*\(.*\)$/, '')}</Text> : null}
       </Animated.View>
-      <View style={{ width: '100%', marginTop: 30 }}>
+      <View style={{ width: '100%', marginTop: 32 }}>
         <Button label="See today's photos" color={C.orange} onPress={onClose} />
       </View>
     </View>
@@ -625,8 +625,8 @@ function PhotoViewer({ ch, posts, start, onClose, onChanged }: { ch: Challenge; 
 
 const st = StyleSheet.create({
   cover: { height: 170, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.card, marginBottom: 16 },
-  rulesBanner: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 32, paddingVertical: 18, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line },
-  ruleSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 2 },
+  rulesBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 32, paddingVertical: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line },
+  ruleSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
   score: { marginTop: 24 },
   scoreRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   scoreNum: { ...numeral(96, C.blue), lineHeight: 92 },
@@ -634,81 +634,81 @@ const st = StyleSheet.create({
   scoreState: { ...display(26), paddingBottom: 8 },
   rulesIcon: { width: 40, height: 40, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, alignItems: 'center', justifyContent: 'center' },
   rulesTitle: { ...T.h3 },
-  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.red },
   square: { width: '100%', aspectRatio: 1, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.card },
   squareWaiting: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: C.lineStrong },
   waitingInitial: { ...display(28, C.faint) },
   checkBadge: { position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.bg },
   cellName: { fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 8 },
-  cellTime: { fontSize: 13, fontWeight: '500', color: C.faint, marginTop: 2, fontVariant: ['tabular-nums'] },
+  cellTime: { fontSize: 13, fontWeight: '500', color: C.faint, marginTop: 4, fontVariant: ['tabular-nums'] },
   skelLine: { height: 10, width: '60%', borderRadius: 5, backgroundColor: C.line, marginTop: 8 },
-  partyNum: { ...numeral(88), marginTop: 22 },
+  partyNum: { ...numeral(88), marginTop: 24 },
   partyLabel: { ...T.eyebrow, fontSize: 13, color: C.orangeText },
   viewer: { flex: 1, backgroundColor: '#000000' },
-  viewerTop: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingBottom: 10 },
+  viewerTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingBottom: 12 },
   viewerAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.avatar, alignItems: 'center', justifyContent: 'center' },
   viewerMe: { width: 30, height: 30, borderRadius: 15, backgroundColor: C.avatar, alignItems: 'center', justifyContent: 'center' },
   viewerInitial: { color: '#FFFFFF', fontWeight: '900', fontSize: 14 },
   viewerName: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
-  viewerTime: { color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 1 },
-  viewerCount: { color: 'rgba(255,255,255,0.6)', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  viewerTime: { color: 'rgba(255,255,255,0.65)', fontSize: 13, marginTop: 1 },
+  viewerCount: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   viewerClose: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
-  viewerBottom: { paddingHorizontal: 14, paddingTop: 10, gap: 10 },
+  viewerBottom: { paddingHorizontal: 12, paddingTop: 12, gap: 12 },
   viewerCaption: { color: '#FFFFFF', fontSize: 15, lineHeight: 21 },
   viewerReacts: { flexDirection: 'row', gap: 8 },
   vReact: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 11, borderRadius: R.chip, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'transparent' },
   vReactOn: { backgroundColor: C.bluePale, borderColor: C.blue },
   vReactCount: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   viewerComments: { color: 'rgba(255,255,255,0.65)', fontSize: 14, fontWeight: '600' },
-  viewerComment: { color: 'rgba(255,255,255,0.92)', fontSize: 14, lineHeight: 20, marginBottom: 6 },
-  viewerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
+  viewerComment: { color: 'rgba(255,255,255,0.92)', fontSize: 14, lineHeight: 20, marginBottom: 8 },
+  viewerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
   viewerInput: { flex: 1, height: 42, borderRadius: R.input, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.12)', color: C.white, fontSize: 15 },
   viewerSend: { width: 38, height: 38, borderRadius: R.btnSm, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
   snapTimer: { alignItems: 'flex-end' },
   snapTimerText: { ...numeral(26, C.onOrange) },
-  snapTimerLabel: { ...T.eyebrow, fontSize: 11, color: C.onOrange },
+  snapTimerLabel: { ...T.eyebrow, fontSize: 13, color: C.onOrange },
   top: { marginTop: 4 },
   topTitle: { ...display(36) },
   topSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 8 },
   prize: { marginTop: 32, padding: 20, borderRadius: R.btnSm, backgroundColor: C.band, borderWidth: 1, borderColor: C.line },
   prizeEyebrow: { ...T.eyebrow, color: C.orangeText },
-  prizeName: { ...display(26), marginTop: 5 },
+  prizeName: { ...display(26), marginTop: 4 },
   prizeSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 8 },
-  prizeRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 10 },
-  prizeCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  prizeRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 12 },
+  prizeCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   prizeCount: { ...numeral(28, C.blue) },
   prizeOf: { fontSize: 14, fontWeight: '600', color: C.sub },
   prizeLeft: { ...T.eyebrow },
   steps: { paddingHorizontal: 0 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   stepLine: { borderBottomWidth: 1, borderBottomColor: C.line },
   stepIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  stateCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 24, padding: 18, borderRadius: R.btnSm, backgroundColor: C.band, borderWidth: 1, borderColor: C.line },
+  stateCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24, padding: 16, borderRadius: R.btnSm, backgroundColor: C.band, borderWidth: 1, borderColor: C.line },
   stateIcon: { width: 46, height: 46, borderRadius: R.chip, alignItems: 'center', justifyContent: 'center' },
-  snap: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24, paddingHorizontal: 18, height: 76, borderRadius: R.btn, backgroundColor: C.orange },
+  snap: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24, paddingHorizontal: 16, height: 76, borderRadius: R.btn, backgroundColor: C.orange },
   snapIconWrap: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center' },
   snapText: { ...display(23, C.onOrange), letterSpacing: 1.1 },
   snapSub: { fontSize: 13, color: C.onOrange, marginTop: 1, fontWeight: '600' },
-  strikeNote: { fontSize: 15, lineHeight: 21, color: C.orangeText, fontWeight: '600', marginTop: 14 },
-  boardHint: { fontSize: 14, lineHeight: 20, color: C.faint, marginTop: 6 },
-  party: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, maxWidth: 520, width: '100%', alignSelf: 'center' },
-  partySub: { fontSize: 15, color: C.sub, marginTop: 6, textAlign: 'center' },
-  partyNext: { marginTop: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: R.chip, backgroundColor: C.bluePale, overflow: 'hidden', fontSize: 14, fontWeight: '600', color: C.ink, textAlign: 'center' },
-  board: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5, marginTop: 14 },
-  cell: { width: '33.333%', paddingHorizontal: 5, marginBottom: 14 },
-  captionInput: { marginTop: 14, minHeight: 50, borderRadius: R.input, backgroundColor: C.card, borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 16, fontSize: 16, color: C.ink },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  strikeNote: { fontSize: 15, lineHeight: 21, color: C.orangeText, fontWeight: '600', marginTop: 12 },
+  boardHint: { fontSize: 14, lineHeight: 20, color: C.faint, marginTop: 8 },
+  party: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, maxWidth: 520, width: '100%', alignSelf: 'center' },
+  partySub: { fontSize: 15, color: C.sub, marginTop: 8, textAlign: 'center' },
+  partyNext: { marginTop: 12, paddingVertical: 12, paddingHorizontal: 12, borderRadius: R.chip, backgroundColor: C.bluePale, overflow: 'hidden', fontSize: 14, fontWeight: '600', color: C.ink, textAlign: 'center' },
+  board: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5, marginTop: 12 },
+  cell: { width: '33.333%', paddingHorizontal: 4, marginBottom: 12 },
+  captionInput: { marginTop: 12, minHeight: 50, borderRadius: R.input, backgroundColor: C.card, borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 16, fontSize: 16, color: C.ink },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   sheetClose: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.glass, borderWidth: 1, borderColor: C.glassLine, alignItems: 'center', justifyContent: 'center' },
   bigPhoto: { width: '100%', aspectRatio: 3 / 4, borderRadius: R.photo, backgroundColor: C.card },
-  wallHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 },
+  wallHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 },
   section0: { ...display(30) },
   bannerCard: { padding: 20, backgroundColor: C.band, borderWidth: 1, borderColor: C.line, shadowOpacity: 0, elevation: 0, borderRadius: R.btnSm },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  bannerFoot: { marginTop: 14 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bannerFoot: { marginTop: 12 },
   bannerFootRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 8 },
   bannerFootText: { fontSize: 14, fontWeight: '600', color: C.sub, flexShrink: 1 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: R.btnSm, paddingHorizontal: 16, minHeight: 36, justifyContent: 'center', backgroundColor: C.orange, borderWidth: 1.5, borderColor: C.orange },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: R.btnSm, paddingHorizontal: 16, minHeight: 36, justifyContent: 'center', backgroundColor: C.orange, borderWidth: 1.5, borderColor: C.orange },
   pillDone: { backgroundColor: 'transparent', borderColor: C.blue },
   pillText: { ...display(19, C.onOrange), letterSpacing: 1.1 },
   note: { fontSize: 14, color: C.ink, fontWeight: '700', marginTop: 12, textAlign: 'center' },

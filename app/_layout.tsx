@@ -33,10 +33,10 @@ const NAV_THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, primary: C.blue
 // If anything throws while drawing, show this instead of closing the app.
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
   return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: 30, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: C.bg }}>
       <Backdrop />
       <Text style={T.h1}>Something went wrong</Text>
-      <Text style={[T.small, { marginTop: 10 }]}>{String(error?.message || error).slice(0, 200)}</Text>
+      <Text style={[T.small, { marginTop: 12 }]}>{String(error?.message || error).slice(0, 200)}</Text>
       <Slab label="Try again" onPress={() => { retry(); }} style={{ marginTop: 24, alignSelf: 'flex-start' }} />
     </View>
   );

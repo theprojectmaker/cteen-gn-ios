@@ -26,10 +26,10 @@ export function Events() {
         <Text style={[T.h1, { flexShrink: 1 }]}>Events</Text>
         {leader ? <Slab kind="orange" size="md" icon="plus" label="New event" onPress={() => { setAdminTask('event'); setAdminOpen(true); }} accessibilityLabel="New event: open the event form" /> : null}
       </View>
-      <Text style={[T.small, { marginTop: 4, marginBottom: 14 }]}>{(() => { const all = upcoming(content.events).filter(fits); const gn = all.filter((e) => e.scope === 'gn').length; return all.length ? `${all.length} coming up${gn ? ` · ${gn} in Great Neck` : ''}` : "What's coming up in Great Neck and around CTeen"; })()}</Text>
+      <Text style={[T.small, { marginTop: 4, marginBottom: 12 }]}>{(() => { const all = upcoming(content.events).filter(fits); const gn = all.filter((e) => e.scope === 'gn').length; return all.length ? `${all.length} coming up${gn ? ` · ${gn} in Great Neck` : ''}` : "What's coming up in Great Neck and around CTeen"; })()}</Text>
       <InviteCards eventOnly />
       <Chips tabs options={EVENT_FILTERS} value={f} onChange={setF} />
-      <View style={{ marginTop: 18 }}>
+      <View style={{ marginTop: 16 }}>
         {list.map((e, i) => (
           <View key={e.id}>
             {i > 0 ? <Hairline strong style={{ marginTop: 24, marginBottom: 24 }} /> : null}
@@ -38,7 +38,7 @@ export function Events() {
         ))}
       </View>
       {f === 'All' && notForMe.length ? (
-        <View style={{ marginTop: 30, gap: 12 }}>
+        <View style={{ marginTop: 32, gap: 12 }}>
           {notForMe.map((c) => (
             <View key={c.id} style={st.notApplicable} accessibilityLabel={`${c.title}. For boys, not applicable.`}>
               <View style={st.naIcon}><Icon name="tefillin" size={22} color={C.faint} stroke={2} /></View>
@@ -155,7 +155,7 @@ function EventPicture({ e }: { e: EventItem }) {
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll} style={{ width: col }} accessibilityLabel="Photo gallery. Swipe for more.">
         {pages.map((p, i) => <View key={i} style={{ width: col }}>{p}</View>)}
       </ScrollView>
-      <GalleryBars count={pages.length} index={page} style={{ marginTop: 14 }} />
+      <GalleryBars count={pages.length} index={page} style={{ marginTop: 12 }} />
     </View>
   );
 }
@@ -238,35 +238,35 @@ function Para({ title, body }: { title: string; body: string }) {
 }
 
 const st = StyleSheet.create({
-  page: { paddingHorizontal: SP.gutter, paddingTop: 58, paddingBottom: 28 },
+  page: { paddingHorizontal: SP.gutter, paddingTop: 58, paddingBottom: 24 },
   panel: { width: '100%', borderRadius: R.photo, backgroundColor: C.raised, borderWidth: 1, borderColor: C.printEdge, alignItems: 'center', justifyContent: 'center' },
   panelBare: { backgroundColor: 'transparent', borderWidth: 0 },
-  dateBox: { height: 160, alignItems: 'flex-start', justifyContent: 'center', padding: 18 },
-  dateNum: { ...numeral(72), marginLeft: -2, paddingRight: 10 },
-  tagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28 },
+  dateBox: { height: 160, alignItems: 'flex-start', justifyContent: 'center', padding: 16 },
+  dateNum: { ...numeral(72), marginLeft: -2, paddingRight: 12 },
+  tagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24 },
   tag: { flexShrink: 1 },
-  title: { ...T.h1, marginTop: 18 },
+  title: { ...T.h1, marginTop: 16 },
   scope: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 8 },
   facts: { marginTop: 32 },
   fact: { flexDirection: 'row', alignItems: 'baseline', gap: 16, paddingVertical: 16 },
   rule: { borderBottomWidth: 1, borderBottomColor: C.line },
   factLabel: { width: 72, fontSize: 15, lineHeight: 21, color: C.sub },
   factValue: { flex: 1, fontSize: 17, lineHeight: 23, fontWeight: '600', color: C.ink },
-  block: { marginTop: 36 },
-  btnRow: { flexDirection: 'row', gap: 10 },
+  block: { marginTop: 32 },
+  btnRow: { flexDirection: 'row', gap: 12 },
   btnMain: { flex: 1 },
   btnSide: { minWidth: 130 },
   week: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: C.ink, marginBottom: 12 },
   names: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: C.ink, marginTop: 16 },
   note: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 12 },
-  err: { color: C.red, fontWeight: '700', fontSize: 14, marginTop: 10 },
-  paraHead: { ...display(26), marginBottom: 10 },
+  err: { color: C.red, fontWeight: '700', fontSize: 14, marginTop: 12 },
+  paraHead: { ...display(26), marginBottom: 12 },
   paraBody: { fontSize: 16, lineHeight: 24, color: C.ink },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 17, minHeight: 56 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, minHeight: 56 },
   actionText: { flex: 1, fontSize: 17, fontWeight: '600', color: C.ink },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  notApplicable: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.line, opacity: 0.7 },
+  notApplicable: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line, opacity: 0.7 },
   naIcon: { width: 42, height: 42, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, alignItems: 'center', justifyContent: 'center' },
-  naPill: { paddingHorizontal: 10, height: 26, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, justifyContent: 'center' },
-  naText: { fontSize: 12, fontWeight: '700', color: C.sub },
+  naPill: { paddingHorizontal: 12, height: 26, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, justifyContent: 'center' },
+  naText: { fontSize: 13, fontWeight: '700', color: C.sub },
 });

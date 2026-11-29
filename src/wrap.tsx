@@ -93,9 +93,9 @@ export function WrapBanner() {
 }
 
 const st = StyleSheet.create({
-  wrap: { marginBottom: 18 },
+  wrap: { marginBottom: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   timer: { ...numeral(46, C.onOrange), minWidth: 104 },
   text: { flex: 1 },
-  sub: { fontSize: 13, lineHeight: 17, fontWeight: '500', color: C.onOrange, marginTop: 3 },
+  sub: { fontSize: 13, lineHeight: 17, fontWeight: '500', color: C.onOrange, marginTop: 4 },
 });

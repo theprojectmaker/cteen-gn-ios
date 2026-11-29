@@ -74,11 +74,13 @@ const PALETTE = {
 export const C: Record<keyof typeof PALETTE, string> = PALETTE;
 
 // ───────── spacing ─────────
+// The one spacing scale: 4 / 8 / 12 / 16 / 20 / 24 / 32. Nothing else is used for margins, paddings and gaps.
+export const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
 export const SP = {
-  gutter: 18, // left and right page margin
-  section: 26, // space above a section
+  gutter: 16, // left and right page margin
+  section: 32, // space above a section
   row: 12, // top and bottom padding of a list row
-  gap: 14, // between the parts of a row (date, text, chip)
+  gap: 12, // between the parts of a row (date, text, chip)
 } as const;
 
 // ───────── corners ─────────
@@ -118,10 +120,17 @@ const slantPad = (size: number) => Math.ceil(size * 0.12);
 const tight = (size: number) => Math.ceil(size * 0.93);
 
 // 800 Italic capitals at any size: "800 Italic 26" in the spec is display(26).
-export const display = (size: number, color: string = C.ink): TextStyle => ({
+export const display = (size: number, color: string = C.ink): TextStyle => size >= 32 ? ({
   fontFamily: F.display, fontSize: size, color, textTransform: 'uppercase', paddingRight: slantPad(size),
-  lineHeight: size >= 30 ? tight(size) : Math.round(size * 1.05),
-  letterSpacing: size >= 44 ? 0.2 : size >= 30 ? 0.4 : size >= 24 ? 0.6 : 0.8,
+  lineHeight: tight(size),
+  letterSpacing: size >= 44 ? 0.2 : 0.4,
+}) : ({
+  // below 32 a "display" line is plain: Apple's system font, bold, sentence case, 1.3 line height
+  fontSize: size, color, fontWeight: '700', lineHeight: Math.round(size * 1.3), letterSpacing: 0,
+});
+// An event's title: condensed italic capitals at any size (events and page titles are the only places this face is used for words).
+export const eventTitle = (size: number = 28, color: string = C.ink): TextStyle => ({
+  fontFamily: F.display, fontSize: size, color, textTransform: 'uppercase', paddingRight: slantPad(size), lineHeight: tight(size) + 2, letterSpacing: 0.4,
 });
 // 900 Italic numerals at any size: the scoreboard number is numeral(54, C.blue).
 export const numeral = (size: number, color: string = C.ink): TextStyle => ({
@@ -129,19 +138,19 @@ export const numeral = (size: number, color: string = C.ink): TextStyle => ({
 });
 // 700 upright capitals at any size: "700 upright 16" is upright(16).
 export const upright = (size: number, color: string = C.ink): TextStyle => ({
-  fontFamily: F.bold, fontSize: size, lineHeight: Math.round(size * 1.08), letterSpacing: size <= 13 ? 2 : 0.5, color, textTransform: 'uppercase',
+  fontSize: Math.max(size, 13), fontWeight: '600', lineHeight: Math.round(Math.max(size, 13) * 1.4), color,
 });
 
 // ───────── type scale ─────────
 export const T = {
   hero: { fontFamily: F.display, fontSize: 51, lineHeight: 47, letterSpacing: 0.2, color: C.ink, textTransform: 'uppercase', paddingRight: 6 }, // the one headline of a screen (heroType() in look.tsx steps it down for long titles)
   h1: { fontFamily: F.display, fontSize: 40, lineHeight: 38, letterSpacing: 0.4, color: C.ink, textTransform: 'uppercase', paddingRight: 5 }, // page title
-  h2: { fontFamily: F.display, fontSize: 23, lineHeight: 24, letterSpacing: 0.8, color: C.ink, textTransform: 'uppercase', paddingRight: 3 }, // section title
-  h3: { fontFamily: F.bold, fontSize: 20, lineHeight: 21, letterSpacing: 0.5, color: C.ink, textTransform: 'uppercase' }, // row title
-  eyebrow: { fontFamily: F.bold, fontSize: 12, lineHeight: 14, letterSpacing: 2, color: C.sub, textTransform: 'uppercase' }, // label (use the Label piece)
-  body: { fontSize: 15, lineHeight: 22, color: C.ink }, // sentences: Apple's system font, as typed
-  small: { fontSize: 13.5, lineHeight: 18, color: C.sub }, // meta lines
-  strong: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: C.ink }, // a name or a value in the system font (settings rows, facts, places)
+  h2: { fontSize: 22, lineHeight: 28, fontWeight: '700', color: C.ink }, // section title
+  h3: { fontSize: 17, lineHeight: 24, fontWeight: '600', color: C.ink }, // row title
+  eyebrow: { fontSize: 13, lineHeight: 19, fontWeight: '600', color: C.sub }, // a small label: sentence case, never under 13
+  body: { fontSize: 16, lineHeight: 24, color: C.ink }, // sentences: Apple's system font, as typed
+  small: { fontSize: 14, lineHeight: 20, color: C.sub }, // meta lines
+  strong: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: C.ink }, // a name or a value in the system font (settings rows, facts, places)
 } as const;
 
 // ───────── shadows ─────────

@@ -100,13 +100,13 @@ export function InviteReminderSync() {
 }
 
 const st = StyleSheet.create({
-  list: { marginBottom: 18 },
+  list: { marginBottom: 16 },
   joined: { marginTop: -1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.6 },
-  title: { marginTop: 5 },
-  line: { marginTop: 3 },
+  title: { marginTop: 4 },
+  line: { marginTop: 4 },
   chips: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   err: { fontSize: 13, fontWeight: '700', color: C.red, marginTop: 8 },
 });

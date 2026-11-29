@@ -50,7 +50,7 @@ export function PopupEditor({ onDone }: { onDone: (msg: string) => void }) {
         <Toggle value={on} onChange={setOn} label="Show the pop-up" />
       </View>
       {cur?.image ? (
-        <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Image source={{ uri: cur.image }} style={{ width: 64, height: 86, borderRadius: R.print, backgroundColor: C.raised }} resizeMode="cover" />
           <Text style={[T.small, { flex: 1 }]}>{cur.on ? 'This poster is showing every time the app opens. Turn the switch off and save to stop it.' : 'This poster is saved but not showing.'}</Text>
         </View>
@@ -58,7 +58,7 @@ export function PopupEditor({ onDone }: { onDone: (msg: string) => void }) {
       <Field label="Title" value={title} onChange={setTitle} placeholder="Like: Tefillin Challenge is live" />
       <Field label="Message" value={body} onChange={setBody} placeholder="A sentence or two" multiline />
       <Field label="Button text (optional)" value={button} onChange={setButton} placeholder="Like: Join now" />
-      <Text style={[st.label, { marginTop: 14 }]}>The button opens</Text>
+      <Text style={[st.label, { marginTop: 12 }]}>The button opens</Text>
       <Chips wrap options={opts.map((o) => o.l)} value={opts.find((o) => o.v === target)?.l ?? 'Nothing'} onChange={(l) => setTarget(opts.find((o) => o.l === l)?.v ?? '')} />
       <View style={{ marginTop: 20 }}>
         <Button label={busy ? 'Saving…' : on ? 'Save' : 'Save (pop-up off)'} disabled={busy || (on && title.trim().length < 2 && !cur?.image)} onPress={save} />
@@ -111,8 +111,8 @@ export function MinyanEditor({ onDone }: { onDone: (msg: string) => void }) {
         <Text style={T.strong}>Got the schedule on WhatsApp?</Text>
         <Text style={T.small}>Paste it here and the AI fills in the times for you. Nothing changes until you tap Save.</Text>
         <Field label="Schedule message" value={paste} onChange={setPaste} placeholder="Paste it here" multiline />
-        <View style={{ marginTop: 10 }}><Button kind="ghost" icon="send" label={reading ? 'Reading…' : 'Fill in the times'} disabled={reading || paste.trim().length < 5} onPress={fillFromPaste} /></View>
-        {aiNote ? <Text style={[st.draftTag, { marginTop: 10 }]}>{aiNote}</Text> : null}
+        <View style={{ marginTop: 12 }}><Button kind="ghost" icon="send" label={reading ? 'Reading…' : 'Fill in the times'} disabled={reading || paste.trim().length < 5} onPress={fillFromPaste} /></View>
+        {aiNote ? <Text style={[st.draftTag, { marginTop: 12 }]}>{aiNote}</Text> : null}
       </View>
       <Field label="Weekdays" value={weekday} onChange={setWeekday} multiline />
       <Field label="Shabbat" value={shabbat} onChange={setShabbat} multiline />
@@ -151,7 +151,7 @@ export function PhotoPicker({ photos, onChange, max = 4, label }: { photos: Snap
     onChange([...photos, ...r].slice(0, max));
   };
   return (
-    <View style={{ marginTop: 14 }}>
+    <View style={{ marginTop: 12 }}>
       <Text style={st.label}>{label ?? `Photos (up to ${max})`}</Text>
       <View style={st.thumbs}>
         {photos.map((p, i) => (
@@ -223,7 +223,7 @@ export function WhatsAppImport({ onDone }: { onDone: (msg: string) => void }) {
           <Text style={st.draftTag}>AI draft. Check it, change anything, then post.</Text>
           <Field label="Headline" value={title} onChange={setTitle} />
           <Field label="Message" value={body} onChange={setBody} multiline />
-          <Text style={[st.label, { marginTop: 14 }]}>Type</Text>
+          <Text style={[st.label, { marginTop: 12 }]}>Type</Text>
           <Chips options={['News', 'Events', 'Photos', 'Rewards', 'Food'] as const} value={kind} onChange={setKind} />
           {draft.event ? (
             <View style={st.eventBox}>
@@ -235,7 +235,7 @@ export function WhatsAppImport({ onDone }: { onDone: (msg: string) => void }) {
             </View>
           ) : null}
           <PhotoPicker photos={photos} onChange={setPhotos} />
-          <View style={{ marginTop: 18 }}>
+          <View style={{ marginTop: 16 }}>
             <Button label={busy ? 'Posting…' : 'Post it'} disabled={busy} onPress={post} />
           </View>
         </View>
@@ -332,7 +332,7 @@ export function ChallengeEditor({ onDone }: { onDone: (msg: string) => void }) {
       <Text style={T.h2}>Challenges</Text>
       <Text style={[T.small, { marginTop: 4 }]}>Change how a challenge looks and what its rules say.</Text>
       {list.length > 1 ? (
-        <View style={{ marginTop: 14 }}>
+        <View style={{ marginTop: 12 }}>
           <Chips wrap options={list.map((c) => c.title)} value={ch.title} onChange={(t) => pick(list.find((c) => c.title === t)?.id ?? id)} />
         </View>
       ) : null}
@@ -344,13 +344,13 @@ export function ChallengeEditor({ onDone }: { onDone: (msg: string) => void }) {
       <Field label="Short description" value={about} onChange={setAbout} multiline />
       <Field label="Rules (one per line)" value={rules} onChange={setRules} multiline hint="These show in the Rules pop-up, numbered." />
       <Field label="Prize for finishing" value={prize} onChange={setPrize} placeholder="Like: Luxury EZRI backpack" />
-      <Text style={[st.label, { marginTop: 14 }]}>Color</Text>
+      <Text style={[st.label, { marginTop: 12 }]}>Color</Text>
       <View style={st.colors}>
         {HUE_KEYS.map((k) => (
           <Pressable key={k} onPress={() => setColor(k)} style={[st.swatch, { backgroundColor: HUES[k].solid }, color === k && st.swatchOn]} accessibilityRole="button" accessibilityLabel={k} accessibilityState={{ selected: color === k }} />
         ))}
       </View>
-      <Text style={[st.label, { marginTop: 14 }]}>Cover photo (optional)</Text>
+      <Text style={[st.label, { marginTop: 12 }]}>Cover photo (optional)</Text>
       {image && !cover.length ? (
         <View style={st.coverRow}>
           <Image source={{ uri: image }} style={st.coverThumb} />
@@ -367,9 +367,9 @@ export function ChallengeEditor({ onDone }: { onDone: (msg: string) => void }) {
 }
 
 const st = StyleSheet.create({
-  toggleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18, padding: 14, borderRadius: R.card, backgroundColor: C.card },
-  label: { ...T.eyebrow, marginBottom: 2 },
-  err: { color: C.red, marginTop: 10, fontSize: 14, fontWeight: '600' },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 16, padding: 12, borderRadius: R.card, backgroundColor: C.card },
+  label: { ...T.eyebrow, marginBottom: 4 },
+  err: { color: C.red, marginTop: 12, fontSize: 14, fontWeight: '600' },
   colors: { flexDirection: 'row', gap: 12, marginTop: 8 },
   swatch: { width: 36, height: 36, borderRadius: 18 },
   swatchOn: { borderWidth: 3, borderColor: C.ink },
@@ -380,8 +380,8 @@ const st = StyleSheet.create({
   thumb: { width: 76, height: 76, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised },
   thumbX: { position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   thumbAdd: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 1, borderColor: C.blue, borderStyle: 'dashed' },
-  thumbAddText: { fontSize: 12, fontWeight: '700', color: C.blueDeep, marginTop: 2 },
-  draft: { marginTop: 18, padding: 14, borderRadius: R.card, backgroundColor: C.card },
-  draftTag: { fontSize: 12.5, fontWeight: '700', color: C.blueDeep },
+  thumbAddText: { fontSize: 13, fontWeight: '700', color: C.blueDeep, marginTop: 4 },
+  draft: { marginTop: 16, padding: 12, borderRadius: R.card, backgroundColor: C.card },
+  draftTag: { fontSize: 13, fontWeight: '700', color: C.blueDeep },
   eventBox: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 12, borderRadius: R.chip, backgroundColor: C.raised },
 });

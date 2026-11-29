@@ -118,7 +118,7 @@ export function Setup() {
               <Text style={st.nameBtnText}>{appleReady ? 'Sign up without Apple' : 'Sign up'}</Text>
             </Pressable>
             {googleReady && Platform.OS !== 'web' ? (
-              <Pressable onPress={async () => { const e = await linkGoogle(); if (e) setErr(e); }} hitSlop={8} style={{ marginTop: 14, alignSelf: 'center' }} accessibilityRole="button">
+              <Pressable onPress={async () => { const e = await linkGoogle(); if (e) setErr(e); }} hitSlop={8} style={{ marginTop: 12, alignSelf: 'center' }} accessibilityRole="button">
                 <Text style={st.signInLink}>I already have an account</Text>
               </Pressable>
             ) : null}
@@ -175,7 +175,7 @@ export function Setup() {
       <>
         <Text style={st.q}>Stay in the loop</Text>
         <Text style={st.qSub}>A few notifications a week, never spam. Change them any time in Settings.</Text>
-        <View style={{ marginTop: 18 }}>
+        <View style={{ marginTop: 16 }}>
           {[
             ['New events and invites', 'When sign-ups open or Rabbi Zevy invites you.'],
             ['Your streak', 'A reminder before the day closes if you have not checked in.'],
@@ -228,7 +228,7 @@ export function Setup() {
             <Text style={st.ctaText}>{cta}</Text>
           </Pressable>
           {step === 2 && push === 'off' ? (
-            <Pressable onPress={() => go(3)} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14 }} accessibilityRole="button">
+            <Pressable onPress={() => go(3)} hitSlop={8} style={{ alignSelf: 'center', marginTop: 12 }} accessibilityRole="button">
               <Text style={st.skip}>Not now</Text>
             </Pressable>
           ) : null}
@@ -246,46 +246,46 @@ const st = StyleSheet.create({
   ph: { borderRadius: R.photo, backgroundColor: C.card },
   phTall: { width: '48.5%', height: '100%' },
   phHalf: { width: '100%', height: '48.8%' },
-  welcomeText: { marginTop: 26, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  welcomeText: { marginTop: 24, width: '100%', maxWidth: 560, alignSelf: 'center' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   brandLogo: { width: 36, height: 46 },
   brandName: { ...display(38), flexShrink: 1 },
-  welcomeLine: { fontSize: 17, lineHeight: 24, color: C.sub, marginTop: 10 },
-  welcomeButtons: { marginTop: 'auto', paddingTop: 24, width: '100%', maxWidth: 560, alignSelf: 'center', gap: 10 },
+  welcomeLine: { fontSize: 17, lineHeight: 24, color: C.sub, marginTop: 12 },
+  welcomeButtons: { marginTop: 'auto', paddingTop: 24, width: '100%', maxWidth: 560, alignSelf: 'center', gap: 12 },
   nameBtn: { minHeight: 56, borderRadius: R.btn, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
   nameBtnText: { ...display(23, C.onBlue), letterSpacing: 1.1 },
   signInLink: { color: C.blueDeep, fontSize: 15, fontWeight: '700' },
   appleBtn: { width: '100%', minHeight: 56, borderRadius: R.btn, backgroundColor: C.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   appleLogo: { color: C.black, fontSize: 22, marginTop: -3 },
   appleText: { color: C.black, fontSize: 19, fontWeight: '600' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingBottom: 6, maxWidth: 600, width: '100%', alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 8, maxWidth: 600, width: '100%', alignSelf: 'center' },
   back: { width: 44, height: 36, justifyContent: 'center', transform: [{ scaleX: -1 }] },
-  progress: { flex: 1, flexDirection: 'row', gap: 6 },
+  progress: { flex: 1, flexDirection: 'row', gap: 8 },
   seg: { flex: 1, height: 7, borderRadius: 1, transform: [{ skewX: '-16deg' }] },
   skip: { color: C.sub, fontSize: 14, fontWeight: '600' },
-  scroll: { paddingHorizontal: 24, paddingTop: 22, paddingBottom: 30, maxWidth: 600, width: '100%', alignSelf: 'center' },
+  scroll: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32, maxWidth: 600, width: '100%', alignSelf: 'center' },
   q: { ...T.h1 },
-  qSub: { fontSize: 16, lineHeight: 23, color: C.sub, marginTop: 10 },
-  label: { ...T.eyebrow, marginTop: 28, marginBottom: 11 },
+  qSub: { fontSize: 16, lineHeight: 23, color: C.sub, marginTop: 12 },
+  label: { ...T.eyebrow, marginTop: 24, marginBottom: 11 },
   choiceText: { fontSize: 17, fontWeight: '600', color: C.ink },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   pill: { minWidth: 62, height: 48, paddingHorizontal: 16, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, alignItems: 'center', justifyContent: 'center' },
   pillOn: { backgroundColor: C.paper, borderColor: C.paper },
   pillText: { fontSize: 17, fontWeight: '600', color: C.ink },
-  appleNote: { fontSize: 13, lineHeight: 18, color: C.sub, textAlign: 'center', marginTop: 2, marginBottom: 6, paddingHorizontal: 12 },
-  seg2: { flexDirection: 'row', gap: 10 },
+  appleNote: { fontSize: 13, lineHeight: 18, color: C.sub, textAlign: 'center', marginTop: 4, marginBottom: 8, paddingHorizontal: 12 },
+  seg2: { flexDirection: 'row', gap: 12 },
   segBtn: { flex: 1, height: 52, borderRadius: R.chip, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.lineStrong },
   segOn: { borderColor: C.paper, backgroundColor: C.paper },
-  nameInput: { marginTop: 22, fontSize: 20, fontWeight: '600', color: C.ink, backgroundColor: C.card, borderRadius: R.input, borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 16, height: 56, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  nameInput: { marginTop: 24, fontSize: 20, fontWeight: '600', color: C.ink, backgroundColor: C.card, borderRadius: R.input, borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 16, height: 56, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   synced: { fontSize: 13, color: C.sub, marginTop: 8 },
   perk: { flexDirection: 'row', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   perkTitle: { fontSize: 16, fontWeight: '700', color: C.ink },
-  perkSub: { fontSize: 14, color: C.sub, marginTop: 2, lineHeight: 19 },
+  perkSub: { fontSize: 14, color: C.sub, marginTop: 4, lineHeight: 19 },
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 24, marginBottom: 16 },
-  tag: { borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 14, paddingVertical: 8 },
+  tag: { borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 12, paddingVertical: 8 },
   tagText: { fontSize: 14, fontWeight: '600', color: C.ink },
-  footer: { paddingHorizontal: 24, paddingTop: 10, maxWidth: 600, width: '100%', alignSelf: 'center' },
+  footer: { paddingHorizontal: 24, paddingTop: 12, maxWidth: 600, width: '100%', alignSelf: 'center' },
   cta: { minHeight: 56, borderRadius: R.btn, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
   ctaText: { ...display(23, C.onBlue), letterSpacing: 1.1 },
-  err: { color: C.red, fontWeight: '700', fontSize: 14, marginTop: 14, textAlign: 'center' },
+  err: { color: C.red, fontWeight: '700', fontSize: 14, marginTop: 12, textAlign: 'center' },
 });

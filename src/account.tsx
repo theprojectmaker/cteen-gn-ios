@@ -15,7 +15,7 @@ const GENDERS: { v: Gender; l: string }[] = [{ v: 'boy', l: 'Boy' }, { v: 'girl'
 
 function ChipRow<V extends string | number>({ label, options, value, onChange, hint }: { label: string; options: { v: V; l: string }[]; value: V | null; onChange: (v: V) => void; hint?: string }) {
   return (
-    <View style={{ marginTop: 18 }}>
+    <View style={{ marginTop: 16 }}>
       <Text style={u.fieldLabel}>{label}</Text>
       <View style={u.chipsFlow}>
         {options.map((o) => {
@@ -27,7 +27,7 @@ function ChipRow<V extends string | number>({ label, options, value, onChange, h
           );
         })}
       </View>
-      {hint ? <Text style={[T.small, { marginTop: 6, fontSize: 12 }]}>{hint}</Text> : null}
+      {hint ? <Text style={[T.small, { marginTop: 8, fontSize: 13 }]}>{hint}</Text> : null}
     </View>
   );
 }
@@ -115,7 +115,7 @@ function GoogleRow() {
         <View style={st.gBadge}><Text style={st.gLetter}>G</Text></View>
         <Text style={st.gText}>{busy ? 'Opening Google…' : 'Link with Google'}</Text>
       </Pressable>
-      <Text style={[T.small, { marginTop: 8, fontSize: 12 }]}>
+      <Text style={[T.small, { marginTop: 8, fontSize: 13 }]}>
         {Platform.OS === 'web' ? 'Google linking works in the app on your phone.' : googleReady ? 'Keeps your streaks and sign-ups if you get a new phone.' : 'Google linking is coming soon.'}
       </Text>
       {err ? <Text style={st.err}>{err}</Text> : null}
@@ -216,7 +216,7 @@ export function AccountPage() {
         <GoogleRow />
       </Card>
       {account ? (
-        <Pressable onPress={signOut} hitSlop={8} style={{ alignSelf: 'center', marginTop: 28 }} accessibilityRole="button">
+        <Pressable onPress={signOut} hitSlop={8} style={{ alignSelf: 'center', marginTop: 24 }} accessibilityRole="button">
           <Text style={[T.small, { textDecorationLine: 'underline' }]}>Sign out on this phone</Text>
         </Pressable>
       ) : null}
@@ -233,16 +233,16 @@ const st = StyleSheet.create({
   avatarImg: { width: 84, height: 84 },
   avatarCamera: { position: 'absolute', bottom: 0, right: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: C.orange, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
   avatarLetter: { color: C.white, fontSize: 38, lineHeight: 40, fontFamily: F.display, paddingHorizontal: 4 },
-  title: { ...T.h1, marginTop: 14, textAlign: 'center' },
-  section: { ...display(28), marginTop: 40, marginBottom: 6 },
+  title: { ...T.h1, marginTop: 12, textAlign: 'center' },
+  section: { ...T.h2, marginTop: 32, marginBottom: 8 },
   actTitle: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.ink },
-  actSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 2 },
-  actRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 0, paddingVertical: 16 },
+  actSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
+  actRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 0, paddingVertical: 16 },
   actRule: { borderTopWidth: 1, borderTopColor: C.line },
   actIcon: { width: 36, height: 36, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, alignItems: 'center', justifyContent: 'center' },
-  settingsRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 18, marginTop: 24, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line },
+  settingsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, marginTop: 24, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  gButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 50, borderRadius: R.btn, borderWidth: 1, borderColor: C.lineStrong },
+  gButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, minHeight: 50, borderRadius: R.btn, borderWidth: 1, borderColor: C.lineStrong },
   gBadge: { width: 26, height: 26, borderRadius: 13, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center' },
   gLetter: { fontSize: 15, fontWeight: '800', color: C.night },
   gText: { fontSize: 17, fontWeight: '600', color: C.ink },

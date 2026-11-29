@@ -142,7 +142,7 @@ function Form({ list, draft, set }: { list: Spec[]; draft: Draft; set: (d: Draft
           </View>
         );
         if (f.t === 'pick') return (
-          <View key={f.k} style={{ marginTop: 14 }}>
+          <View key={f.k} style={{ marginTop: 12 }}>
             <Text style={u.fieldLabel}>{f.label}</Text>
             <Chips wrap options={f.opts!.map((o) => o.l)} value={f.opts!.find((o) => o.v === v)?.l ?? f.opts![0].l} onChange={(l) => set({ ...draft, [f.k]: f.opts!.find((o) => o.l === l)!.v })} />
           </View>
@@ -240,23 +240,23 @@ export function AdminPanel() {
             <Text style={T.eyebrow}>{on ? 'Live right now' : 'No banner showing'}</Text>
             {on ? (
               <>
-                <Text style={[T.h2, { marginTop: 6 }]}>{a.title}</Text>
-                {a.text ? <Text style={[T.small, { marginTop: 2 }]}>{a.text}</Text> : null}
+                <Text style={[T.h2, { marginTop: 8 }]}>{a.title}</Text>
+                {a.text ? <Text style={[T.small, { marginTop: 4 }]}>{a.text}</Text> : null}
                 <View style={{ marginTop: 12, alignSelf: 'flex-start' }}>
                   <Button small kind="danger" label={busy ? 'Turning off…' : 'Turn off banner'} disabled={busy} onPress={async () => { setBusy(true); setNote(await store.sendAlert(null)); setBusy(false); }} />
                 </View>
               </>
-            ) : <Text style={[T.small, { marginTop: 6 }]}>Send one below. It appears at the top of every screen within about 30 seconds.</Text>}
+            ) : <Text style={[T.small, { marginTop: 8 }]}>Send one below. It appears at the top of every screen within about 30 seconds.</Text>}
           </Card>
           <Card>
             <Text style={T.h2}>Send a live banner</Text>
             <Field label="Title" value={String(live.title)} onChange={(x) => setLive({ ...live, title: x })} placeholder="Pizza night moved to 8 PM" />
             <Field label="More detail (optional)" value={String(live.text)} onChange={(x) => setLive({ ...live, text: x })} placeholder="Same place. Bring a friend." />
-            <View style={{ marginTop: 14 }}>
+            <View style={{ marginTop: 12 }}>
               <Text style={u.fieldLabel}>Tapping it opens</Text>
               <Chips wrap options={targetOpts(content).map((o) => o.l)} value={targetOpts(content).find((o) => o.v === live.target)?.l ?? 'Nothing'} onChange={(l) => setLive({ ...live, target: targetOpts(content).find((o) => o.l === l)!.v })} />
             </View>
-            <View style={{ marginTop: 14 }}>
+            <View style={{ marginTop: 12 }}>
               <Text style={u.fieldLabel}>Show it for</Text>
               <Chips wrap options={DURATIONS.map((d) => d.l)} value={String(live.hours)} onChange={(l) => setLive({ ...live, hours: l })} />
             </View>
@@ -264,7 +264,7 @@ export function AdminPanel() {
               <Text style={[T.strong, { flex: 1 }]}>Also send as a notification to every phone</Text>
               <Toggle value={!!live.push} onChange={(x) => setLive({ ...live, push: x })} label="Also send as a notification" />
             </View>
-            <View style={{ marginTop: 18 }}>
+            <View style={{ marginTop: 16 }}>
               <Button icon="megaphone" label={busy ? 'Sending…' : 'Send to everyone'} disabled={busy || String(live.title).trim().length < 2} onPress={async () => {
                 setBusy(true);
                 setNote(await store.sendAlert({ title: String(live.title), text: String(live.text), target: toTarget(String(live.target)), hours: DURATIONS.find((d) => d.l === live.hours)?.h ?? 12, push: !!live.push }));
@@ -287,7 +287,7 @@ export function AdminPanel() {
             return (
               <Card key={e.id}>
                 <Text style={T.h2}>{e.title}</Text>
-                <Text style={[T.small, { marginTop: 2 }]}>{dateLabel(e)} · {rows.length} signed up</Text>
+                <Text style={[T.small, { marginTop: 4 }]}>{dateLabel(e)} · {rows.length} signed up</Text>
                 {rows.map((r, i) => (
                   <View key={i} style={st.signRow}>
                     <Text style={[T.strong, { flex: 1 }]}>{r.name}</Text>
@@ -308,7 +308,7 @@ export function AdminPanel() {
         {(inbox ?? []).map((q) => (
           <Card key={q.id}>
             <Text style={T.eyebrow}>{q.name} · {new Date(q.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</Text>
-            <Text style={[T.body, { marginTop: 6 }]}>{q.text}</Text>
+            <Text style={[T.body, { marginTop: 8 }]}>{q.text}</Text>
             <View style={{ marginTop: 12, alignSelf: 'flex-start' }}>
               <Button small kind="ghost" icon="tick" label="Done, remove" onPress={() => { setInbox((inbox ?? []).filter((x) => x.id !== q.id)); store.removeQuestion(q.id); }} />
             </View>
@@ -365,7 +365,7 @@ export function AdminPanel() {
                 </View>
               ) : null}
               <PhotoPicker photos={coverPick} onChange={(p) => setCoverPick(p.slice(-1))} />
-              <Text style={[u.fieldLabel, { marginTop: 14 }]}>More photos (swipe gallery on the event page)</Text>
+              <Text style={[u.fieldLabel, { marginTop: 12 }]}>More photos (swipe gallery on the event page)</Text>
               <PhotoPicker photos={morePick} onChange={setMorePick} max={10} label={`Add photos (${morePick.length} of 10)`} />
               {d.cover || coverPick.length ? (
                 <View style={st.toggle}>
@@ -375,7 +375,7 @@ export function AdminPanel() {
               ) : null}
             </View>
           ) : null}
-          <View style={{ marginTop: 18, gap: 10 }}>
+          <View style={{ marginTop: 16, gap: 12 }}>
             <Button label={busy ? 'Saving…' : editing.id ? 'Save changes' : cfg.key === 'posts' ? 'Post it' : `Add ${cfg.one}`} disabled={busy} onPress={submit} />
             <Button kind="ghost" label="Cancel" onPress={() => setEditing(null)} />
             {editing.id ? (
@@ -391,7 +391,7 @@ export function AdminPanel() {
     return (
       <View>
         <Button icon="plus" label={`New ${cfg.one}`} onPress={() => { setNote(null); setConfirmDel(false); setEditing({ id: null, draft: { ...BLANK[cfg.key] } }); }} />
-        {cfg.key === 'challenges' ? <Text style={[T.small, { marginTop: 14 }]}>Flip a switch to turn a challenge on. Every live challenge shows as a banner on Home.</Text> : null}
+        {cfg.key === 'challenges' ? <Text style={[T.small, { marginTop: 12 }]}>Flip a switch to turn a challenge on. Every live challenge shows as a banner on Home.</Text> : null}
         <View style={{ height: 8 }} />
         {items.map((x) => (
           <View key={x.id} style={st.item}>
@@ -408,7 +408,7 @@ export function AdminPanel() {
             ) : <Icon name="right" size={16} color={C.faint} stroke={2.4} />}
           </View>
         ))}
-        {items.length === 0 ? <Text style={[T.small, { textAlign: 'center', marginTop: 10 }]}>Nothing here yet.</Text> : null}
+        {items.length === 0 ? <Text style={[T.small, { textAlign: 'center', marginTop: 12 }]}>Nothing here yet.</Text> : null}
       </View>
     );
   };
@@ -641,7 +641,7 @@ function SimpleForm({ kind, onDone, link }: { kind: 'post' | 'event' | 'alert' |
       ) : null}
       <Field label={kind === 'event' ? 'Details (optional)' : kind === 'alert' || kind === 'notify' ? 'More detail (optional)' : 'Message'} value={text} onChange={setText} multiline />
       {kind === 'notify' && linkedChallenge ? (
-        <View style={{ marginTop: 14 }}>
+        <View style={{ marginTop: 12 }}>
           <Text style={u.fieldLabel}>Quick reminders</Text>
           <View style={u.chipsFlow}>
             {REMINDERS.map((r) => (
@@ -653,7 +653,7 @@ function SimpleForm({ kind, onDone, link }: { kind: 'post' | 'event' | 'alert' |
         </View>
       ) : null}
       {kind === 'alert' || kind === 'notify' || kind === 'post' ? (
-        <View style={{ marginTop: 14 }}>
+        <View style={{ marginTop: 12 }}>
           <Text style={u.fieldLabel}>{kind === 'post' ? 'Tapping the post opens' : 'Links to'}</Text>
           <Chips wrap options={linkOpts.map((o) => o.l)} value={linkOpts.find((o) => o.v === linkTo)?.l ?? 'Nothing'} onChange={(l) => setLinkTo(linkOpts.find((o) => o.l === l)?.v ?? '')} />
         </View>
@@ -777,45 +777,45 @@ function PhotoReview() {
 
 const st = StyleSheet.create({
   hiLine: { fontSize: 17, lineHeight: 23, color: C.sub },
-  liveBox: { marginTop: 28, padding: 18, borderRadius: R.btnSm, backgroundColor: C.band, borderWidth: 1, borderColor: C.line, gap: 16 },
+  liveBox: { marginTop: 24, padding: 16, borderRadius: R.btnSm, backgroundColor: C.band, borderWidth: 1, borderColor: C.line, gap: 16 },
   liveKind: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: C.blue },
   liveBoxHead: { ...display(24) },
-  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   liveDot: { width: 8, height: 8, borderRadius: 4 },
-  liveRowText: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.ink, marginTop: 2 },
+  liveRowText: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.ink, marginTop: 4 },
   turnOff: { fontSize: 16, fontWeight: '700', color: C.red },
-  groupHead: { ...display(28), marginBottom: 4 },
-  pGroup: { marginTop: 40 },
+  groupHead: { ...T.h2, marginBottom: 4 },
+  pGroup: { marginTop: 32 },
   pRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, minHeight: 64 },
   pRule: { borderBottomWidth: 1, borderBottomColor: C.line },
   pIcon: { width: 40, height: 40, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, alignItems: 'center', justifyContent: 'center' },
   pTitle: { ...display(22) },
-  pSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 2 },
+  pSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
-  tile: { width: '50%', padding: 5 },
-  tileCard: { padding: 14, borderRadius: R.card, backgroundColor: C.card, minHeight: 104, justifyContent: 'space-between' },
-  tileTitle: { ...T.h3, marginTop: 10 },
+  tile: { width: '50%', padding: 4 },
+  tileCard: { padding: 12, borderRadius: R.card, backgroundColor: C.card, minHeight: 104, justifyContent: 'space-between' },
+  tileTitle: { ...T.h3, marginTop: 12 },
   manage: { borderRadius: R.card, backgroundColor: C.card, overflow: 'hidden' },
-  manageRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 15 },
+  manageRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 16 },
   manageRule: { borderTopWidth: 1, borderTopColor: C.line },
   manageText: { flex: 1, fontSize: 16, fontWeight: '600', color: C.ink },
   autoNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, backgroundColor: C.bluePale, borderRadius: R.chip, padding: 12 },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12 },
   personAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.avatar, alignItems: 'center', justifyContent: 'center' },
   personInitial: { fontSize: 15, fontWeight: '700', color: C.white },
   simpleHello: { ...T.h2 },
-  backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 24, minHeight: 44 },
+  backRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 24, minHeight: 44 },
   backText: { fontSize: 17, fontWeight: '700', color: C.blue },
   cRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   photo: { width: '100%', aspectRatio: 3 / 4, borderRadius: R.photo, marginTop: 12, backgroundColor: C.raised },
   root: { flex: 1, backgroundColor: C.bg },
   col: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: SP.gutter },
   top: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  note: { backgroundColor: C.paper, color: C.night, fontWeight: '600', fontSize: 14, lineHeight: 19, borderRadius: R.chip, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 12, overflow: 'hidden' },
+  note: { backgroundColor: C.paper, color: C.night, fontWeight: '600', fontSize: 14, lineHeight: 19, borderRadius: R.chip, paddingHorizontal: 12, paddingVertical: 12, marginBottom: 12, overflow: 'hidden' },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, minHeight: 44 },
-  coverRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 10 },
+  coverRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   coverThumb: { width: 96, height: 64, borderRadius: R.print, backgroundColor: C.raised },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line },
   itemMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  signRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line, marginTop: 10 },
+  signRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line, marginTop: 12 },
 });

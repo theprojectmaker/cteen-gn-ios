@@ -215,7 +215,7 @@ function AskRabbi({ openSignal = 0 }: { openSignal?: number }) {
         <Card>
           <Field label="Your question" value={text} onChange={setText} multiline placeholder="Anything about Judaism, life or CTeen. It goes straight to Rabbi Zevy." />
           {note ? <Text style={st.err}>{note}</Text> : null}
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
             <Slab kind="ghost" label="Cancel" onPress={() => setOpenForm(false)} style={{ flex: 1 }} />
             <Slab label={busy ? 'Sending…' : 'Send'} icon="send" disabled={busy || text.trim().length < 3} onPress={send} style={{ flex: 1 }} />
           </View>
@@ -226,33 +226,33 @@ function AskRabbi({ openSignal = 0 }: { openSignal?: number }) {
 }
 
 const st = StyleSheet.create({
-  pageHead: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2, marginBottom: 28 },
+  pageHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4, marginBottom: 24 },
   pageLogo: { width: 36, height: 46 },
   pageTitle: { ...display(32) },
-  pageSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 3 },
+  pageSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
   section: { marginTop: GAP },
-  head: { ...display(28), marginBottom: 6 },
+  head: { ...T.h2, marginBottom: 8 },
   shabbat: { paddingVertical: 20 },
   shabTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
-  shabHead: { flex: 1, fontFamily: F.bold, fontSize: 14, lineHeight: 18, letterSpacing: 1.6, color: C.sub, textTransform: 'uppercase' },
+  shabHead: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.sub },
   shabWhen: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: C.orangeText },
-  shabTimes: { flexDirection: 'row', alignItems: 'stretch', marginTop: 14 },
+  shabTimes: { flexDirection: 'row', alignItems: 'stretch', marginTop: 12 },
   shabCol: { flex: 1 },
   shabTime: { ...numeral(36), color: C.ink },
   shabLabel: { fontSize: 14, lineHeight: 19, color: C.sub, marginTop: 4 },
-  shabTeen: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: C.line },
+  shabTeen: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: C.line },
   shabTeenName: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.ink },
   shabTeenTime: { ...numeral(36, C.blue) },
   people: { marginTop: GAP },
   peopleTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  peopleBtns: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  peopleBtns: { flexDirection: 'row', gap: 12, marginTop: 16 },
   avatars: { flexDirection: 'row', width: 62 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
   avatarText: { color: C.onBlue, fontSize: 16, fontWeight: '800' },
   avatar2: { marginLeft: -16 },
   rowTitle: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.ink },
-  rowSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 2 },
-  next: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16 },
+  rowSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
+  next: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
   nextImg: { width: 64, height: 64, borderRadius: R.print },
   nextTitle: { ...display(22) },
   lrow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, minHeight: 56 },
@@ -260,12 +260,12 @@ const st = StyleSheet.create({
   ruleTop: { borderTopWidth: 1, borderTopColor: C.line },
   value: { fontSize: 16, fontWeight: '600', color: C.blue, fontVariant: ['tabular-nums'] },
   board: { marginTop: 4, paddingBottom: 8 },
-  boardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  boardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   boardLabel: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.ink },
   boardTime: { ...display(24), flexShrink: 0 },
   boardCall: { fontSize: 15, color: C.faint },
   boardNote: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 8 },
-  leaderBtn: { alignSelf: 'center', marginTop: GAP, paddingHorizontal: 28 },
+  leaderBtn: { alignSelf: 'center', marginTop: GAP, paddingHorizontal: 24 },
   endNote: { textAlign: 'center', color: C.faint, fontSize: 14, marginTop: 16, lineHeight: 20 },
   sent: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 8 },
   err: { color: C.red, fontWeight: '700', fontSize: 14, marginTop: 8, textAlign: 'center' },

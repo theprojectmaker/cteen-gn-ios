@@ -3,7 +3,7 @@
 // them); the ones here keep their old names and props.
 import React, { useState } from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
-import { C, F, HUES, R, SP, T, display, shadow } from './theme';
+import { C, F, HUES, R, SP, T, display, eventTitle, shadow } from './theme';
 import { Icon, challengeIcon } from './icons';
 import { IMAGES, dateLabel, goingKey, repeatLabel, useStore, type ColorKey, type EventItem } from './store';
 import { CloseButton, CountChip, DayBlock, Label, Photo, PosterStage, Slab, TextTabs, eventPicture, galleryCount, whenTag } from './look';
@@ -51,7 +51,7 @@ export function Button({ label, onPress, kind = 'primary', icon, color, disabled
 export function Field({ label, value, onChange, placeholder, multiline, hint, secure }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean }) {
   const [focus, setFocus] = useState(false);
   return (
-    <View style={{ marginTop: 14 }}>
+    <View style={{ marginTop: 12 }}>
       <Text style={s.fieldLabel}>{label}</Text>
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.faint} multiline={multiline} secureTextEntry={secure} autoCapitalize={secure ? 'none' : undefined} accessibilityLabel={label}
         selectionColor={C.blue} keyboardAppearance="dark" onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} style={[s.input, multiline && s.inputMulti, focus && s.inputFocus]} />
@@ -185,7 +185,7 @@ export function Empty({ title, body }: { icon?: string; title: string; body: str
   return (
     <View style={s.empty}>
       <Text style={[T.h2, { color: C.sub }]}>{title}</Text>
-      <Text style={[T.small, { marginTop: 6 }]}>{body}</Text>
+      <Text style={[T.small, { marginTop: 8 }]}>{body}</Text>
     </View>
   );
 }
@@ -214,36 +214,36 @@ export const s = StyleSheet.create({
   pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
   // choice chips
   chipsWrap: { flexGrow: 0, marginHorizontal: -SP.gutter },
-  chips: { gap: 8, paddingHorizontal: SP.gutter, paddingVertical: 2 },
+  chips: { gap: 8, paddingHorizontal: SP.gutter, paddingVertical: 4 },
   chipsFlow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, minHeight: 42, borderRadius: R.chip, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.lineStrong },
+  chip: { paddingHorizontal: 12, minHeight: 42, borderRadius: R.chip, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.lineStrong },
   chipOn: { backgroundColor: C.paper, borderColor: C.paper },
   chipText: { fontSize: 15, fontWeight: '600', color: C.ink },
   chipTextOn: { color: C.night },
   // form fields
-  fieldLabel: { fontFamily: F.bold, fontSize: 12, lineHeight: 15, letterSpacing: 2, color: C.sub, textTransform: 'uppercase', marginBottom: 7 },
-  input: { backgroundColor: C.card, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.input, paddingHorizontal: 14, minHeight: 48, fontSize: 16, color: C.ink, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  fieldLabel: { fontSize: 13, lineHeight: 19, fontWeight: '600', color: C.sub, marginBottom: 8 },
+  input: { backgroundColor: C.card, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.input, paddingHorizontal: 12, minHeight: 48, fontSize: 16, color: C.ink, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   inputMulti: { minHeight: 96, paddingVertical: 12, textAlignVertical: 'top' },
   inputFocus: { borderColor: C.blue },
-  hint: { marginTop: 5, fontSize: 12.5, lineHeight: 17 },
-  switch: { width: 50, height: 30, borderRadius: 15, backgroundColor: C.track, padding: 3, justifyContent: 'center' },
+  hint: { marginTop: 4, fontSize: 13, lineHeight: 17 },
+  switch: { width: 50, height: 30, borderRadius: 15, backgroundColor: C.track, padding: 4, justifyContent: 'center' },
   switchOn: { backgroundColor: C.blue },
   knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.white },
   tile: { borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, alignItems: 'center', justifyContent: 'center' },
-  scope: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 4, paddingHorizontal: 8, height: 22, alignSelf: 'flex-start', backgroundColor: C.onPhoto },
+  scope: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 4, paddingHorizontal: 8, height: 22, alignSelf: 'flex-start', backgroundColor: C.onPhoto },
   cover: { backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   blob: { position: 'absolute', width: 200, height: 200, borderRadius: 100 },
   heart: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  meta: { fontSize: 13.5, lineHeight: 18, fontWeight: '500', color: C.sub, marginTop: 3 },
+  meta: { fontSize: 13.5, lineHeight: 18, fontWeight: '500', color: C.sub, marginTop: 4 },
   // event block
   evRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SP.gap },
   evText: { flex: 1, minWidth: 0 },
-  evKickers: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
-  evTitle: { ...display(26) },
-  evFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 },
+  evKickers: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
+  evTitle: { ...eventTitle(28) },
+  evFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12 },
   evGoing: { flex: 1, fontSize: 14, fontWeight: '600', color: C.sub },
   // a link in the old screens: a cyan label
-  link: { fontFamily: F.bold, fontSize: 12, lineHeight: 15, letterSpacing: 2, color: C.blue, textTransform: 'uppercase' },
+  link: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.blue },
   empty: { paddingTop: 44, paddingBottom: 20 },
   sheetBack: { flex: 1, backgroundColor: C.shade, justifyContent: 'flex-end', alignItems: 'center' },
   sheet: { backgroundColor: C.bg, borderTopLeftRadius: R.sheet, borderTopRightRadius: R.sheet, maxHeight: '92%', width: '100%', maxWidth: 560, overflow: 'hidden' },

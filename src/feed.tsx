@@ -82,7 +82,7 @@ export function Feed() {
           })}
         </View>
       ) : null}
-      <View style={{ gap: 16, marginTop: 18 }}>
+      <View style={{ gap: 16, marginTop: 16 }}>
         {pinned.map((p) => <PostCard key={p.id} post={p} isNew={fresh.includes(p.id)} />)}
         {news.length ? (
           <>
@@ -239,7 +239,7 @@ export function PostCard({ post, full, compact, isNew }: { post: Post; full?: bo
       {ev && media !== 'event' ? (
         <Pressable onPress={() => openEvent(ev.id)} style={({ pressed }) => [st.attach, pressed && u.pressed]} accessibilityRole="button" accessibilityLabel={`Open ${ev.title}`}>
           <Cover e={ev} style={st.attachImg} iconSize={22} />
-          <View style={{ flex: 1 }}><Text style={T.h3} numberOfLines={1}>{ev.title}</Text><EventMeta e={ev} />{ev.signup === 'app' && (goingCount[goingKey(withNextDate(ev))] ?? 0) > 0 ? <Text style={[T.small, { color: C.sub, marginTop: 2 }]}>{goingCount[goingKey(withNextDate(ev))]} going</Text> : null}</View>
+          <View style={{ flex: 1 }}><Text style={T.h3} numberOfLines={1}>{ev.title}</Text><EventMeta e={ev} />{ev.signup === 'app' && (goingCount[goingKey(withNextDate(ev))] ?? 0) > 0 ? <Text style={[T.small, { color: C.sub, marginTop: 4 }]}>{goingCount[goingKey(withNextDate(ev))]} going</Text> : null}</View>
           <Icon name="right" size={18} color={C.faint} stroke={2.4} />
         </Pressable>
       ) : null}
@@ -252,7 +252,7 @@ export function PostCard({ post, full, compact, isNew }: { post: Post; full?: bo
       ) : null}
 
       {!full ? (
-        <Pressable onPress={openPost} hitSlop={4} style={{ paddingHorizontal: 16, paddingTop: 10 }} accessibilityRole="button">
+        <Pressable onPress={openPost} hitSlop={4} style={{ paddingHorizontal: 16, paddingTop: 12 }} accessibilityRole="button">
           <Text style={st.viewComments}>{meta.comments > 0 ? `View ${meta.comments === 1 ? '1 comment' : `all ${meta.comments} comments`}` : 'Add a comment…'}</Text>
         </Pressable>
       ) : null}
@@ -333,14 +333,14 @@ const st = StyleSheet.create({
   feedHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   newBtn: { width: 44, height: 44, borderRadius: R.btnSm, backgroundColor: C.orange, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12 },
   avatarRing: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: C.blue, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card },
   avatar: { width: 22, height: 28 },
   author: { fontSize: 15, fontWeight: '800', color: C.ink },
   ago: { fontSize: 14, fontWeight: '500', color: C.faint },
-  kind: { fontSize: 12, color: C.sub },
-  kindRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
-  newTag: { fontFamily: F.bold, fontSize: 11, lineHeight: 14, letterSpacing: 1.8, color: C.onOrange, backgroundColor: C.orange, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, overflow: 'hidden' },
+  kind: { fontSize: 13, color: C.sub },
+  kindRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  newTag: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: C.onOrange, backgroundColor: C.orange, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 4, overflow: 'hidden' },
   cardNew: { borderWidth: 1.5, borderColor: C.orange },
   newHead: { marginTop: 4 },
   newEnd: { marginTop: 12, marginBottom: 12 },
@@ -348,51 +348,51 @@ const st = StyleSheet.create({
   delText: { fontSize: 13, fontWeight: '700', color: C.red },
   pinBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 32, borderRadius: R.chip, backgroundColor: C.bluePale },
   pinOn: { backgroundColor: C.blue },
-  pinText: { fontSize: 12, fontWeight: '800', color: C.blueDeep },
+  pinText: { fontSize: 13, fontWeight: '800', color: C.blueDeep },
   media: { width: '100%', aspectRatio: 4 / 5, maxHeight: 520, backgroundColor: C.raised, overflow: 'hidden' },
   mediaChip: { position: 'absolute', left: 12, right: 12, bottom: 12, padding: 12, borderRadius: R.card, backgroundColor: C.card },
-  mediaGoing: { color: C.sub, fontSize: 12, fontWeight: '700', marginTop: 3 },
-  soonBox: { marginTop: 16, borderRadius: R.card, backgroundColor: C.card, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
+  mediaGoing: { color: C.sub, fontSize: 13, fontWeight: '700', marginTop: 4 },
+  soonBox: { marginTop: 16, borderRadius: R.card, backgroundColor: C.card, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   soonHead: { ...T.eyebrow, marginBottom: 4 },
   soonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
   soonRule: { borderTopWidth: 1, borderTopColor: C.line },
   soonDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.blue },
   soonTitle: { ...T.h3, fontSize: 18 },
-  soonSub: { fontSize: 13, color: C.sub, marginTop: 2 },
+  soonSub: { fontSize: 13, color: C.sub, marginTop: 4 },
   soonGo: { ...T.eyebrow, color: C.blue },
   mediaChipTitle: { ...T.h3 },
   bigHeart: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', bottom: 12, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 4 },
   dot: { width: 10, height: 6, borderRadius: 1.5, backgroundColor: 'rgba(255,255,255,0.4)', transform: [{ skewX: '-16deg' }] },
   dotOn: { width: 18, backgroundColor: C.white },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   actionCount: { fontSize: 15, fontWeight: '800', color: C.ink, fontVariant: ['tabular-nums'] },
-  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   linkText: { fontSize: 14, fontWeight: '800', color: C.blue },
   title: { ...display(22), marginTop: 4 },
-  titleFull: { ...display(28), marginTop: 4 },
+  titleFull: { ...T.h2, marginTop: 4 },
   body: { fontSize: 15, lineHeight: 21, color: C.ink, marginTop: 4 },
-  more: { fontSize: 14, color: C.faint, fontWeight: '700', marginTop: 2 },
-  attach: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 14, marginTop: 12, padding: 10, borderRadius: R.card, backgroundColor: C.raised },
+  more: { fontSize: 14, color: C.faint, fontWeight: '700', marginTop: 4 },
+  attach: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 12, marginTop: 12, padding: 12, borderRadius: R.card, backgroundColor: C.raised },
   attachImg: { width: 48, height: 48, borderRadius: R.print },
   viewComments: { fontSize: 14, color: C.faint, fontWeight: '600' },
-  comments: { marginTop: 18, padding: 16, borderRadius: R.card, backgroundColor: C.card },
-  commentsHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginBottom: 14 },
+  comments: { marginTop: 16, padding: 16, borderRadius: R.card, backgroundColor: C.card },
+  commentsHead: { flexDirection: 'row', alignItems: 'baseline', gap: 12, marginBottom: 12 },
   commentsCount: { ...T.eyebrow, fontSize: 13 },
-  noComments: { alignItems: 'center', gap: 8, paddingVertical: 18 },
+  noComments: { alignItems: 'center', gap: 8, paddingVertical: 16 },
   noCommentsText: { fontSize: 14, color: C.sub, fontWeight: '600' },
-  comment: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  comment: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   cAvatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.avatar },
   cInitial: { fontSize: 14, fontWeight: '700', color: C.white },
-  bubble: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: R.card, borderTopLeftRadius: 3, backgroundColor: C.raised },
-  cName: { fontSize: 13, fontWeight: '800', color: C.ink, marginBottom: 2 },
+  bubble: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 12, borderRadius: R.card, borderTopLeftRadius: 3, backgroundColor: C.raised },
+  cName: { fontSize: 13, fontWeight: '800', color: C.ink, marginBottom: 4 },
   cText: { fontSize: 15, lineHeight: 21, color: C.ink },
-  cMeta: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 4, marginLeft: 12 },
-  cAgo: { fontSize: 12, color: C.faint, fontWeight: '600' },
-  cDelete: { fontSize: 12, color: C.red, fontWeight: '700' },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line },
-  inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingLeft: 14, paddingRight: 5, paddingVertical: 5, borderRadius: R.input, backgroundColor: C.raised, borderWidth: 1, borderColor: C.lineStrong },
-  input: { flex: 1, minHeight: 32, maxHeight: 110, fontSize: 15, color: C.ink, paddingTop: 7, paddingBottom: 7 },
+  cMeta: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4, marginLeft: 12 },
+  cAgo: { fontSize: 13, color: C.faint, fontWeight: '600' },
+  cDelete: { fontSize: 13, color: C.red, fontWeight: '700' },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line },
+  inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingLeft: 12, paddingRight: 4, paddingVertical: 4, borderRadius: R.input, backgroundColor: C.raised, borderWidth: 1, borderColor: C.lineStrong },
+  input: { flex: 1, minHeight: 32, maxHeight: 110, fontSize: 15, color: C.ink, paddingTop: 8, paddingBottom: 8 },
   sendBtn: { width: 34, height: 34, borderRadius: R.chip, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
 });

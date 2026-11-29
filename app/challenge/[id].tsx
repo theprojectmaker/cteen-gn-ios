@@ -12,7 +12,7 @@ export default function ChallengeRoute() {
   const ch = content.challenges.find((c) => c.id === id);
   return (
     <Page>
-      {ch ? <ChallengePage ch={ch} /> : <Text style={[T.body, { textAlign: 'center', marginTop: 40 }]}>This challenge isn't available anymore.</Text>}
+      {ch ? <ChallengePage ch={ch} /> : <Text style={[T.body, { textAlign: 'center', marginTop: 32 }]}>This challenge isn't available anymore.</Text>}
     </Page>
   );
 }

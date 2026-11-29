@@ -143,13 +143,13 @@ export function WebTabs() {
 // Sizes from the mockup: 18 from the sides, 26 from the bottom, 64 tall, radius 32, 6 of padding;
 // each tab 52 tall with a 22 icon, a 4 gap and a 10 pt label; the fade behind it is 112 tall.
 const st = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 112, alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 18, paddingBottom: 26 },
+  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 112, alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 16, paddingBottom: 24 },
   scrim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
-  bar: { height: 64, borderRadius: R.tabBar, paddingHorizontal: 6, width: '100%', maxWidth: 420, justifyContent: 'center', ...SH.bar },
+  bar: { height: 64, borderRadius: R.tabBar, paddingHorizontal: 8, width: '100%', maxWidth: 420, justifyContent: 'center', ...SH.bar },
   row: { flexDirection: 'row', height: TAB_H },
   lens: { position: 'absolute', left: 0, top: 0, height: TAB_H, borderRadius: TAB_H / 2, backgroundColor: C.lens },
   tab: { flex: 1, height: TAB_H, alignItems: 'center', justifyContent: 'center' },
-  text: { fontSize: 10, lineHeight: 10, fontWeight: '600' },
+  text: { fontSize: 12, lineHeight: 14, fontWeight: '600' },
   badge: { position: 'absolute', top: -6, right: -11, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.orange, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: C.card },
-  badgeText: { color: C.onOrange, fontSize: 10, lineHeight: 12, fontWeight: '800' },
+  badgeText: { color: C.onOrange, fontSize: 12, lineHeight: 14, fontWeight: '800' },
 });

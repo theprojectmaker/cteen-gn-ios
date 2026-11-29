@@ -269,9 +269,9 @@ function TopAlert({ alert }: { alert: Alert }) {
               <LiveDot />
               <Label tone="red">Live</Label>
             </View>
-            <Text style={[T.h3, { marginTop: 7 }]} numberOfLines={2}>{alert.title}</Text>
-            {alert.text ? <Text style={[T.small, { marginTop: 3 }]} numberOfLines={2}>{alert.text}</Text> : null}
-            {alert.target ? <Label tone="blue" style={{ marginTop: 9 }}>{ev ? 'See the event' : 'Open'}</Label> : null}
+            <Text style={[T.h3, { marginTop: 8 }]} numberOfLines={2}>{alert.title}</Text>
+            {alert.text ? <Text style={[T.small, { marginTop: 4 }]} numberOfLines={2}>{alert.text}</Text> : null}
+            {alert.target ? <Label tone="blue" style={{ marginTop: 8 }}>{ev ? 'See the event' : 'Open'}</Label> : null}
           </View>
           {picture ? <Print source={picture.source} width={54} /> : null}
         </Pressable>
@@ -337,36 +337,36 @@ const st = StyleSheet.create({
   barCol: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16 },
   // the header bar
   // No shadow under it: on the mockup the glow of the page carries on, undimmed, right below the bar.
-  header: { height: BAR_H, borderRadius: R.header, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 13, paddingRight: 8, zIndex: 5 },
+  header: { height: BAR_H, borderRadius: R.header, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 8, zIndex: 5 },
   logo: { width: 28, height: 36 },
-  topName: { flex: 1, fontFamily: F.display, fontSize: 20, lineHeight: 22, letterSpacing: 0.7, color: C.ink, textTransform: 'uppercase', paddingRight: 3 },
+  topName: { flex: 1, fontFamily: F.display, fontSize: 20, lineHeight: 22, letterSpacing: 0.7, color: C.ink, textTransform: 'uppercase', paddingRight: 4 },
   hBtns: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  chip: { height: 32, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 8, paddingRight: 9, backgroundColor: C.orangePale },
-  chipText: { fontFamily: F.display, fontSize: 19, lineHeight: 21, color: C.orangeText, textTransform: 'uppercase', paddingRight: 2 },
+  chip: { height: 32, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8, paddingRight: 8, backgroundColor: C.orangePale },
+  chipText: { fontFamily: F.display, fontSize: 19, lineHeight: 21, color: C.orangeText, textTransform: 'uppercase', paddingRight: 4 },
   ring: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 1.5, borderColor: C.orangeText },
   tip: { position: 'absolute', top: 47, right: 0, backgroundColor: C.paper, borderRadius: R.chip, paddingHorizontal: 12, paddingVertical: 8, minWidth: 150, zIndex: 10 },
   tipArrow: { position: 'absolute', top: -5, right: 66, width: 12, height: 12, backgroundColor: C.paper, transform: [{ rotate: '45deg' }] },
-  tipText: { fontFamily: F.bold, fontSize: 15, lineHeight: 17, letterSpacing: 0.5, color: C.night, textTransform: 'uppercase' },
+  tipText: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.night },
   // banners
-  banner: { marginBottom: 18 },
+  banner: { marginBottom: 16 },
   slim: { paddingTop: 11, paddingBottom: 12 },
   slimText: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: C.orangeText },
-  shabRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, marginTop: 4 },
-  shabSide: { flex: 1, paddingBottom: 6 },
-  shabTitle: { marginTop: 6 },
-  liveMain: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingRight: 30 },
+  shabRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 4 },
+  shabSide: { flex: 1, paddingBottom: 8 },
+  shabTitle: { marginTop: 8 },
+  liveMain: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingRight: 32 },
   liveText: { flex: 1, minWidth: 0 },
-  liveTag: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  liveTag: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   liveClose: { position: 'absolute', top: 6, right: SP.gutter - 8, width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   // the tab bar accessory on iOS 26
   acc: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 4 },
-  accMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  accMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   accDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: C.red },
   accTitle: { fontSize: 14, fontWeight: '700', color: C.ink },
-  accText: { fontSize: 12, color: C.sub },
+  accText: { fontSize: 13, color: C.sub },
   accClose: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   // footer
   footer: { marginTop: 48, alignItems: 'center' },
-  footRow: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 24, marginTop: 22, marginBottom: 20 },
-  footSmall: { fontSize: 12, color: C.faint, marginTop: 4 },
+  footRow: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 24, marginTop: 24, marginBottom: 20 },
+  footSmall: { fontSize: 13, color: C.faint, marginTop: 4 },
 });

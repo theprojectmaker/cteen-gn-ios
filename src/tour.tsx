@@ -48,13 +48,13 @@ export function Tour() {
 }
 
 const st = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: C.shade, alignItems: 'center', justifyContent: 'flex-end', padding: 16, paddingBottom: 40 },
+  backdrop: { flex: 1, backgroundColor: C.shade, alignItems: 'center', justifyContent: 'flex-end', padding: 16, paddingBottom: 32 },
   card: { width: '100%', maxWidth: 400, borderRadius: R.sheet, backgroundColor: C.card, padding: 24, alignItems: 'center' },
   title: { ...T.h1, marginTop: 12 },
-  text: { fontSize: 16, lineHeight: 23, color: C.sub, textAlign: 'center', marginTop: 6, minHeight: 46 },
-  dots: { flexDirection: 'row', gap: 4, marginTop: 18 },
+  text: { fontSize: 16, lineHeight: 23, color: C.sub, textAlign: 'center', marginTop: 8, minHeight: 46 },
+  dots: { flexDirection: 'row', gap: 4, marginTop: 16 },
   dot: { width: 14, height: 5, borderRadius: 1, backgroundColor: C.tick, transform: [{ skewX: '-16deg' }] },
   dotOn: { backgroundColor: C.blue },
-  btn: { alignSelf: 'stretch', marginTop: 18 },
+  btn: { alignSelf: 'stretch', marginTop: 16 },
   skip: { fontSize: 14, fontWeight: '600', color: C.sub },
 });

@@ -12,7 +12,7 @@ export default function ChallengesRoute() {
   return (
     <Page top={60}>
       <Text style={T.h1}>Challenges</Text>
-      <Text style={[T.small, { fontSize: 15, marginTop: 6, marginBottom: 22 }]}>Sign up, keep your streak, win rewards.</Text>
+      <Text style={[T.small, { fontSize: 15, marginTop: 8, marginBottom: 24 }]}>Sign up, keep your streak, win rewards.</Text>
       <View style={{ gap: 12 }}>
         {live.map((c) => <ChallengeBanner key={c.id} ch={c} />)}
         {live.length === 0 ? <Text style={T.body}>No challenges right now.</Text> : null}

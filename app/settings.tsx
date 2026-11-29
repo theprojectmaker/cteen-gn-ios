@@ -95,16 +95,16 @@ function Row({ icon, title, sub, children, onPress, rule, chevron }: { icon: str
 }
 
 const st = StyleSheet.create({
-  title: { marginBottom: 18 },
+  title: { marginBottom: 16 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 0, paddingVertical: 16, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0, borderRadius: 0, borderBottomWidth: 1, borderBottomColor: C.line },
-  section: { ...display(26), marginTop: 40, marginBottom: 4 },
+  section: { ...display(26), marginTop: 32, marginBottom: 4 },
   rowTitle: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.ink },
-  rowSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 2 },
+  rowSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
   group: { padding: 0, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0, borderRadius: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 0, paddingVertical: 16, minHeight: 60 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 0, paddingVertical: 16, minHeight: 60 },
   rule: { borderTopWidth: 1, borderTopColor: C.line },
   err: { color: C.red, fontSize: 15, paddingBottom: 12 },
-  signOut: { alignSelf: 'flex-start', marginTop: 40, paddingVertical: 12 },
+  signOut: { alignSelf: 'flex-start', marginTop: 32, paddingVertical: 12 },
   signOutText: { color: C.red, fontWeight: '700', fontSize: 15 },
   version: { color: C.faint, fontSize: 14, marginTop: 16 },
 });

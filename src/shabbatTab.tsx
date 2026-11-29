@@ -141,7 +141,7 @@ const st = StyleSheet.create({
   scrim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40 },
   panel: { position: 'absolute', right: 0, zIndex: 41, borderTopLeftRadius: 14, borderBottomLeftRadius: 14, backgroundColor: C.raised, borderWidth: 1, borderRightWidth: 0, borderColor: C.lineStrong, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, shadowColor: '#000000', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: -6, height: 10 }, elevation: 12 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  headText: { flex: 1, fontFamily: F.bold, fontSize: 13, lineHeight: 17, letterSpacing: 1.6, color: C.sub, textTransform: 'uppercase' },
+  headText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.sub },
   big: { ...numeral(44, C.ink), marginTop: 14 },
   label: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 2 },
   count: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: C.orangeText, marginTop: 6 },

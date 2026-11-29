@@ -59,7 +59,7 @@ export default function InviteRoute() {
             </>
           ) : null}
           {ev ? (
-            <View style={{ marginTop: 18, alignSelf: 'flex-start' }}>
+            <View style={{ marginTop: 16, alignSelf: 'flex-start' }}>
               <Label tone="blue" onPress={() => { router.back(); setTimeout(() => openEvent(ev.id), 300); }}>See the event page</Label>
             </View>
           ) : null}
@@ -99,13 +99,13 @@ function Fact({ label, value }: { label: string; value: string }) {
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   col: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: SP.gutter },
-  hi: { ...display(40), marginTop: 10 },
+  hi: { ...display(40), marginTop: 12 },
   body: { fontSize: 18, lineHeight: 27, color: C.ink, marginTop: 8 },
-  sign: { fontSize: 16, color: C.sub, marginTop: 14, fontStyle: 'italic' },
-  facts: { marginTop: 24, paddingTop: 18, borderTopWidth: 1, borderTopColor: C.line },
+  sign: { fontSize: 16, color: C.sub, marginTop: 12, fontStyle: 'italic' },
+  facts: { marginTop: 24, paddingTop: 16, borderTopWidth: 1, borderTopColor: C.line },
   fact: { flexDirection: 'row', alignItems: 'baseline', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line },
   factLabel: { width: 72 },
-  moreBtn: { marginTop: 18, alignSelf: 'flex-start', paddingHorizontal: 14, minHeight: 36, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, justifyContent: 'center' },
+  moreBtn: { marginTop: 16, alignSelf: 'flex-start', paddingHorizontal: 12, minHeight: 36, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, justifyContent: 'center' },
   moreText: { fontSize: 14, fontWeight: '700', color: C.ink },
   details: { fontSize: 15, lineHeight: 22, color: C.ink, marginTop: 12 },
   err: { color: C.red, marginTop: 12, fontSize: 14, fontWeight: '700' },

@@ -64,7 +64,7 @@ export function PosterForm({ onDone }: { onDone: (msg: string) => void }) {
       <Field label="Headline" value={title} onChange={setTitle} placeholder="Like: Chanukah at the Islanders" />
       <Field label="One line under it (optional)" value={line} onChange={setLine} placeholder="Like: Sign-ups close Sunday" />
       <Field label="More info (optional)" value={more} onChange={setMore} multiline placeholder="Times, place, what to bring" />
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>The button opens</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>The button opens</Text>
       <Chips wrap options={opts.map((o) => o.l)} value={opts.find((o) => o.v === link)?.l ?? 'Nothing'} onChange={(l) => setLink(opts.find((o) => o.l === l)?.v ?? '')} />
       <Switch title="Show after the opening animation" sub="Every time someone opens the app, until you turn it off" value={onOpen} onChange={setOnOpen} />
       <Switch title="Send a notification too" sub="With the poster, so more people check it out" value={notify} onChange={setNotify} />
@@ -122,7 +122,7 @@ export function EventForm({ onDone, initial }: { onDone: (msg: string) => void; 
     <View>
       <Text style={st.h}>{initial ? 'Check the AI’s event' : 'New event'}</Text>
       <Field label="Event name" value={title} onChange={setTitle} placeholder="Like: Pizza and Torah night" />
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>Day</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>Day</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {extraDay ? <View style={[u.chip, u.chipOn]}><Text style={[u.chipText, u.chipTextOn]}>{new Date(day + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</Text></View> : null}
         {dayOpts.map((d) => (
@@ -131,10 +131,10 @@ export function EventForm({ onDone, initial }: { onDone: (msg: string) => void; 
           </Pressable>
         ))}
       </ScrollView>
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>Repeats</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>Repeats</Text>
       <Chips options={['Once', 'Every week'] as const} value={repeat} onChange={setRepeat} />
-      {repeat === 'Every week' ? <Text style={[T.small, { marginTop: 6 }]}>Happens every {new Date(day + 'T12:00:00').toLocaleDateString([], { weekday: 'long' })}. Shows in "This week" on Home and on the Calendar.</Text> : null}
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>Time</Text>
+      {repeat === 'Every week' ? <Text style={[T.small, { marginTop: 8 }]}>Happens every {new Date(day + 'T12:00:00').toLocaleDateString([], { weekday: 'long' })}. Shows in "This week" on Home and on the Calendar.</Text> : null}
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>Time</Text>
       <View style={u.chipsFlow}>
         {TIMES.map((x) => (
           <Pressable key={x} onPress={() => setTime(x)} style={[u.chip, time === x && u.chipOn]} accessibilityRole="button" accessibilityState={{ selected: time === x }}>
@@ -144,16 +144,16 @@ export function EventForm({ onDone, initial }: { onDone: (msg: string) => void; 
       </View>
       <Field label="Or type a time" value={TIMES.includes(time) ? '' : time} onChange={setTime} placeholder="Like: 7:15 PM" />
       <Field label="Where" value={place} onChange={setPlace} />
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>Who it's for</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>Who it's for</Text>
       <Chips options={['Everyone', 'Boys', 'Girls'] as const} value={who} onChange={setWho} />
       <Field label="Details" value={about} onChange={setAbout} multiline placeholder="What's happening, what to bring" />
       <Field label="Price (optional)" value={price} onChange={setPrice} placeholder="Like: Free, or $20" />
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>Cover photo (shows on Home and the Events page)</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>Cover photo (shows on Home and the Events page)</Text>
       <PhotoPicker photos={cover} onChange={(p) => setCover(p.slice(-1))} />
       {cover.length ? <Switch title="This cover is a full poster" sub="Show the whole poster, fit (not cropped), with no title or date over it." value={fullPoster} onChange={setFullPoster} /> : null}
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>Poster (flyer for the pop-up, optional)</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>Poster (flyer for the pop-up, optional)</Text>
       <PhotoPicker photos={poster} onChange={(p) => setPoster(p.slice(-1))} />
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>More photos (up to 10, people swipe through them on the event page)</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>More photos (up to 10, people swipe through them on the event page)</Text>
       <PhotoPicker photos={more} onChange={setMore} max={10} label={`More photos (${more.length} of 10)`} />
       <Switch title="RSVP in the app" sub="Teens tap Going, you see the list" value={rsvp} onChange={setRsvp} />
       <Switch title="Show who's going" sub="Off: teens only see their own RSVP. On: they see first names and how many." value={showGoing} onChange={setShowGoing} />
@@ -183,7 +183,7 @@ export function AiPlanner({ onDone }: { onDone: (msg: string) => void }) {
   if (draft) {
     return (
       <View>
-        <Pressable onPress={() => setDraft(null)} hitSlop={8} style={{ marginBottom: 10 }} accessibilityRole="button"><Text style={st.back}>Change the idea</Text></Pressable>
+        <Pressable onPress={() => setDraft(null)} hitSlop={8} style={{ marginBottom: 12 }} accessibilityRole="button"><Text style={st.back}>Change the idea</Text></Pressable>
         <EventForm initial={draft} onDone={onDone} />
       </View>
     );
@@ -199,7 +199,7 @@ export function AiPlanner({ onDone }: { onDone: (msg: string) => void }) {
       </View>
       <Field label="What's the idea?" value={prompt} onChange={setPrompt} multiline placeholder="Like: a Chanukah party with latkes and a menorah lighting for the teens" />
       <Field label="What you already know (optional)" value={info} onChange={setInfo} multiline placeholder="Like: Sunday Dec 14, 6 PM, at the Chabad house, $10" />
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>How should the AI handle your details?</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>How should the AI handle your details?</Text>
       <View style={st.seg}>
         {[{ v: true, l: 'Keep my details' }, { v: false, l: 'Make it better' }].map((o) => (
           <Pressable key={o.l} onPress={() => setKeep(o.v)} style={[st.segBtn, keep === o.v && st.segOn]} accessibilityRole="button" accessibilityState={{ selected: keep === o.v }}>
@@ -207,8 +207,8 @@ export function AiPlanner({ onDone }: { onDone: (msg: string) => void }) {
           </Pressable>
         ))}
       </View>
-      <Text style={[T.small, { marginTop: 6 }]}>{keep ? 'Uses your details as you wrote them, just tidied up.' : 'Keeps your facts, writes a catchier name and description.'}</Text>
-      <View style={{ marginTop: 18 }}><Button label={busy ? 'Planning…' : 'Plan it'} icon="star" disabled={busy || (prompt.trim().length + info.trim().length < 4)} onPress={plan} /></View>
+      <Text style={[T.small, { marginTop: 8 }]}>{keep ? 'Uses your details as you wrote them, just tidied up.' : 'Keeps your facts, writes a catchier name and description.'}</Text>
+      <View style={{ marginTop: 16 }}><Button label={busy ? 'Planning…' : 'Plan it'} icon="star" disabled={busy || (prompt.trim().length + info.trim().length < 4)} onPress={plan} /></View>
       {err ? <Text style={st.err}>{err}</Text> : null}
     </View>
   );
@@ -257,22 +257,22 @@ export function InviteForm({ onDone }: { onDone: (msg: string) => void }) {
     <View>
       <Text style={st.h}>Invitation</Text>
       <Text style={st.sub}>A personal invite on everyone's Home with their name on it. It stays until they say yes or no.</Text>
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>For an event (optional)</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>For an event (optional)</Text>
       <Chips wrap options={opts.map((o) => o.l)} value={opts.find((o) => o.v === eventId)?.l ?? 'No event'} onChange={(l) => pickEvent(opts.find((o) => o.l === l)?.v ?? '')} />
       <Field label="What it's for" value={title} onChange={setTitle} placeholder="Like: Bake shop night" />
       <Field label="Your message" value={message} onChange={setMessage} multiline hint="{name} turns into each teen's first name." />
       <Field label="More info (optional)" value={details} onChange={setDetails} multiline placeholder="What to bring, who's coming, anything else" />
       <PhotoPicker photos={poster} onChange={(p) => setPoster(p.slice(-1))} />
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>Who gets it</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>Who gets it</Text>
       <Chips options={['Everyone', 'Boys', 'Girls'] as const} value={who} onChange={setWho} />
-      <Text style={[u.fieldLabel, { marginTop: 14 }]}>Keep it up for</Text>
+      <Text style={[u.fieldLabel, { marginTop: 12 }]}>Keep it up for</Text>
       <Chips options={['3 days', '1 week', '2 weeks'] as const} value={days} onChange={setDays} />
       <Switch title="Remind twice a day" sub="10 AM and 6 PM, until they answer" value={remind} onChange={setRemind} />
       <View style={{ marginTop: 20 }}><Button label={busy ? 'Sending…' : 'Send the invitation'} disabled={busy} onPress={send} /></View>
       {err ? <Text style={st.err}>{err}</Text> : null}
 
       {(content.invites || []).length ? (
-        <View style={{ marginTop: 28 }}>
+        <View style={{ marginTop: 24 }}>
           <Text style={st.listHead}>Your invitations</Text>
           {(content.invites || []).map((v) => {
             const r = responses?.[v.id] ?? [];
@@ -297,16 +297,16 @@ export function InviteForm({ onDone }: { onDone: (msg: string) => void }) {
 const st = StyleSheet.create({
   h: { ...T.h2 },
   sub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
-  switch: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, padding: 14, borderRadius: R.card, backgroundColor: C.card },
+  switch: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, padding: 12, borderRadius: R.card, backgroundColor: C.card },
   switchTitle: { fontSize: 15.5, fontWeight: '600', color: C.ink },
   err: { color: C.red, marginTop: 12, fontSize: 14, fontWeight: '700' },
   listHead: { ...T.eyebrow, marginBottom: 8 },
-  invRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: R.card, backgroundColor: C.card, marginBottom: 8 },
+  invRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: R.card, backgroundColor: C.card, marginBottom: 8 },
   names: { fontSize: 13, color: C.ink, marginTop: 4 },
   back: { fontSize: 15, fontWeight: '700', color: C.blue },
   aiHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   aiIcon: { width: 44, height: 44, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: R.input, backgroundColor: C.card, borderWidth: 1, borderColor: C.lineStrong },
+  seg: { flexDirection: 'row', gap: 8, padding: 4, borderRadius: R.input, backgroundColor: C.card, borderWidth: 1, borderColor: C.lineStrong },
   segBtn: { flex: 1, height: 40, borderRadius: R.chip, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: C.paper },
   segText: { fontSize: 14.5, fontWeight: '600', color: C.ink },

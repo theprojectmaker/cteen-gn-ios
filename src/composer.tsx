@@ -100,7 +100,7 @@ export function Composer() {
               <Text style={T.small}>Optional. Up to 10, people swipe through them.</Text>
             </Pressable>
           )}
-          <View style={{ paddingHorizontal: 18 }}>
+          <View style={{ paddingHorizontal: 16 }}>
             <TextInput value={title} onChangeText={setTitle} placeholder="Headline" placeholderTextColor={C.faint} style={st.headline} maxLength={100} accessibilityLabel="Headline" />
             <TextInput value={caption} onChangeText={setCaption} placeholder="Write a caption…" placeholderTextColor={C.faint} style={st.caption} multiline maxLength={1500} accessibilityLabel="Caption" />
             <View style={st.kinds}>
@@ -111,7 +111,7 @@ export function Composer() {
               ))}
             </View>
             {linkable.length ? (
-              <View style={{ marginTop: 18 }}>
+              <View style={{ marginTop: 16 }}>
                 <Text style={st.linkLabel}>Tapping the post opens</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                   {[{ id: '', title: 'Nothing' }, ...linkable].map((e) => (
@@ -136,31 +136,31 @@ export function Composer() {
 }
 
 const st = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.line },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   barTitle: { ...T.h2 },
-  linkLabel: { ...T.eyebrow, marginBottom: 10 },
+  linkLabel: { ...T.eyebrow, marginBottom: 12 },
   cancel: { fontSize: 16, color: C.ink },
   share: { fontSize: 16, fontWeight: '700', color: C.blue },
   preview: { width: '100%', aspectRatio: 1, backgroundColor: C.raised },
-  orderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingBottom: 6 },
+  orderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
   orderText: { fontSize: 14, color: C.sub },
   orderBtn: { fontSize: 14, fontWeight: '700', color: C.blue },
-  thumbs: { gap: 8, paddingHorizontal: 18, paddingVertical: 12 },
+  thumbs: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   thumb: { width: 60, height: 60, borderRadius: R.print, overflow: 'hidden', backgroundColor: C.raised },
   thumbOn: { borderWidth: 2.5, borderColor: C.blue },
   thumbX: { position: 'absolute', top: 3, right: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   thumbAdd: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: C.blue },
-  empty: { margin: 18, aspectRatio: 1.6, borderRadius: R.card, borderWidth: 1, borderColor: C.lineStrong, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  emptyIcon: { height: 40, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  empty: { margin: 16, aspectRatio: 1.6, borderRadius: R.card, borderWidth: 1, borderColor: C.lineStrong, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  emptyIcon: { height: 40, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   emptyTitle: { ...T.h3 },
   headline: { fontSize: 20, fontWeight: '700', color: C.ink, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   caption: { fontSize: 16, lineHeight: 23, color: C.ink, minHeight: 120, paddingTop: 12, textAlignVertical: 'top' },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  kind: { paddingHorizontal: 14, height: 40, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, justifyContent: 'center' },
+  kind: { paddingHorizontal: 12, height: 40, borderRadius: R.chip, borderWidth: 1, borderColor: C.lineStrong, justifyContent: 'center' },
   kindOn: { backgroundColor: C.paper, borderColor: C.paper },
   kindText: { fontSize: 14.5, fontWeight: '600', color: C.ink },
   kindTextOn: { color: C.night },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18, padding: 12, borderRadius: R.chip, backgroundColor: C.bluePale },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, padding: 12, borderRadius: R.chip, backgroundColor: C.bluePale },
   noteText: { flex: 1, fontSize: 13, fontWeight: '600', color: C.ink },
   err: { color: C.red, marginTop: 12, fontSize: 14, fontWeight: '700' },
 });
