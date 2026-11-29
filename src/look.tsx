@@ -492,8 +492,8 @@ const SLAB_KIND: Record<SlabKind, { fg: string; box: ViewStyle }> = {
   danger: { fg: C.red, box: { borderWidth: 1, borderColor: C.lineStrong } },
 };
 
-export function Slab({ label, onPress, kind = 'cyan', size = 'lg', height, icon, disabled, style, accessibilityLabel, accessibilityState }: {
-  label: string; onPress?: () => void; kind?: SlabKind; size?: SlabSize; height?: number; icon?: string; disabled?: boolean;
+export function Slab({ label, onPress, kind = 'cyan', size = 'lg', height, font, icon, disabled, style, accessibilityLabel, accessibilityState }: {
+  label: string; onPress?: () => void; kind?: SlabKind; size?: SlabSize; height?: number; font?: number; icon?: string; disabled?: boolean;
   style?: StyleProp<ViewStyle>; accessibilityLabel?: string; accessibilityState?: AccessibilityState;
 }) {
   const z = SLAB_SIZE[size];
@@ -504,7 +504,7 @@ export function Slab({ label, onPress, kind = 'cyan', size = 'lg', height, icon,
   const inside = (
     <>
       {icon ? <Icon name={icon} size={z.icon} color={k.fg} stroke={2.8} /> : null}
-      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[sl.label, { fontSize: z.font, lineHeight: Math.round(z.font * 1.3), color: k.fg }]}>{label}</Text>
+      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[sl.label, { fontSize: font ?? z.font, lineHeight: Math.round((font ?? z.font) * 1.3), color: k.fg }]}>{label}</Text>
     </>
   );
   if (!onPress) return <View accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel ?? label} style={box}>{inside}</View>;

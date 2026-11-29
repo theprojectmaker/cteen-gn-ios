@@ -226,7 +226,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
     imgW = Math.min(col - 24, Math.max(byHeight, Math.round(win.width * (win.height < 740 ? 0.4 : 0.66))));
     imgW = Math.max(Math.round(win.width * 0.3), imgW - Math.round(trim * ratio));
     imgH = Math.round(imgW / ratio);
-    panelW = imgW + 24; panelH = imgH + 24;
+    panelW = col; panelH = imgH + 24; // the panel spans the column like the button row; the poster sits centered in it
   } else if (picture) {
     panelH = Math.round(Math.max(150, Math.min(Math.max(availH, 260), col * 1.3) - trim)); // a photograph fills the page: taller than 16:10 when the screen has the room (cover-cropped)
   } else {
@@ -285,8 +285,8 @@ function Action({ e }: { e: EventItem }) {
   const { openEvent, invites: answers, respondInvite } = useStore();
   const invite = useMyInvites(true).find((v) => v.eventId === e.id);
   const r = useRsvp(e);
-  if (e.signup === 'app' && r.blocked) return <Slab kind="ghost" label={r.state === 'cancelled' ? 'Cancelled' : r.state === 'past' ? 'Past' : r.state === 'soldout' ? 'Sold out' : 'Full'} disabled onPress={() => openEvent(e.id)} style={st.btn} accessibilityLabel={`${e.title}: ${r.state}`} />;
-  if (e.signup !== 'app') return <Slab label="Details" onPress={() => openEvent(e.id)} style={st.btn} accessibilityLabel={`Details: ${e.title}`} />;
+  if (e.signup === 'app' && r.blocked) return <Slab kind="ghost" label={r.state === 'cancelled' ? 'Cancelled' : r.state === 'past' ? 'Past' : r.state === 'soldout' ? 'Sold out' : 'Full'} disabled onPress={() => openEvent(e.id)} height={56} font={19} style={st.btn} accessibilityLabel={`${e.title}: ${r.state}`} />;
+  if (e.signup !== 'app') return <Slab label="Details" onPress={() => openEvent(e.id)} height={56} font={19} style={st.btn} accessibilityLabel={`Details: ${e.title}`} />;
   const join = async () => {
     // I'M IN is also the answer to an invitation to this event that is still waiting
     if ((await r.imIn()) && invite && !(answers || {})[invite.id]) await respondInvite(invite.id, 'yes');
@@ -295,16 +295,16 @@ function Action({ e }: { e: EventItem }) {
     <View style={st.btn}>
       <View style={st.btnRow}>
         {r.mine ? (
-          <Slab kind="outline" icon="tick" label="You're in" onPress={() => openEvent(e.id)} style={st.btnMain} accessibilityLabel={`You're in: signed up for ${e.title}. Opens the event`} />
+          <Slab kind="outline" icon="tick" label="You're in" onPress={() => openEvent(e.id)} height={56} font={19} style={st.btnMain} accessibilityLabel={`You're in: signed up for ${e.title}. Opens the event`} />
         ) : r.isOut ? (
-          <Slab kind="ghost" label="You're out" onPress={() => openEvent(e.id)} style={st.btnMain} accessibilityLabel={`You're out of ${e.title}. Opens the event`} />
+          <Slab kind="ghost" label="You're out" onPress={() => openEvent(e.id)} height={56} font={19} style={st.btnMain} accessibilityLabel={`You're out of ${e.title}. Opens the event`} />
         ) : (
-          <Slab label="I'm in" disabled={r.busy} onPress={join} style={st.btnMain} accessibilityLabel={`I'm in: sign up for ${e.title}`} />
+          <Slab label="I'm in" disabled={r.busy} onPress={join} height={56} font={19} style={st.btnMain} accessibilityLabel={`I'm in: sign up for ${e.title}`} />
         )}
         {r.isOut ? (
-          <Slab label="I'm in" disabled={r.busy} onPress={join} style={st.btnSide} accessibilityLabel={`I'm in after all: sign up for ${e.title}`} />
+          <Slab label="I'm in" disabled={r.busy} onPress={join} height={56} font={19} style={st.btnSide} accessibilityLabel={`I'm in after all: sign up for ${e.title}`} />
         ) : (
-          <Slab kind="ghost" label="I'm out" disabled={r.busy} onPress={r.imOut} style={st.btnSide} accessibilityLabel={`I'm out: not coming to ${e.title}`} />
+          <Slab kind="ghost" label="I'm out" disabled={r.busy} onPress={r.imOut} height={56} font={19} style={st.btnSide} accessibilityLabel={`I'm out: not coming to ${e.title}`} />
         )}
       </View>
       {r.err ? <Text style={st.err} accessibilityLiveRegion="polite">{r.err}</Text> : null}
@@ -665,7 +665,7 @@ const st = StyleSheet.create({
   small: { marginTop: 8 },
   btn: { marginTop: 16, marginBottom: 0 },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  btnMain: { flex: 58 },
+  btnMain: { flex: 62 },
   btnSide: { flex: 38 },
   chips: { gap: 8, alignItems: 'stretch' },
   panel: { marginTop: 16, marginBottom: 16, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
