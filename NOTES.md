@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-01 · Solomon · Home bottom anchor. Real-phone screenshot showed ~80pt empty under the buttons (web photos had said 17pt). Pages are now a fixed-height column pinned to the bar: page height = barTop - 10 - measured top of the date row (bar top = window height - bottom inset - 49 on the phone, -88 on the web imitation), the picture area takes the remaining height (largest 2:3 box), the brush tag is back on its own row (no overlap). Verify on the phone after the OTA lands. OTA only.
+
 - 2026-12-01 · Solomon · Home picture frame 15% bigger (about 291pt wide at 393, 74% of the screen): the brush tag hangs over the frame corner, tighter gaps, title one line 28-30pt, buttons 52pt ending ~18pt above the web tab bar. Small phones (375x667) get a 171pt frame (45%). OTA only.
 
 - 2026-12-01 · Solomon · 2:3 Home frame + one RSVP key. Carousel picture frame is a fixed 2:3 portrait box (same size for every event); RSVP reads and writes go through one occurrenceKey(e) / rsvpState(e, going, out) in src/store.tsx, so Home, Events, event page, Calendar and Account agree (Home used to build its own next-week copy once today's session ended, so it said You're in while Events said out); nextOccurrence rolls a weekly event to next week once its session is over and counts whole days (a clock-change bug put next Sunday a week late); signing up removes the event from out and vice versa; bottom gap 17pt on the web imitation. Small phones (375x667): the 2:3 frame gets small (~30% width). OTA only, no native change, no server change.
