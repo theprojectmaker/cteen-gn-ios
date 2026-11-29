@@ -32,7 +32,7 @@ export function Events() {
       <View style={{ marginTop: 18 }}>
         {list.map((e, i) => (
           <View key={e.id}>
-            {i > 0 ? <Hairline strong style={{ marginTop: 28, marginBottom: 28 }} /> : null}
+            {i > 0 ? <Hairline strong style={{ marginTop: 24, marginBottom: 24 }} /> : null}
             <EventCard e={e} />
           </View>
         ))}

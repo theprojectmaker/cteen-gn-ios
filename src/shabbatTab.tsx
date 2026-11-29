@@ -17,7 +17,7 @@ import { isFriday } from './zmanim';
 // A drawn candle: the body in ink, the flame in orange (the glow behind the tab pulses with it).
 function Candle() {
   return (
-    <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
       <Path d="M9 11.500h6V20a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z" stroke={C.ink} strokeWidth={1.9} strokeLinejoin="round" />
       <Path d="M12 11.500V10" stroke={C.ink} strokeWidth={1.9} strokeLinecap="round" />
       <Path d="M12 2.500c1.800 2 2.600 3.300 2.600 4.600a2.600 2.600 0 0 1-5.200 0c0-1.300.800-2.600 2.600-4.600z" fill={C.orange} stroke={C.orange} strokeWidth={1} strokeLinejoin="round" />
@@ -25,7 +25,7 @@ function Candle() {
   );
 }
 
-const TAB_W = 38, TAB_H = 56, PANEL_W = 262;
+const TAB_W = 28, TAB_H = 52, PANEL_W = 262;
 const HOUR = 3600000;
 
 const isSaturday = (t: number) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date(t)) === 'Sat';
@@ -137,7 +137,7 @@ export function ShabbatTab() {
 
 const st = StyleSheet.create({
   tab: { position: 'absolute', right: 0, width: TAB_W, height: TAB_H, zIndex: 30, borderTopLeftRadius: 14, borderBottomLeftRadius: 14, backgroundColor: C.raised, borderWidth: 1, borderRightWidth: 0, borderColor: C.lineStrong, alignItems: 'center', justifyContent: 'center', shadowColor: C.orange, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
-  glow: { position: 'absolute', width: 34, height: 34, borderRadius: 17, backgroundColor: C.orangePale },
+  glow: { position: 'absolute', width: 26, height: 26, borderRadius: 13, backgroundColor: C.orangePale },
   scrim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40 },
   panel: { position: 'absolute', right: 0, zIndex: 41, borderTopLeftRadius: 14, borderBottomLeftRadius: 14, backgroundColor: C.raised, borderWidth: 1, borderRightWidth: 0, borderColor: C.lineStrong, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, shadowColor: '#000000', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: -6, height: 10 }, elevation: 12 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },

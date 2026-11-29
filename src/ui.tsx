@@ -155,7 +155,7 @@ export function EventCard({ e, width }: { e: EventItem; width?: number }) {
           <View style={s.evText}>
             <View style={s.evKickers}>
               {e.priority ? <Label size={11} tone="orange">Featured</Label> : null}
-              <Label size={11} tone="blue" numberOfLines={1} style={{ flexShrink: 1 }}>{whenTag(e)}</Label>
+              {/^(TODAY|TONIGHT|TOMORROW|THIS |HAPPENING)/.test(whenTag(e)) ? <Label size={11} tone="blue" numberOfLines={1} style={{ flexShrink: 1 }}>{whenTag(e)}</Label> : null}
             </View>
             <Text style={s.evTitle} numberOfLines={2}>{e.title}</Text>
             {meta ? <Text style={[T.small, { marginTop: 4 }]} numberOfLines={2}>{meta}</Text> : null}

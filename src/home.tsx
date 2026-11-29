@@ -23,7 +23,7 @@ import { nyDate, nyTime } from './zmanim';
 const PAGES = 3;
 const DATE_ROW = 22; // the date line and the page marker above the carousel
 const TAB_BAR = 56; // the floating tab bar, with its own margin
-const HINT_ROW = 24; // "more below" under it
+const HINT_ROW = 8; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
   const { content, fits, gender, liveAlert } = useStore();
@@ -76,7 +76,6 @@ export function Home() {
       <View onLayout={(ev) => { const w = Math.round(ev.nativeEvent.layout.width); if (w > 0 && w !== cw) setCw(w); }}>
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
-      <MoreBelow />
       {main ? (
         <>
           <Scoreboard ch={main} style={{ marginTop: 32 }} />
@@ -133,8 +132,8 @@ function DateLine({ now }: { now: number }) {
   const hebrew = hebrewDate(d);
   return (
     <View style={st.dateLine} accessible accessibilityLabel={hebrew ? `${today}, ${hebrew}` : today}>
-      <Label tone="blue" size={13}>{today}</Label>
-      {hebrew ? <Label tone="mute" size={13}>{hebrew}</Label> : null}
+      <Label tone="sub" size={12}>{today}</Label>
+      {hebrew ? <Label tone="faint" size={12}>{hebrew}</Label> : null}
     </View>
   );
 }
@@ -170,7 +169,6 @@ function Marker({ index, count, onNext }: { index: number; count: number; onNext
       <View style={st.bars}>
         {Array.from({ length: count }, (_, i) => <View key={i} style={[st.bar, i === index && st.barOn]} />)}
       </View>
-      <Text style={st.markNum}>{index + 1}/{count}</Text>
     </Pressable>
   );
 }
@@ -607,8 +605,8 @@ const ShabbatBand = React.memo(function ShabbatBand() {
 
 const st = StyleSheet.create({
   section: { marginTop: GAP },
-  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 6 },
-  headText: { ...display(30), flexShrink: 1 },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
+  headText: { ...display(28), flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 18 },
   rowRule: { borderBottomWidth: 1, borderBottomColor: C.line },
   rowLast: { paddingBottom: 4 },
@@ -616,7 +614,7 @@ const st = StyleSheet.create({
   lineTitle: { ...display(22) },
   lineSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
   thumb: { width: 60, height: 60, borderRadius: R.print, backgroundColor: C.card },
-  shabbat: { marginTop: GAP, paddingVertical: 20 },
+  shabbat: { marginTop: GAP },
   shabHead: { fontFamily: F.bold, fontSize: 14, lineHeight: 18, letterSpacing: 1.6, color: C.sub, textTransform: 'uppercase' },
   shabTimes: { flexDirection: 'row', alignItems: 'stretch', marginTop: 14 },
   shabCol: { flex: 1 },
@@ -643,16 +641,16 @@ const st = StyleSheet.create({
   markNum: { fontFamily: F.bold, fontSize: 11, lineHeight: 14, letterSpacing: 1.8, color: C.faint, textAlign: 'right', marginRight: -1.8 },
   // a flyer
   page: { paddingTop: 8, overflow: 'hidden' },
-  tag: { marginTop: 4, alignSelf: 'flex-start' },
+  tag: { marginTop: 8, alignSelf: 'flex-start' },
   title: { marginTop: 0 },
-  line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 6 },
+  line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 8 },
   small: { marginTop: 7 },
-  btn: { marginTop: 18, marginBottom: 0 },
+  btn: { marginTop: 16, marginBottom: 0 },
   btnRow: { flexDirection: 'row', gap: 10 },
   btnMain: { flex: 1 },
   btnSide: { minWidth: 112 },
   chips: { gap: 6, alignItems: 'stretch' },
-  panel: { marginTop: 10, marginBottom: 10, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  panel: { marginTop: 16, marginBottom: 16, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   panelType: { backgroundColor: C.raised },
   panelEdge: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: R.photo, borderWidth: 1, borderColor: C.printEdge },
   fill: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },

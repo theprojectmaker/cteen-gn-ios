@@ -262,7 +262,7 @@ export function Band({ children, tone = 'plain', onPress, group, accessibilityLa
   );
 }
 const bn = StyleSheet.create({
-  box: { paddingTop: 14, paddingBottom: 15, paddingHorizontal: SP.gutter, borderRadius: R.photo },
+  box: { paddingTop: 18, paddingBottom: 18, paddingHorizontal: SP.gutter, borderRadius: R.photo },
   panel: { backgroundColor: C.raised, borderWidth: 1, borderColor: C.line },
   flat: { borderWidth: 1, borderColor: C.line },
   orange: { backgroundColor: C.orange },
@@ -401,7 +401,7 @@ export type SlabSize = 'lg' | 'md' | 'chip';
 const SLAB_SIZE = {
   lg: { h: 48, r: R.btn, font: 23, pad: 20, icon: 20, gap: 8 },
   md: { h: 36, r: R.btnSm, font: 19, pad: 20, icon: 16, gap: 6 },
-  chip: { h: 31, r: R.chip, font: 15, pad: 12, icon: 13, gap: 5 },
+  chip: { h: 32, r: R.chip, font: 15, pad: 12, icon: 13, gap: 5 },
 } as const;
 const SLAB_KIND: Record<SlabKind, { fg: string; box: ViewStyle }> = {
   cyan: { fg: C.onBlue, box: { backgroundColor: C.blue } },

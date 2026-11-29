@@ -346,7 +346,7 @@ const st = StyleSheet.create({
   newEnd: { marginTop: 12, marginBottom: 12 },
   delBtn: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 4 },
   delText: { fontSize: 13, fontWeight: '700', color: C.red },
-  pinBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 28, borderRadius: R.chip, backgroundColor: C.bluePale },
+  pinBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 32, borderRadius: R.chip, backgroundColor: C.bluePale },
   pinOn: { backgroundColor: C.blue },
   pinText: { fontSize: 12, fontWeight: '800', color: C.blueDeep },
   media: { width: '100%', aspectRatio: 4 / 5, maxHeight: 520, backgroundColor: C.raised, overflow: 'hidden' },
