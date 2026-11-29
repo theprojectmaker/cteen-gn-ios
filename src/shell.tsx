@@ -104,7 +104,8 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       </Animated.ScrollView>
       {/* pinned: once the page has scrolled, a soft fade to the page color under the status bar
           (at rest it is clear, so the glow of the backdrop shows whole), then the glass bar */}
-      <TopFade height={insets.top + 30} scrollY={scrollY} />
+      <TopFade solid={barBottom + 8} height={barBottom + 8 + 28} scrollY={scrollY} />
+      <BottomFade solid={insets.bottom + 56 + 8} height={insets.bottom + 56 + 8 + 28} />
       <View style={[st.pinned, { paddingTop: insets.top + BAR_TOP }]} pointerEvents="box-none">
         <View style={st.barCol} pointerEvents="box-none">
           <Header />
@@ -115,7 +116,9 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
   );
 }
 
-function TopFade({ height, scrollY }: { height: number; scrollY: Animated.Value }) {
+// Under the status bar and the header: fully the page color behind the header capsule (so nothing bright
+// shows through the glass), then a 28 pt fade out below it. Clear at rest, so the backdrop glow shows.
+function TopFade({ solid, height, scrollY }: { solid: number; height: number; scrollY: Animated.Value }) {
   const id = 'tf' + React.useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
     <Animated.View pointerEvents="none" style={[st.topFade, { height, opacity: scrollY.interpolate({ inputRange: [0, 28], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
@@ -123,13 +126,32 @@ function TopFade({ height, scrollY }: { height: number; scrollY: Animated.Value 
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={C.bg} stopOpacity={1} />
-            <Stop offset="0.62" stopColor={C.bg} stopOpacity={0.9} />
+            <Stop offset={solid / height} stopColor={C.bg} stopOpacity={1} />
             <Stop offset="1" stopColor={C.bg} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>
     </Animated.View>
+  );
+}
+
+// The same at the bottom, behind the tab bar: content sinking under the glass is hidden, with a 28 pt fade above it.
+function BottomFade({ solid, height }: { solid: number; height: number }) {
+  const id = 'bf' + React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <View pointerEvents="none" style={[st.bottomFade, { height }]}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="1" x2="0" y2="0">
+            <Stop offset="0" stopColor={C.bg} stopOpacity={1} />
+            <Stop offset={solid / height} stopColor={C.bg} stopOpacity={1} />
+            <Stop offset="1" stopColor={C.bg} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
   );
 }
 
@@ -311,6 +333,7 @@ const st = StyleSheet.create({
   col: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: SP.gutter },
   pinned: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 20 },
   topFade: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 19 },
+  bottomFade: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 19 },
   barCol: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16 },
   // the header bar
   // No shadow under it: on the mockup the glow of the page carries on, undimmed, right below the bar.
