@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-01 · Solomon · Home picture frame 15% bigger (about 291pt wide at 393, 74% of the screen): the brush tag hangs over the frame corner, tighter gaps, title one line 28-30pt, buttons 52pt ending ~18pt above the web tab bar. Small phones (375x667) get a 171pt frame (45%). OTA only.
+
 - 2026-12-01 · Solomon · 2:3 Home frame + one RSVP key. Carousel picture frame is a fixed 2:3 portrait box (same size for every event); RSVP reads and writes go through one occurrenceKey(e) / rsvpState(e, going, out) in src/store.tsx, so Home, Events, event page, Calendar and Account agree (Home used to build its own next-week copy once today's session ended, so it said You're in while Events said out); nextOccurrence rolls a weekly event to next week once its session is over and counts whole days (a clock-change bug put next Sunday a week late); signing up removes the event from out and vice versa; bottom gap 17pt on the web imitation. Small phones (375x667): the 2:3 frame gets small (~30% width). OTA only, no native change, no server change.
 
 - 2026-12-01 · Solomon · Home buttons full width. The carousel I'M IN / I'M OUT row spans the full content width (62/38, 12pt gap, 56pt tall, 19pt label); single-button states (Details, Cancelled, Past, Sold out, Full) are full width too; poster panel spans the column. Slab gained an optional font prop. No server change.
