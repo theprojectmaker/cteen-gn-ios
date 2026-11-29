@@ -78,7 +78,8 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
   const onRefresh = async () => {
     setRefreshing(true);
-    await refresh(true);
+    // the spinner is only for a refresh that is really running: it gives up after 8 seconds either way
+    await Promise.race([refresh(true).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
     setRefreshing(false);
   };
   const barBottom = insets.top + BAR_TOP + BAR_H;

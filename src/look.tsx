@@ -195,18 +195,18 @@ function useSvgId(prefix: string) {
 // The grain is meant to be felt, not seen: on the mockup it moves a pixel by one step of 255 at
 // most. (At 0.5 it measured ten times that and read as dirt; 0.07 measures like the mockup.)
 const GRAIN = 0.07;
-export function Backdrop({ grain = true }: { grain?: boolean }) {
+export function Backdrop({ grain = false }: { grain?: boolean }) {
   const id = useSvgId('bd');
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, bd.root]}>
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
         <Defs>
-          <RadialGradient id={id} cx="85%" cy="-18.9%" r="130%">
-            <Stop offset="0" stopColor={C.bgGlow} stopOpacity={1} />
-            <Stop offset="0.62" stopColor={C.bg} stopOpacity={1} />
-          </RadialGradient>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.04} />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width="100%" height="42.3%" fill={`url(#${id})`} />
+        <Rect x="0" y="0" width="100%" height="22%" fill={`url(#${id})`} />
       </Svg>
       {grain ? <Image source={require('../assets/look/grain.png')} resizeMode="repeat" style={bd.grain} /> : null}
     </View>
@@ -604,8 +604,8 @@ export function TimeBlock({ time, style }: { time: string; style?: StyleProp<Vie
   );
 }
 const tb = StyleSheet.create({
-  box: { width: 50, alignItems: 'center' },
-  time: { ...display(20), paddingHorizontal: 4, paddingRight: 4 },
+  box: { minWidth: 64, alignItems: 'center' },
+  time: { ...display(19), paddingHorizontal: 2 },
   half: { fontSize: 13, lineHeight: 16, fontWeight: '600', color: C.blue, marginTop: 1 },
   typed: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.ink, textAlign: 'center' },
 });

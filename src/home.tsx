@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { AppState, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { AppState, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
@@ -10,7 +10,7 @@ import { useChallengeCard } from './rewards';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
 import { audienceLabel } from './ui';
-import { clockOf, clockText, prettyTime, dateRange, dayAndTime, isOver, parseDay, spotlight, startsAt, whenWords } from './when';
+import { clockOf, clockText, prettyTime, dateRange, dayAndTime, daysAway, isOver, parseDay, spotlight, startsAt, whenWords } from './when';
 import { nyDate, nyTime } from './zmanim';
 
 // ───────────────────────── Home ─────────────────────────
@@ -24,7 +24,9 @@ const PAGES = 3;
 const DATE_ROW = 22; // the date line and the page marker above the carousel
 const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
-const FADE_CLEAR = 56 + 8 + 24; // the bar zone (56 + its margin) and a 24 pt gap: the carousel page ends above the glass bar
+// The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
+const BAR = Platform.OS === 'web' ? 60 : 48;
+const FADE_CLEAR = BAR + 20; // the carousel page (its buttons) ends 20 pt above the top of the bar
 const HINT_ROW = 8; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
@@ -79,7 +81,7 @@ export function Home() {
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
       {/* Nothing below the page may show behind the glass tab bar at rest: start well below it, then reveal each section as it scrolls up */}
-      <View style={{ height: insets.bottom + TAB_BAR + 40 }} />
+      <View style={{ height: insets.bottom + BAR + 64 }} />
       {main ? (
         <>
           <Scoreboard ch={main} />
@@ -158,11 +160,23 @@ function Carousel({ pages, spotTag, spotId, now, width, height, scroller, index,
       <ScrollView key={pages[0]?.id ?? "none"} ref={scroller} horizontal pagingEnabled bounces={false} overScrollMode="never" showsHorizontalScrollIndicator={false} decelerationRate="fast" scrollEventThrottle={16} onScroll={onScroll}
         style={st.pagerScroll} contentContainerStyle={{ width: width * count }} scrollEnabled={count > 1}>
         {pages.length ? pages.map((e, i) => (
-          <EventPage key={e.id} e={e} tag={i === 0 && e.id === spotId && spotTag ? spotTag : whenWords(e, now)} now={now} width={width} height={height} />
+          <EventPage key={e.id} e={e} tag={i === 0 && e.id === spotId && spotTag ? spotTag : tagFor(e, now)} now={now} width={width} height={height} />
         )) : <EmptyPage width={width} height={height} />}
       </ScrollView>
     </View>
   );
+}
+
+// The words on a page's brush tag. A weekly event whose session is over for now (so its next date is a week
+// away) says "NEXT SUNDAY · DEC 6, 10:00 AM" instead of just the date.
+function tagFor(e: EventItem, now: number): string {
+  if (e.repeat === 'weekly' && daysAway(e.start, now) >= 6) {
+    const d = parseDay(e.start);
+    const clock = clockOf(e.time);
+    const day = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][d.getDay()];
+    return `NEXT ${day} · ${dateRange(e)}${clock ? ', ' + clockText(clock) : ''}`;
+  }
+  return whenWords(e, now);
 }
 
 // The page marker: slanted bars (the current one wide and cyan) and "1/3". Tapping it goes to the next page.
@@ -209,7 +223,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   if (isPoster) {
     // from the width first: at least 62% of the screen, as tall as the screen allows beyond that, never wider than the column
     const byHeight = Math.floor((availH - 24) * ratio);
-    imgW = Math.min(col - 24, Math.max(byHeight, Math.round(win.width * (win.height < 740 ? 0.4 : 0.62))));
+    imgW = Math.min(col - 24, Math.max(byHeight, Math.round(win.width * (win.height < 740 ? 0.4 : 0.66))));
     imgW = Math.max(Math.round(win.width * 0.3), imgW - Math.round(trim * ratio));
     imgH = Math.round(imgW / ratio);
     panelW = imgW + 24; panelH = imgH + 24;
@@ -651,8 +665,8 @@ const st = StyleSheet.create({
   small: { marginTop: 8 },
   btn: { marginTop: 16, marginBottom: 0 },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  btnMain: { minWidth: 152 },
-  btnSide: { minWidth: 112 },
+  btnMain: { flex: 58 },
+  btnSide: { flex: 38 },
   chips: { gap: 8, alignItems: 'stretch' },
   panel: { marginTop: 16, marginBottom: 16, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   panelType: { backgroundColor: C.raised },
