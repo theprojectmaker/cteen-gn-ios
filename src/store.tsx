@@ -22,6 +22,9 @@ export type EventItem = {
   poster?: string; cover?: string; showGoing?: boolean;
   /** extra gallery photos (up to 10), shown after the cover / poster on the event page */
   photos?: string[];
+  /** shown only when present (a future server change can feed these): a cancelled or full event, and its spots */
+  status?: 'cancelled' | 'soldout' | 'full';
+  capacity?: number;
   repeat?: 'none' | 'weekly'; repeatUntil?: string; priority?: boolean; fullPoster?: boolean;
 };
 export type Challenge = { id: string; title: string; icon: string; color: ColorKey; every: 'day' | 'week'; goal: number; about: string; active: boolean; photo?: boolean; starts?: string; rules?: string[]; image?: string; rewards: { at: number; prize: string }[] };
@@ -784,6 +787,12 @@ export function occurrencesInRange(e: EventItem, from: string, to: string): stri
  * (`id@2026-11-29`), so each week has its own sign-ups and a new week starts out not signed up.
  * Pass the event as it is shown (its `start` is then the date of that occurrence).
  */
+/** Where an event stands: over, cancelled, sold out or full (from the optional fields), or null when it is simply on. */
+export type EventState = 'past' | 'cancelled' | 'soldout' | 'full';
+export function eventState(e: Pick<EventItem, 'end' | 'start' | 'status'>): EventState | null {
+  if (e.status === 'cancelled' || e.status === 'soldout' || e.status === 'full') return e.status;
+  return daysUntil(e.end || e.start) < 0 ? 'past' : null;
+}
 export const goingKey = (e: Pick<EventItem, 'id' | 'repeat' | 'start'>): string => (e.repeat === 'weekly' ? `${e.id}@${e.start}` : e.id);
 
 export function withNextDate(e: EventItem): EventItem {
@@ -899,10 +908,14 @@ export function useRsvp(e: EventItem) {
   const date = e.repeat === 'weekly' ? e.start : undefined;
   const mine = going.includes(key);
   const isOut = !mine && (out ?? []).includes(key);
+  const state = eventState(e);
+  const full = state === 'soldout' || state === 'full' || (!!e.capacity && goingCount[key] !== undefined && goingCount[key] >= e.capacity);
+  const blocked = !mine && (state === 'cancelled' || state === 'past' || full);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { setErr(null); }, [key]);
   const run = async (skipName: boolean): Promise<boolean> => {
+    if (blocked) return false;
     if (!name && !skipName) { openEvent(e.id); return false; } // no name on the profile yet: the event page asks for it
     setBusy(true); setErr(null);
     const failed = await signup(e.id, true, date);
@@ -920,5 +933,5 @@ export function useRsvp(e: EventItem) {
     setErr(failed);
     setBusy(false);
   };
-  return { key, date, mine, isOut, busy, err, count: goingCount[key] ?? 0, names: goingNames[key] ?? [], imIn, imInNamed, imOut };
+  return { key, date, mine, isOut, busy, err, state, full, blocked, count: goingCount[key] ?? 0, names: goingNames[key] ?? [], imIn, imInNamed, imOut };
 }

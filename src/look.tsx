@@ -298,6 +298,57 @@ export function Reveal({ children, style }: { children: React.ReactNode; style?:
   );
 }
 
+// ───────────────────────── states ─────────────────────────
+
+/** A small status pill: Past, Cancelled, Sold out, Full. Words, never color alone. */
+export function StatusChip({ state, style }: { state: 'past' | 'cancelled' | 'soldout' | 'full' | 'tonight' | 'tomorrow' | 'week'; style?: StyleProp<ViewStyle> }) {
+  const label = { past: 'Past', cancelled: 'Cancelled', soldout: 'Sold out', full: 'Full', tonight: 'Tonight', tomorrow: 'Tomorrow', week: 'This week' }[state];
+  const color = state === 'cancelled' ? C.red : state === 'soldout' || state === 'full' ? C.orangeText : state === 'past' ? C.sub : C.blue;
+  return (
+    <View style={[{ alignSelf: 'flex-start', paddingHorizontal: 10, minHeight: 24, borderRadius: R.chip, borderWidth: 1, borderColor: color, justifyContent: 'center' }, style]}>
+      <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color }}>{label}</Text>
+    </View>
+  );
+}
+
+/** A soft pulsing block that stands in for content that is still loading (no blank screens). */
+export function Skeleton({ height = 16, width = '100%', radius = 6, style }: { height?: number; width?: number | string; radius?: number; style?: StyleProp<ViewStyle> }) {
+  const a = useRef(new Animated.Value(0.5)).current;
+  useEffect(() => {
+    if (PREFS.reduceMotion) return;
+    const loop = Animated.loop(Animated.sequence([Animated.timing(a, { toValue: 1, duration: 800, useNativeDriver: ND }), Animated.timing(a, { toValue: 0.5, duration: 800, useNativeDriver: ND })]));
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  return <Animated.View accessibilityElementsHidden importantForAccessibility="no" style={[{ height, width: width as never, borderRadius: radius, backgroundColor: C.raised, opacity: a }, style]} />;
+}
+
+/** The loading face of a list of events or posts. */
+export function SkeletonList({ rows = 3, tall }: { rows?: number; tall?: boolean }) {
+  return (
+    <View accessible accessibilityLabel="Loading" style={{ gap: 24 }}>
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={{ gap: 12 }}>
+          <Skeleton height={22} width="70%" />
+          <Skeleton height={14} width="45%" />
+          <Skeleton height={tall ? 200 : 140} radius={R.photo} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Something went wrong (or there is no connection): a calm message and a Retry button. */
+export function ErrorState({ title = "Can't load this right now", body = 'Check your connection and try again.', onRetry }: { title?: string; body?: string; onRetry?: () => void }) {
+  return (
+    <View style={{ paddingTop: 24, gap: 8 }} accessibilityLiveRegion="polite">
+      <Text style={{ fontSize: 20, lineHeight: 26, fontWeight: '700', color: C.ink }}>{title}</Text>
+      <Text style={{ fontSize: 15, lineHeight: 22, color: C.sub }}>{body}</Text>
+      {onRetry ? <View style={{ marginTop: 12, alignSelf: 'flex-start' }}><Slab kind="ghost" size="md" label="Try again" onPress={onRetry} accessibilityLabel="Try again" /></View> : null}
+    </View>
+  );
+}
+
 export function Hairline({ strong, vertical, style }: { strong?: boolean; vertical?: boolean; style?: StyleProp<ViewStyle> }) {
   return <View style={[vertical ? hl.v : hl.h, { backgroundColor: strong ? C.lineStrong : C.line }, style]} />;
 }

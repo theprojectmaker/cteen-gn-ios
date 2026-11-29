@@ -5,8 +5,8 @@ import React, { useState } from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { C, F, HUES, R, SP, T, display, eventTitle, shadow } from './theme';
 import { Icon, challengeIcon } from './icons';
-import { IMAGES, dateLabel, goingKey, repeatLabel, useStore, type ColorKey, type EventItem } from './store';
-import { CloseButton, CountChip, DayBlock, Label, Photo, PosterStage, Slab, TextTabs, eventPicture, galleryCount, whenTag } from './look';
+import { IMAGES, dateLabel, eventState, goingKey, repeatLabel, useStore, type ColorKey, type EventItem } from './store';
+import { CloseButton, CountChip, DayBlock, Label, Photo, PosterStage, Slab, StatusChip, TextTabs, eventPicture, galleryCount, whenTag } from './look';
 
 export { SectionHead } from './look';
 
@@ -145,7 +145,7 @@ export function EventCard({ e, width }: { e: EventItem; width?: number }) {
   const picture = eventPicture(e);
   const meta = [repeatLabel(e), e.place, e.price, audienceLabel(e)].filter(Boolean).join(' · ');
   const goingLine = mine ? `You're in${n > 1 ? ` · ${n} going` : ''}` : n > 0 ? `${n} going` : '';
-  const chip = e.signup !== 'app' ? null : mine ? <Slab size="chip" kind="outline" icon="tick" label="In" /> : <Slab size="chip" kind="paper" label="RSVP" onPress={() => openEvent(e.id)} accessibilityLabel={`RSVP to ${e.title}`} />;
+  const chip = e.signup !== 'app' || (eventState(e) && !mine) ? null : mine ? <Slab size="chip" kind="outline" icon="tick" label="In" /> : <Slab size="chip" kind="paper" label="RSVP" onPress={() => openEvent(e.id)} accessibilityLabel={`RSVP to ${e.title}`} />;
   // A self-contained unit: what and when on top, then its picture, then what you can do about it.
   return (
     <View style={{ width }}>
@@ -157,6 +157,7 @@ export function EventCard({ e, width }: { e: EventItem; width?: number }) {
               {e.priority ? <Label size={11} tone="orange">Featured</Label> : null}
               {/^(TODAY|TONIGHT|TOMORROW|THIS |HAPPENING)/.test(whenTag(e)) ? <Label size={11} tone="blue" numberOfLines={1} style={{ flexShrink: 1 }}>{whenTag(e)}</Label> : null}
             </View>
+            {eventState(e) ? <StatusChip state={eventState(e)!} style={{ marginBottom: 4 }} /> : null}
             <Text style={s.evTitle} numberOfLines={2}>{e.title}</Text>
             {meta ? <Text style={[T.small, { marginTop: 4 }]} numberOfLines={2}>{meta}</Text> : null}
           </View>

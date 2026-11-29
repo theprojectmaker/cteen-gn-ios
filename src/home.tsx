@@ -261,6 +261,7 @@ function Action({ e }: { e: EventItem }) {
   const { openEvent, invites: answers, respondInvite } = useStore();
   const invite = useMyInvites(true).find((v) => v.eventId === e.id);
   const r = useRsvp(e);
+  if (e.signup === 'app' && r.blocked) return <Slab kind="ghost" label={r.state === 'cancelled' ? 'Cancelled' : r.state === 'past' ? 'Past' : r.state === 'soldout' ? 'Sold out' : 'Full'} disabled onPress={() => openEvent(e.id)} style={st.btn} accessibilityLabel={`${e.title}: ${r.state}`} />;
   if (e.signup !== 'app') return <Slab label="Details" onPress={() => openEvent(e.id)} style={st.btn} accessibilityLabel={`Details: ${e.title}`} />;
   const join = async () => {
     // I'M IN is also the answer to an invitation to this event that is still waiting

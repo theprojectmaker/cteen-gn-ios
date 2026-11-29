@@ -3,10 +3,10 @@ import { useFocusEffect } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { C, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
-import { calendarUrl, challengeFits, countdown, dateLabel, goingKey, open, repeatLabel, upcoming, useRsvp, useStore, type EventItem } from './store';
+import { calendarUrl, challengeFits, countdown, dateLabel, eventState, goingKey, open, repeatLabel, upcoming, useRsvp, useStore, type EventItem } from './store';
 import { parseDay } from './when';
 import { audienceLabel, Card, Chips, Empty, EventCard, SaveHeart } from './ui';
-import { BrushTag, GalleryBars, Hairline, Label, Photo, Slab, eventPicture, useAspect, whenTag } from './look';
+import { BrushTag, ErrorState, GalleryBars, SkeletonList, StatusChip, Hairline, Label, Photo, Slab, eventPicture, useAspect, whenTag } from './look';
 import { NameGate } from './rewards';
 import { InviteCards } from './invites';
 
@@ -14,7 +14,7 @@ import { InviteCards } from './invites';
 const EVENT_FILTERS = ['All', 'Great Neck', 'Saved'] as const;
 
 export function Events() {
-  const { saved, content, fits, markEventsSeen, gender, leader, setAdminOpen, setAdminTask } = useStore();
+  const { saved, content, fits, markEventsSeen, gender, leader, setAdminOpen, setAdminTask, online, refresh } = useStore();
   const notForMe = content.challenges.filter((c) => c.active && !challengeFits(c, gender));
   useFocusEffect(useCallback(() => { markEventsSeen(); }, [markEventsSeen]));
   const [f, setF] = useState<(typeof EVENT_FILTERS)[number]>('All');
@@ -51,7 +51,9 @@ export function Events() {
           ))}
         </View>
       ) : null}
-      {list.length === 0 ? (
+      {list.length === 0 && online === null && !content.events.length ? <SkeletonList rows={2} tall /> : null}
+      {list.length === 0 && online === false && !content.events.length ? <ErrorState title="Can't load events" body="You seem to be offline. Your events will show up once you are back online." onRetry={() => refresh(true)} /> : null}
+      {list.length === 0 && !(online === null && !content.events.length) && !(online === false && !content.events.length) ? (
         <Empty icon={f === 'Saved' ? 'heart' : 'calendar'} title={f === 'Saved' ? 'No saved events yet' : 'Nothing here right now'} body={f === 'Saved' ? 'Tap the heart on an event to keep it here.' : 'New events are on the way. Check the feed.'} />
       ) : null}
     </>
@@ -76,6 +78,7 @@ export function EventDetails({ e }: { e: EventItem }) {
         <BrushTag label={whenTag(e)} style={st.tag} />
         <SaveHeart id={e.id} />
       </View>
+      {eventState(e) ? <StatusChip state={eventState(e)!} style={{ marginTop: 12 }} /> : null}
       <Text style={st.title} accessibilityRole="header">{e.title}</Text>
       <Text style={st.scope}>{e.scope === 'gn' ? 'Great Neck' : 'International'}</Text>
 
@@ -176,8 +179,18 @@ function InAppSignup({ e }: { e: EventItem }) {
     : r.mine ? `Rabbi Zevy has you on the list.${others > 0 ? ` You and ${others} other${others === 1 ? '' : 's'} are going.` : ''}`
     : r.isOut ? 'Changed your mind? Tap I’m in.' : count > 0 ? `${count} from Great Neck ${count === 1 ? 'is' : 'are'} going so far.` : 'Be the first to RSVP.';
   const join = () => (name ? r.imIn() : setAsk(true));
+  const closed = r.blocked ? (r.state === 'cancelled' ? 'Cancelled' : r.state === 'past' ? 'This event has passed' : r.state === 'soldout' ? 'Sold out' : 'Full') : null;
+  const spots = e.capacity ? `${Math.min(count || r.count, e.capacity)} of ${e.capacity} spots taken` : '';
   // a weekly event: say which week this sign-up is for
   const week = e.repeat === 'weekly' ? parseDay(e.start).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : '';
+  if (closed) {
+    return (
+      <View>
+        <Slab kind="ghost" label={closed} height={56} disabled accessibilityLabel={closed} />
+        <Text style={st.note}>{r.state === 'cancelled' ? 'This event was cancelled. Check the Feed for updates.' : r.state === 'past' ? 'See what is coming up on the Events tab.' : 'All the spots are taken. Ask Rabbi Zevy if you would like to be on the waiting list.'}</Text>
+      </View>
+    );
+  }
   return (
     <View>
       {week ? <Text style={st.week}>For {week}</Text> : null}
@@ -196,7 +209,7 @@ function InAppSignup({ e }: { e: EventItem }) {
         )}
       </View>
       {names.length ? <Text style={st.names} numberOfLines={2}>{names.slice(0, 4).join(', ')}{names.length > 4 ? ` and ${names.length - 4} more` : ''}</Text> : null}
-      <Text style={st.note}>{note}</Text>
+      <Text style={st.note}>{spots ? `${spots}. ` : ''}{note}</Text>
       {r.err ? <Text style={st.err} accessibilityLiveRegion="polite">{r.err}</Text> : null}
     </View>
   );

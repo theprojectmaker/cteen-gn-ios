@@ -168,7 +168,7 @@ function Header() {
 
 // The streak chip (opens the main challenge, with a one-time tip) and the profile circle (settings).
 function HeaderButtons() {
-  const { content, name, checks, joined, tipSeen, hideTip, gender } = useStore();
+  const { content, name, checks, joined, tipSeen, hideTip, gender, inboxUnread } = useStore();
   const live = content.challenges.filter((c) => c.active && challengeFits(c, gender));
   const main = live.find((c) => c.id === 'tefillin') ?? live[0];
   const mine = !!main && joined.includes(main.id);
@@ -194,7 +194,7 @@ function HeaderButtons() {
   return (
     <View style={st.hBtns}>
       {main ? (
-        <Pressable onPress={openIt} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 8, bottom: 8, left: 6, right: 4 }} accessibilityRole="button" accessibilityLabel={main.title}>
+        <Pressable onPress={openIt} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 8, bottom: 8, left: 6, right: 4 }} accessibilityRole="button" accessibilityLabel={mine ? `${main.title}, ${streak(main, checks)} in a row` : `Join ${main.title}`}>
           {due && !PREFS.reduceMotion ? (
             <Animated.View pointerEvents="none" style={[st.ring, {
               opacity: pulse.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.75, 0] }),
@@ -207,6 +207,10 @@ function HeaderButtons() {
           </View>
         </Pressable>
       ) : null}
+      <Pressable onPress={() => router.push('/inbox')} style={({ pressed }) => [st.bell, pressed && { opacity: 0.6 }]} hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }} accessibilityRole="button" accessibilityLabel={inboxUnread ? `Inbox, ${inboxUnread} new` : 'Inbox'}>
+        <Icon name="bell" size={22} color={C.ink} stroke={1.9} />
+        {inboxUnread ? <View style={st.bellDot} /> : null}
+      </Pressable>
       <Pressable onPress={() => router.push('/settings')} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 6, bottom: 6, left: 4, right: 6 }} accessibilityRole="button" accessibilityLabel="Profile and settings">
         <Avatar name={name} size={34} ring={2} />
       </Pressable>
@@ -339,7 +343,9 @@ const st = StyleSheet.create({
   // No shadow under it: on the mockup the glow of the page carries on, undimmed, right below the bar.
   header: { height: BAR_H, borderRadius: R.header, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 8, zIndex: 5 },
   logo: { width: 28, height: 36 },
-  topName: { flex: 1, fontFamily: F.display, fontSize: 20, lineHeight: 22, letterSpacing: 0.7, color: C.ink, textTransform: 'uppercase', paddingRight: 4 },
+  bell: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bellDot: { position: 'absolute', top: 9, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.orange, borderWidth: 2, borderColor: C.bg },
+  topName: { flex: 1, fontFamily: F.display, fontSize: 18, lineHeight: 22, letterSpacing: 0.7, color: C.ink, textTransform: 'uppercase', paddingRight: 4 },
   hBtns: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chip: { height: 32, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8, paddingRight: 8, backgroundColor: C.orangePale },
   chipText: { fontFamily: F.display, fontSize: 19, lineHeight: 21, color: C.orangeText, textTransform: 'uppercase', paddingRight: 4 },

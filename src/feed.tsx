@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { C, F, R, T, display } from './theme';
 import { Icon } from './icons';
 import { CHAPTER, countdown, daysUntil, goingKey, open, sortPosts, tap, upcoming, useStore, withNextDate, type Post, type PostComment } from './store';
-import { Hairline, Label } from './look';
+import { ErrorState, Hairline, Label, Slab, SkeletonList } from './look';
 import { Button, Cover, Empty, EventMeta, s as u } from './ui';
 
 // The Feed, Instagram style: one clean card per post with big photos, a heart and comments.
@@ -21,7 +21,7 @@ export function timeAgo(iso: string) {
 }
 
 export function Feed() {
-  const { content, leader, setComposerOpen, markFeedSeen, fits, openEvent, seenPosts, seenInit, unreadFeed } = useStore();
+  const { content, leader, setComposerOpen, markFeedSeen, fits, openEvent, seenPosts, seenInit, unreadFeed, online, refresh } = useStore();
   // The posts you had not seen when you opened the Feed: shown in a NEW group for this visit only.
   // Opening the Feed marks them seen (the tab badge clears at once); leaving it puts them back in
   // their normal places. (The old code marked posts seen only when the screen was first built,
@@ -93,7 +93,14 @@ export function Feed() {
         ) : null}
         {list.map((p) => <PostCard key={p.id} post={p} />)}
       </View>
-      {sorted.length === 0 ? <Empty icon="chat" title="Nothing here yet" body="Posts from the chapter show up here." /> : null}
+      {sorted.length === 0 && online === null ? <SkeletonList rows={2} tall /> : null}
+      {sorted.length === 0 && online === false ? <ErrorState title="Can't load the feed" body="You seem to be offline. New posts will show up once you are back online." onRetry={() => refresh(true)} /> : null}
+      {sorted.length === 0 && online === true ? (
+        <View>
+          <Empty icon="chat" title={leader ? 'Share the first post' : 'Nothing here yet'} body={leader ? 'Add a photo and a few words. Everyone gets a notification.' : 'Posts from Rabbi Zevy show up here.'} />
+          {leader ? <View style={{ marginTop: 16, alignSelf: 'flex-start' }}><Slab kind="orange" size="md" icon="plus" label="New post" onPress={() => setComposerOpen(true)} accessibilityLabel="New post" /></View> : null}
+        </View>
+      ) : null}
     </>
   );
 }
