@@ -88,7 +88,7 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       <Animated.ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
         style={st.fill}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingTop: barBottom + 16, paddingBottom: insets.bottom + (Platform.OS === 'web' ? 122 : 49 + 64) }}
+        contentContainerStyle={{ paddingTop: barBottom + 16, paddingBottom: insets.bottom + (Platform.OS === 'web' ? 122 : 56 + 32) }}
         scrollIndicatorInsets={{ top: barBottom }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -104,8 +104,9 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       </Animated.ScrollView>
       {/* pinned: once the page has scrolled, a soft fade to the page color under the status bar
           (at rest it is clear, so the glow of the backdrop shows whole), then the glass bar */}
-      <TopFade solid={barBottom + 8} height={barBottom + 8 + 28} scrollY={scrollY} />
-      <BottomFade solid={insets.bottom + 56 + 8} height={insets.bottom + 56 + 8 + 28} />
+      <TopFade solid={barBottom - 6} height={barBottom - 6 + 24} scrollY={scrollY} />
+      {/* the real glass tab bar floats over content that scrolls under it; only the web imitation gets a very light fade */}
+      {Platform.OS === 'web' ? <BottomFade solid={0} height={insets.bottom + 56 + 24} /> : null}
       <View style={[st.pinned, { paddingTop: insets.top + BAR_TOP }]} pointerEvents="box-none">
         <View style={st.barCol} pointerEvents="box-none">
           <Header />
@@ -136,7 +137,7 @@ function TopFade({ solid, height, scrollY }: { solid: number; height: number; sc
   );
 }
 
-// The same at the bottom, behind the tab bar: content sinking under the glass is hidden, with a 28 pt fade above it.
+// Web only: a very light fade behind the imitation tab bar (the phone's glass bar needs none).
 function BottomFade({ solid, height }: { solid: number; height: number }) {
   const id = 'bf' + React.useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
@@ -144,8 +145,7 @@ function BottomFade({ solid, height }: { solid: number; height: number }) {
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={id} x1="0" y1="1" x2="0" y2="0">
-            <Stop offset="0" stopColor={C.bg} stopOpacity={1} />
-            <Stop offset={solid / height} stopColor={C.bg} stopOpacity={1} />
+            <Stop offset="0" stopColor={C.bg} stopOpacity={0.45} />
             <Stop offset="1" stopColor={C.bg} stopOpacity={0} />
           </LinearGradient>
         </Defs>

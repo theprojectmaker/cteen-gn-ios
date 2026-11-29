@@ -24,7 +24,7 @@ const PAGES = 3;
 const DATE_ROW = 22; // the date line and the page marker above the carousel
 const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
-const FADE_CLEAR = 56 + 8 + 28 + 24;
+const FADE_CLEAR = 56 + 8 + 24; // the bar zone (56 + its margin) and a 24 pt gap: the carousel page ends above the glass bar
 const HINT_ROW = 8; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
@@ -79,7 +79,7 @@ export function Home() {
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
       {/* Nothing below the page may show behind the glass tab bar at rest: start well below it, then reveal each section as it scrolls up */}
-      <View style={{ height: 48 }} />
+      <View style={{ height: insets.bottom + TAB_BAR + 40 }} />
       {main ? (
         <>
           <Scoreboard ch={main} />
