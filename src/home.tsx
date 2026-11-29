@@ -23,6 +23,8 @@ import { nyDate, nyTime } from './zmanim';
 const PAGES = 3;
 const DATE_ROW = 22; // the date line and the page marker above the carousel
 const TAB_BAR = 56; // the floating tab bar, with its own margin
+// The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
+const FADE_CLEAR = 56 + 8 + 28 + 24;
 const HINT_ROW = 8; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
@@ -51,7 +53,7 @@ export function Home() {
   const measure = () => wrap.current?.measureInWindow((_x, y) => { const at = Math.round(y - bandH); if (Number.isFinite(at) && Math.abs(at - startY) > 3) setStartY(at); });
   useEffect(() => { const t = setTimeout(measure, 150); return () => clearTimeout(t); }, [liveAlert, now, bandH, win.height]);
   const top = Math.max(insets.top + 58 + 16, startY);
-  const visible = Math.max(340, win.height - top - insets.bottom - TAB_BAR - 40 - (invites.length ? bandH : 0));
+  const visible = Math.max(340, win.height - top - insets.bottom - FADE_CLEAR - (invites.length ? bandH : 0));
   const pageH = visible - DATE_ROW - HINT_ROW;
   // which page the carousel is on (the marker beside the date changes it too)
   const scroller = useRef<ScrollView>(null);
@@ -201,21 +203,29 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const chrome = rest || 48 + (fit ? 38 : 76) + 26 + 66 + 20;
   const availH = Math.max(0, height - chrome); // what is left for the picture on a screen this tall
   const isPoster = !!picture && picture.kind === 'poster';
+  // `trim`: how much taller than its room the page turned out to be (measured below); the picture gives it back so the buttons never end up under the fade
+  const [trim, setTrim] = useState(0);
   let panelW = col, panelH = 0, imgW = 0, imgH = 0;
   if (isPoster) {
     // from the width first: at least 62% of the screen, as tall as the screen allows beyond that, never wider than the column
     const byHeight = Math.floor((availH - 24) * ratio);
     imgW = Math.min(col - 24, Math.max(byHeight, Math.round(win.width * (win.height < 740 ? 0.4 : 0.62))));
+    imgW = Math.max(Math.round(win.width * 0.3), imgW - Math.round(trim * ratio));
     imgH = Math.round(imgW / ratio);
     panelW = imgW + 24; panelH = imgH + 24;
   } else if (picture) {
-    panelH = Math.round(Math.min(Math.max(availH, 260), col * 1.3)); // a photograph fills the page: taller than 16:10 when the screen has the room (cover-cropped)
+    panelH = Math.round(Math.max(150, Math.min(Math.max(availH, 260), col * 1.3) - trim)); // a photograph fills the page: taller than 16:10 when the screen has the room (cover-cropped)
   } else {
-    panelH = Math.round(Math.min(Math.max(availH, 260), col * 1.3));
+    panelH = Math.round(Math.max(150, Math.min(Math.max(availH, 260), col * 1.3) - trim));
   }
   return (
     <View style={[st.page, { width, minHeight: height }]}>
-      <View onLayout={(ev) => { const r = Math.round(ev.nativeEvent.layout.height - (panelH + 20)); if (panelH > 0 && r > 0 && Math.abs(r - rest) > 1) setRest(r); }}>
+      <View onLayout={(ev) => {
+        const h = ev.nativeEvent.layout.height;
+        const r = Math.round(h - (panelH + 20)); if (panelH > 0 && r > 0 && Math.abs(r - rest) > 1) setRest(r);
+        const over = Math.round(h - height); // taller than the room the page was given: shrink the picture; roomy again: give it back
+        if (over > 1) setTrim((t) => t + over); else if (over < -1 && trim > 0) setTrim((t) => Math.max(0, t + over));
+      }}>
       <BrushTag label={tag} style={st.tag} />
       <Pressable onPress={open} accessibilityRole="button"
         accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
