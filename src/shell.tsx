@@ -86,7 +86,7 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       <Animated.ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
         style={st.fill}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingTop: barBottom + 16, paddingBottom: insets.bottom + (Platform.OS === 'web' ? 122 : 49 + 40) }}
+        contentContainerStyle={{ paddingTop: barBottom + 16, paddingBottom: insets.bottom + (Platform.OS === 'web' ? 122 : 49 + 64) }}
         scrollIndicatorInsets={{ top: barBottom }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}

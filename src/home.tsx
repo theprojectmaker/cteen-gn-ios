@@ -78,12 +78,12 @@ export function Home() {
       </View>
       {main ? (
         <>
-          <Scoreboard ch={main} style={{ marginTop: 32 }} />
+          <Scoreboard ch={main} style={{ marginTop: GAP }} />
           {others.map((c, i) => <ChallengeRow key={c.id} ch={c} last={i === others.length - 1} />)}
         </>
       ) : null}
-      <OnTheMenu />
       <WeeklyEvents />
+      <OnTheMenu />
       <FromRabbi />
       <ShabbatBand />
     </>
@@ -354,11 +354,10 @@ function Scoreboard({ ch, style }: { ch: Challenge; style?: StyleProp<ViewStyle>
     // put out of the challenge (only when the server says so): a big red X where the day count was,
     // no clock and no SNAP. It sits below the carousel, so it never shows above the tab bar at rest.
     return (
-      <Band group onPress={card.open} style={style}>
+      <Band group onPress={card.open} style={[st.status, style]}>
         <View style={st.outRow} accessible accessibilityRole="button" accessibilityLabel={`${ch.title}. You're out. Back in for the next one.`}>
-          <View style={st.outX}><Icon name="x" size={52} color={C.red} stroke={3.4} /></View>
+          <View style={st.outX}><Icon name="x" size={30} color={C.red} stroke={3.4} /></View>
           <View style={st.outText}>
-            <Label numberOfLines={1} style={st.scoreLabel}>{short}</Label>
             <Text style={st.outWord}>Out</Text>
             <Text style={st.outLine}>Back in for the next one.</Text>
           </View>
@@ -367,7 +366,7 @@ function Scoreboard({ ch, style }: { ch: Challenge; style?: StyleProp<ViewStyle>
     );
   }
   return (
-    <Band group onPress={card.open} style={style}>
+    <Band group onPress={card.open} style={[st.status, style]}>
       <View style={st.scoreTop}>
         <View style={st.scoreLeft} accessible accessibilityRole="button" accessibilityLabel={`${ch.title}. ${card.line}`}>
           <Label numberOfLines={1} style={st.scoreLabel}>{mine ? `${short} · ${daily ? 'Day' : 'Week'}` : short}</Label>
@@ -380,7 +379,6 @@ function Scoreboard({ ch, style }: { ch: Challenge; style?: StyleProp<ViewStyle>
           <ScoreSide ch={ch} card={card} complete={complete} />
         </View>
       </View>
-      <Ticks total={ch.goal} done={mine ? count : 0} pending={pending} style={st.ticks} />
     </Band>
   );
 }
@@ -399,11 +397,10 @@ function ScoreSide({ ch, card, complete }: { ch: Challenge; card: ReturnType<typ
           <>
             {wrap?.lastHour ? <Label tone="orange" style={st.joinLeft}>{Math.max(1, Math.ceil(wrap.left / 60000))} min left today</Label> : null}
             <Label tone={wrap?.lastHour ? 'sub' : 'orange'}>Win</Label>
-            <Text style={st.prize} numberOfLines={2}>{prize}</Text>
-            {detail ? <Text style={st.prizeDetail} numberOfLines={1}>{detail}</Text> : null}
+            <Text style={st.prize} numberOfLines={1}>{prize}</Text>
           </>
         ) : null}
-        <Slab size="md" label="Join" onPress={card.open} style={st.scoreBtn} accessibilityLabel={`Join: ${ch.title}`} />
+        <Slab size="chip" label="Join" onPress={card.open} style={st.scoreBtn} accessibilityLabel={`Join: ${ch.title}`} />
       </>
     );
   }
@@ -414,8 +411,7 @@ function ScoreSide({ ch, card, complete }: { ch: Challenge; card: ReturnType<typ
           <Icon name="tick" size={24} color={C.blue} stroke={3.6} />
           <Text style={st.doneText}>Done</Text>
         </View>
-        <Label style={st.sideLabel}>{complete ? `All ${ch.goal} ${daily ? 'days' : 'weeks'}` : !daily ? 'See you next week' : friday ? 'See you Sunday' : 'See you tomorrow'}</Label>
-        <Slab size="md" kind="ghost" label={ch.photo ? 'Wall' : 'Open'} onPress={card.open} style={st.scoreBtn} accessibilityLabel={`${ch.photo ? "Today's wall" : 'Open'}: ${ch.title}`} />
+        <Slab size="chip" kind="ghost" label={ch.photo ? 'Wall' : 'Open'} onPress={card.open} style={st.scoreBtn} accessibilityLabel={`${ch.photo ? "Today's wall" : 'Open'}: ${ch.title}`} />
       </>
     );
   }
@@ -424,8 +420,7 @@ function ScoreSide({ ch, card, complete }: { ch: Challenge; card: ReturnType<typ
     return (
       <>
         {wrap ? <WrapClock until={wrap.win.set} /> : fire > 0 ? <Text style={st.clock}>{fire}</Text> : null}
-        <Label style={st.sideLabel}>{wrap ? (friday ? 'Left before Shabbat' : 'Left to wrap today') : fire > 0 ? `${daily ? (fire === 1 ? 'Day' : 'Days') : fire === 1 ? 'Week' : 'Weeks'} in a row` : 'Start your streak'}</Label>
-        <Slab size="md" kind="orange" label={ch.photo ? 'Snap' : 'Check in'} onPress={card.snap} style={st.scoreBtn} accessibilityLabel={ch.photo ? "Snap today's selfie" : 'Check in for today'} />
+        <Slab size="chip" kind="orange" label={ch.photo ? 'Snap' : 'Check in'} onPress={card.snap} style={st.scoreBtn} accessibilityLabel={ch.photo ? "Snap today's selfie" : 'Check in for today'} />
       </>
     );
   }
@@ -448,7 +443,7 @@ function ScoreSide({ ch, card, complete }: { ch: Challenge; card: ReturnType<typ
               <Label style={st.sideLabel}>{friday ? 'Back Sunday' : 'Back tomorrow'}</Label>
             </>
           )}
-      <Slab size="md" kind="ghost" label="Wall" onPress={card.open} style={st.scoreBtn} accessibilityLabel={`Today's wall: ${ch.title}`} />
+      <Slab size="chip" kind="ghost" label="Wall" onPress={card.open} style={st.scoreBtn} accessibilityLabel={`Today's wall: ${ch.title}`} />
     </>
   );
 }
@@ -516,7 +511,7 @@ const OnTheMenu = React.memo(function OnTheMenu() {
   return (
     <View style={st.section}>
       <Head title="On the menu" />
-      <Line title={food.title} line={food.body || undefined} thumb={food.photos?.[0]} last onPress={() => router.push(`/post/${food.id}`)} label={`On the menu: ${food.title}`} />
+      <Line title={food.title} line={food.body && food.body.length <= 42 ? food.body : undefined} thumb={food.photos?.[0]} last onPress={() => router.push(`/post/${food.id}`)} label={`On the menu: ${food.title}`} />
     </View>
   );
 });
@@ -526,7 +521,7 @@ const OnTheMenu = React.memo(function OnTheMenu() {
 const WeeklyEvents = React.memo(function WeeklyEvents() {
   const { content, fits } = useStore();
   const now = useNow();
-  const list = upcoming(content.events).filter((e) => e.repeat === 'weekly' && fits(e));
+  const list = upcoming(content.events).filter((e) => e.repeat === 'weekly' && fits(e)).slice(0, 3);
   if (!list.length) return null;
   return (
     <View style={st.section}>
@@ -565,69 +560,65 @@ const FromRabbi = React.memo(function FromRabbi() {
     <View style={st.section}>
       <Head title="From Rabbi Zevy" action="See all" onAction={() => go('Feed')} />
       {posts.map((p, i) => (
-        <Line key={p.id} title={p.title} line={p.body || undefined} thumb={p.photos?.[0]} last={i === posts.length - 1} onPress={() => router.push(`/post/${p.id}`)} label={p.title} />
+        <Line key={p.id} title={p.title} line={p.body && p.body.length <= 42 ? p.body : undefined} thumb={p.photos?.[0]} last={i === posts.length - 1} onPress={() => router.push(`/post/${p.id}`)} label={p.title} />
       ))}
     </View>
   );
 });
 
-// This Shabbat, compact: the two times as big as the page needs and no bigger, then the Teen Minyan.
+// This Shabbat, as a slim strip: candle lighting, Shabbat ends, and the Teen Minyan, side by side.
 const ShabbatBand = React.memo(function ShabbatBand() {
   const sh = useShabbat();
   const { content } = useStore();
   if (sh === 'error') return null;
   const teen = (content.minyan?.shabbat ?? MINYAN_FALLBACK.shabbat).find((r) => /teen/i.test(r.label));
   return (
-    <Band style={st.shabbat}>
-      <Text style={st.shabHead}>Shabbat{sh?.parsha ? ` · ${sh.parsha}` : ''}</Text>
+    <Band style={[st.status, st.shabbat]}>
+      <Text style={st.shabHead} numberOfLines={1}>Shabbat{sh?.parsha ? ` · ${sh.parsha}` : ''}</Text>
       {sh ? (
         <View style={st.shabTimes}>
-          <View style={st.shabCol}>
-            <Text style={st.shabTime} numberOfLines={1}>{sh.candles ?? '—'}</Text>
-            <Text style={st.shabLabel}>Candle lighting</Text>
-          </View>
+          <View style={st.shabCol}><Text style={st.shabTime} numberOfLines={1}>{sh.candles ?? '—'}</Text><Text style={st.shabLabel}>Candles</Text></View>
           <Hairline strong vertical />
-          <View style={[st.shabCol, st.shabColRight]}>
-            <Text style={st.shabTime} numberOfLines={1}>{sh.havdalah ?? '—'}</Text>
-            <Text style={st.shabLabel}>Shabbat ends</Text>
-          </View>
+          <View style={[st.shabCol, st.shabColNext]}><Text style={st.shabTime} numberOfLines={1}>{sh.havdalah ?? '—'}</Text><Text style={st.shabLabel}>Ends</Text></View>
+          {teen ? (
+            <>
+              <Hairline strong vertical />
+              <View style={[st.shabCol, st.shabColNext]}><Text style={[st.shabTime, { color: C.blue }]} numberOfLines={1}>{teen.time ? minyanTime(teen.time, sh).time : ''}</Text><Text style={st.shabLabel} numberOfLines={1}>Teen Minyan</Text></View>
+            </>
+          ) : null}
         </View>
       ) : <Text style={[T.small, { marginTop: 8 }]}>Loading this week's times…</Text>}
-      {teen ? (
-        <View style={st.shabTeen}>
-          <Text style={st.shabTeenLabel} numberOfLines={1}>{teen.label} · Saturday</Text>
-          <Text style={st.shabTeenTime} numberOfLines={1}>{minyanTime(teen.time, sh || null).time}</Text>
-        </View>
-      ) : null}
     </Band>
   );
 });
 
 const st = StyleSheet.create({
   section: { marginTop: GAP },
-  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
   headText: { ...display(28), flexShrink: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 18 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, minHeight: 68 },
   rowRule: { borderBottomWidth: 1, borderBottomColor: C.line },
-  rowLast: { paddingBottom: 4 },
+  rowLast: {},
   lineText: { flex: 1, minWidth: 0 },
   lineTitle: { ...display(22) },
   lineSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
-  thumb: { width: 60, height: 60, borderRadius: R.print, backgroundColor: C.card },
+  thumb: { width: 56, height: 56, borderRadius: R.print, backgroundColor: C.card },
+  status: { paddingTop: 16, paddingBottom: 16 },
   shabbat: { marginTop: GAP },
-  shabHead: { fontFamily: F.bold, fontSize: 14, lineHeight: 18, letterSpacing: 1.6, color: C.sub, textTransform: 'uppercase' },
-  shabTimes: { flexDirection: 'row', alignItems: 'stretch', marginTop: 14 },
+  shabHead: { fontFamily: F.bold, fontSize: 12, lineHeight: 15, letterSpacing: 1.8, color: C.sub, textTransform: 'uppercase' },
+  shabTimes: { flexDirection: 'row', alignItems: 'stretch', marginTop: 10 },
   shabCol: { flex: 1 },
+  shabColNext: { paddingLeft: 14 },
   shabColRight: { paddingLeft: SP.gutter },
-  shabTime: { ...numeral(36), color: C.ink },
-  shabLabel: { fontSize: 13, lineHeight: 17, color: C.sub, marginTop: 4 },
+  shabTime: { ...numeral(22, C.ink) },
+  shabLabel: { fontSize: 13, lineHeight: 17, color: C.sub, marginTop: 2 },
   shabTeen: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line },
   shabTeenLabel: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: C.ink },
   shabTeenTime: { ...display(24, C.blue) },
-  outRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  outX: { width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: C.red, alignItems: 'center', justifyContent: 'center' },
+  outRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  outX: { width: 56, height: 56, borderRadius: 28, borderWidth: 3, borderColor: C.red, alignItems: 'center', justifyContent: 'center' },
   outText: { flex: 1, minWidth: 0 },
-  outWord: { ...display(46, C.red), marginTop: 2 },
+  outWord: { ...display(38, C.red) },
   outLine: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 2 },
   invites: { marginTop: 0, marginBottom: 14 },
   dateRow: { height: DATE_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -676,7 +667,7 @@ const st = StyleSheet.create({
   scoreNum: { fontFamily: F.num, fontSize: 54, lineHeight: 51, color: C.blue, paddingRight: 7 },
   scoreOf: { fontFamily: F.boldItalic, fontSize: 24, lineHeight: 26, color: C.faint, textTransform: 'uppercase', marginLeft: -2, paddingRight: 3 },
   scoreRight: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '62%' },
-  clock: { fontFamily: F.display, fontSize: 31, lineHeight: 31, letterSpacing: 0.3, color: C.orangeText, fontVariant: ['tabular-nums'], textAlign: 'right', paddingRight: 4, marginRight: -4 },
+  clock: { fontFamily: F.display, fontSize: 26, lineHeight: 28, letterSpacing: 0.3, color: C.orangeText, fontVariant: ['tabular-nums'], textAlign: 'right', paddingRight: 4, marginRight: -4 },
   sideLabel: { marginTop: 4, lineHeight: 12, letterSpacing: 1.92, textAlign: 'right' },
   scoreBtn: { marginTop: 7, alignSelf: 'flex-end' },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
