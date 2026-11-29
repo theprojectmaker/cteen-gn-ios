@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-11-30 · Solomon · Home bottom + glass fixes. Lower half of Home reworked (challenge panel, Weekly events, On the menu, From Rabbi Zevy, slim Shabbat strip; one row style, max 3 each); content below the carousel page stays out from under the glass tab bar at rest and fades in on scroll (Reveal in src/look.tsx); opaque top and bottom fades behind the header and tab bar so nothing bright smears through the glass while scrolling. No server change. Real Liquid Glass look not tested on a phone.
+
 - 2026-11-29 · Solomon · Cleaner layout pass. Home first screen: no scroll chevron, page marker bars only, calmer date line, bigger poster; one spacing scale (8/16/24/36), one section heading size, same panel padding for scoreboard and Shabbat, chips 32 / buttons 48, weekly rows match post rows; Events kicker only when time-relevant; slimmer Friday candle tab. No server change. Not tried on a real iPhone.
 
 - 2026-11-27 · Solomon · Fixes from the real phone on a Friday + Shabbat tab. Friday Shabbat banner removed from Home and Chapter (slim one-line strip on Events/Feed/Calendar); bands are in-gutter panels (no full-bleed); carousel measured, poster at least ~62% of width, photo and date-print pages grow to fill the page; new Friday side tab with a pulsing candle icon opens a Shabbat times panel (src/shabbatTab.tsx); local Shabbat reminders Friday 9 AM and 1 hour before candles (src/shabbatTimes.ts, push.ts, Settings switch Shabbat reminders), tapping opens Chapter with the panel (Target kind shabbat). No server change. Notifications and real-device layout NOT tested on a phone.
