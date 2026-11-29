@@ -25,8 +25,10 @@ const DATE_ROW = 22; // the date line and the page marker above the carousel
 const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
-const BAR = Platform.OS === 'web' ? 60 : 48;
-const FADE_CLEAR = BAR + 16; // the carousel page (its buttons) ends 20 pt above the top of the bar
+// Where the tab bar's top is, measured up from the bottom inset: the real glass bar is 49 pt above it (769 on a 393x852 iPhone); the web imitation sits 88 pt above the screen bottom, whatever the inset.
+const barRise = (inset: number) => (Platform.OS === 'web' ? Math.max(40, 88 - inset) : 49);
+const TAG_ROW = 35 + 8; // the brush tag and the gap under it
+const BUTTON_GAP = 10; // the buttons end this far above the top of the bar
 const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
@@ -54,8 +56,8 @@ export function Home() {
   const [cw, setCw] = useState(column - SP.gutter * 2);
   const measure = () => wrap.current?.measureInWindow((_x, y) => { const at = Math.round(y - bandH); if (Number.isFinite(at) && Math.abs(at - startY) > 3) setStartY(at); });
   useEffect(() => { const t = setTimeout(measure, 150); return () => clearTimeout(t); }, [liveAlert, now, bandH, win.height]);
-  const top = Math.max(insets.top + 58 + 16, startY);
-  const visible = Math.max(340, win.height - top - insets.bottom - FADE_CLEAR - (invites.length ? bandH : 0));
+  const top = startY > 0 ? startY : insets.top + 58 + 16; // measured where the date row really starts (the guess is only for the first frame)
+  const visible = Math.max(340, win.height - top - insets.bottom - barRise(insets.bottom) - BUTTON_GAP - (invites.length ? bandH : 0));
   const pageH = visible - DATE_ROW - HINT_ROW;
   // which page the carousel is on (the marker beside the date changes it too)
   const scroller = useRef<ScrollView>(null);
@@ -81,7 +83,7 @@ export function Home() {
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
       {/* Nothing below the page may show behind the glass tab bar at rest: start well below it, then reveal each section as it scrolls up */}
-      <View style={{ height: insets.bottom + BAR + 24 }} />
+      <View style={{ height: insets.bottom + barRise(insets.bottom) + 24 }} />
       {main ? (
         <>
           <Scoreboard ch={main} />
@@ -208,30 +210,22 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const fit = [30, 28].find((n) => capsWidth(e.title, n, 0.2) <= col - Math.ceil(n * 0.12) - 4);
   const titleSize = fit ?? 24;
   const titleStyle = { ...T.hero, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.02), paddingRight: Math.ceil(titleSize * 0.12) };
-  // What the page needs besides the picture: the tag, the title, the info lines and the button.
-  const [rest, setRest] = useState(0); // measured: the page's height without the picture (tag, title, line, button, gaps)
-  const chrome = rest || 22 + (fit ? 34 : 60) + 26 + 52 + 24;
-  const availH = Math.max(0, height - chrome); // what is left for the picture on a screen this tall
+  // The page is exactly `height` tall and laid out as a column pinned top and bottom: the tag row, then the picture area (it
+  // takes everything that is left), then the title, the info line and the buttons. The frame is the biggest 2:3 box the
+  // area allows (never wider than the column), centered in it; so there is no pool of empty space anywhere.
   const isPoster = !!picture && picture.kind === 'poster';
-  // `trim`: how much taller than its room the page turned out to be (measured below); the picture gives it back so the buttons never end up under the fade
-  const [trim, setTrim] = useState(0);
-  // Every page has the same frame: a portrait 2:3 box (a flyer on a wall), as wide as the column when its 2:3 height
-  // fits, else the biggest 2:3 box the page has room for, centered. Posters sit whole inside it, photographs and the
-  // date print fill it (cover), so the page never jumps between events.
-  const boxH = Math.round(Math.min(col * 1.5, Math.max(availH, 240) - trim));
-  const panelH = Math.max(160, boxH), panelW = Math.round(panelH / 1.5);
+  const [area, setArea] = useState({ w: 0, h: 0 });
+  const guessH = Math.max(160, height - (TAG_ROW + 12 + (fit ? 34 : 60) + 26 + 12 + 52));
+  const aw = area.w || col, ah = area.h || guessH;
+  const panelH = Math.max(120, Math.floor(Math.min(ah, aw * 1.5))), panelW = Math.round(panelH / 1.5);
   const imgW = panelW, imgH = Math.round(imgW / ratio);
   return (
-    <View style={[st.page, { width, minHeight: height }]}>
-      <View onLayout={(ev) => {
-        const h = ev.nativeEvent.layout.height;
-        const r = Math.round(h - (panelH + 34)); if (panelH > 0 && r > 0 && Math.abs(r - rest) > 1) setRest(r);
-        const over = Math.round(h - height); // taller than the room the page was given: shrink the picture; roomy again: give it back
-        if (over > 1) setTrim((t) => t + over); else if (over < -1 && trim > 0) setTrim((t) => Math.max(0, t + over));
-      }}>
+    <View style={[st.page, { width, height }]}>
+      <BrushTag label={tag} style={st.tag} />
+      <View style={st.frameArea} onLayout={(ev) => { const { width: w, height: h } = ev.nativeEvent.layout; if (Math.abs(w - area.w) > 0.5 || Math.abs(h - area.h) > 0.5) setArea({ w, h }); }}>
       <Pressable onPress={open} accessibilityRole="button"
         accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
-        style={({ pressed }) => [st.panel, !picture && st.panelType, { width: panelW, height: panelH }, { alignSelf: 'center' }, pressed && st.dim]}>
+        style={({ pressed }) => [st.panel, !picture && st.panelType, { width: panelW, height: panelH }, pressed && st.dim]}>
         {picture ? (
           isPoster ? <Image source={picture.source} style={{ width: imgW, height: Math.min(imgH, panelH) }} resizeMode="contain" /> : <Image source={picture.source} style={st.fill} resizeMode="cover" />
         ) : (
@@ -243,13 +237,12 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
         <CountChip n={galleryCount(e)} />
         <View pointerEvents="none" style={st.panelEdge} />
       </Pressable>
+      </View>
       <Pressable onPress={open} accessible={false} style={({ pressed }) => pressed && st.dim}>
         <Text style={[titleStyle, st.title]} numberOfLines={fit ? 1 : 2} accessibilityRole="button" accessibilityLabel={`${e.title}. ${tag.toLowerCase()}.`} accessibilityHint="Opens the event">{e.title}</Text>
         {lineText ? <Text style={st.line} numberOfLines={1}>{lineText}</Text> : null}
       </Pressable>
       <Action e={e} />
-      <BrushTag label={tag} style={st.tag} />
-      </View>
     </View>
   );
 }
@@ -648,8 +641,9 @@ const st = StyleSheet.create({
   markNum: { fontFamily: F.bold, fontSize: 11, lineHeight: 14, letterSpacing: 1.8, color: C.faint, textAlign: 'right', marginRight: -1.8 },
   // a flyer
   page: { paddingTop: 0, overflow: 'hidden' },
-  tag: { position: 'absolute', left: 0, top: 0, zIndex: 3 }, // hangs over the frame's top-left corner (about 40% of its height overlaps)
-  title: { marginTop: 0 },
+  tag: { alignSelf: 'flex-start', marginBottom: 8 },
+  frameArea: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
+  title: { marginTop: 12 },
   line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 6 },
   small: { marginTop: 8 },
   btn: { marginTop: 12, marginBottom: 0 },
@@ -657,7 +651,7 @@ const st = StyleSheet.create({
   btnMain: { flex: 62 },
   btnSide: { flex: 38 },
   chips: { gap: 8, alignItems: 'stretch' },
-  panel: { marginTop: 22, marginBottom: 12, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  panel: { marginTop: 0, marginBottom: 0, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   panelType: { backgroundColor: C.raised },
   panelEdge: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: R.photo, borderWidth: 1, borderColor: C.printEdge },
   fill: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
