@@ -26,7 +26,7 @@ const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
 const BAR = Platform.OS === 'web' ? 60 : 48;
-const FADE_CLEAR = BAR + 20; // the carousel page (its buttons) ends 20 pt above the top of the bar
+const FADE_CLEAR = BAR + 16; // the carousel page (its buttons) ends 20 pt above the top of the bar
 const HINT_ROW = 8; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
@@ -81,7 +81,7 @@ export function Home() {
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
       {/* Nothing below the page may show behind the glass tab bar at rest: start well below it, then reveal each section as it scrolls up */}
-      <View style={{ height: insets.bottom + BAR + 64 }} />
+      <View style={{ height: insets.bottom + BAR + 24 }} />
       {main ? (
         <>
           <Scoreboard ch={main} />
@@ -114,14 +114,10 @@ function useNow(everyMs = 60000) {
 // Pages 2 and 3 are the next events: Featured first, then by date. Up to 3, each event once. A one-day
 // event that is already over is left out; a weekly one that is over for today shows its next date.
 export function carouselEvents(events: EventItem[], now: number, spotId?: string): EventItem[] {
-  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const all: EventItem[] = [];
   for (const e of events) {
     if (!isOver(e, now)) { all.push(e); continue; }
-    if (e.repeat !== 'weekly') continue;
-    const d = parseDay(e.start);
-    const next = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7));
-    if (!e.repeatUntil || !/^\d{4}-\d{2}-\d{2}$/.test(e.repeatUntil) || next <= e.repeatUntil) all.push({ ...e, start: next, end: next });
+    continue; // (a weekly event that is over for today already arrives on its next date: upcoming() rolls it, like every other screen)
   }
   const byDate = (a: EventItem, b: EventItem) => a.start.localeCompare(b.start) || (startsAt(a) ?? Infinity) - (startsAt(b) ?? Infinity);
   all.sort(byDate);
@@ -219,19 +215,12 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const isPoster = !!picture && picture.kind === 'poster';
   // `trim`: how much taller than its room the page turned out to be (measured below); the picture gives it back so the buttons never end up under the fade
   const [trim, setTrim] = useState(0);
-  let panelW = col, panelH = 0, imgW = 0, imgH = 0;
-  if (isPoster) {
-    // from the width first: at least 62% of the screen, as tall as the screen allows beyond that, never wider than the column
-    const byHeight = Math.floor((availH - 24) * ratio);
-    imgW = Math.min(col - 24, Math.max(byHeight, Math.round(win.width * (win.height < 740 ? 0.4 : 0.66))));
-    imgW = Math.max(Math.round(win.width * 0.3), imgW - Math.round(trim * ratio));
-    imgH = Math.round(imgW / ratio);
-    panelW = col; panelH = imgH + 24; // the panel spans the column like the button row; the poster sits centered in it
-  } else if (picture) {
-    panelH = Math.round(Math.max(150, Math.min(Math.max(availH, 260), col * 1.3) - trim)); // a photograph fills the page: taller than 16:10 when the screen has the room (cover-cropped)
-  } else {
-    panelH = Math.round(Math.max(150, Math.min(Math.max(availH, 260), col * 1.3) - trim));
-  }
+  // Every page has the same frame: a portrait 2:3 box (a flyer on a wall), as wide as the column when its 2:3 height
+  // fits, else the biggest 2:3 box the page has room for, centered. Posters sit whole inside it, photographs and the
+  // date print fill it (cover), so the page never jumps between events.
+  const boxH = Math.round(Math.min(col * 1.5, Math.max(availH, 240) - trim));
+  const panelH = Math.max(160, boxH), panelW = Math.round(panelH / 1.5);
+  const imgW = panelW, imgH = Math.round(imgW / ratio);
   return (
     <View style={[st.page, { width, minHeight: height }]}>
       <View onLayout={(ev) => {
@@ -243,9 +232,9 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
       <BrushTag label={tag} style={st.tag} />
       <Pressable onPress={open} accessibilityRole="button"
         accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
-        style={({ pressed }) => [st.panel, !picture && st.panelType, { width: panelW, height: panelH }, isPoster && { alignSelf: 'center' }, pressed && st.dim]}>
+        style={({ pressed }) => [st.panel, !picture && st.panelType, { width: panelW, height: panelH }, { alignSelf: 'center' }, pressed && st.dim]}>
         {picture ? (
-          isPoster ? <Image source={picture.source} style={{ width: imgW, height: imgH }} resizeMode="contain" /> : <Image source={picture.source} style={st.fill} resizeMode="cover" />
+          isPoster ? <Image source={picture.source} style={{ width: imgW, height: Math.min(imgH, panelH) }} resizeMode="contain" /> : <Image source={picture.source} style={st.fill} resizeMode="cover" />
         ) : (
           <View style={st.typeIn}>
             <DateBig date={e.start} size={Math.max(110, Math.min(200, Math.round(panelH * 0.5)))} />

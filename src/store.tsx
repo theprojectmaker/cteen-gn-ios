@@ -7,6 +7,7 @@ import SEED from '../shared/seed.json';
 import MANAGED from '../shared/managed.json';
 import { API } from './config';
 import { PREFS } from './theme';
+import { isOver } from './when';
 import { enablePush, onNotificationTap, pushState, setReminder, type PushState } from './push';
 
 // ───────── content model (mirrors server/functions/api/[[path]].js) ─────────
@@ -516,12 +517,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     goingCount,
     signup: async (id, on, date) => {
       const me = ref.current;
-      const key = date ? `${id}@${date}` : id;
+      const key = date ? `${id}@${date}` : id; // (date comes from occurrenceKey, so it is always the canonical one)
       const was = me.going.includes(key);
       // optimistic: the page answers at once; a failed call puts it back
       let before = 0;
       setGoingCount((c) => { before = c[key] ?? 0; return { ...c, [key]: Math.max(0, before + (on && !was ? 1 : !on && was ? -1 : 0)) }; });
-      patch((s) => ({ ...s, going: on ? [...new Set([...s.going, key])] : s.going.filter((x) => x !== key) }));
+      patch((s) => ({ ...s, going: on ? [...new Set([...s.going, key])] : s.going.filter((x) => x !== key), out: on ? (s.out ?? []).filter((x) => x !== key) : s.out }));
       try {
         const r = await api<{ count: number }>(`/events/${id}/${on ? 'signup' : 'cancel'}`, { method: 'POST', body: { ...who(me), ...(date ? { date } : {}) } });
         if (typeof r.count === 'number') setGoingCount((c) => ({ ...c, [key]: r.count }));
@@ -534,7 +535,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
     },
     setShabbatReminders: (on) => patch((s) => ({ ...s, shabbatOff: !on })),
-    setOut: (key, on) => patch((s) => ({ ...s, out: on ? [...new Set([...(s.out ?? []), key])] : (s.out ?? []).filter((x) => x !== key) })),
+    setOut: (key, on) => patch((s) => ({ ...s, out: on ? [...new Set([...(s.out ?? []), key])] : (s.out ?? []).filter((x) => x !== key), going: on ? s.going.filter((x) => x !== key) : s.going })),
     join: (id, hour) => {
       const ch = content.challenges.find((c) => c.id === id);
       tap(true);
@@ -755,10 +756,12 @@ export function nextOccurrence(e: EventItem): string {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const cur = new Date(start);
   if (cur < today) {
-    const weeks = Math.ceil((today.getTime() - cur.getTime()) / (7 * 86400000));
+    const weeks = Math.ceil(Math.round((today.getTime() - cur.getTime()) / 86400000) / 7); // (whole days: a daylight-saving change must not add a week)
     cur.setDate(start.getDate() + weeks * 7);
     if (cur < today) cur.setDate(cur.getDate() + 7);
   }
+  // today's session is over (it started more than its length ago): the occurrence is next week, on every screen
+  if (cur.getTime() === today.getTime() && isOver({ start: iso(cur), end: iso(cur), time: e.time }, now.getTime())) cur.setDate(cur.getDate() + 7);
   const until = e.repeatUntil && /^\d{4}-\d{2}-\d{2}$/.test(e.repeatUntil) ? day(e.repeatUntil) : new Date(today.getTime() + 190 * 86400000);
   return cur <= until ? iso(cur) : '';
 }
@@ -793,7 +796,21 @@ export function eventState(e: Pick<EventItem, 'end' | 'start' | 'status'>): Even
   if (e.status === 'cancelled' || e.status === 'soldout' || e.status === 'full') return e.status;
   return daysUntil(e.end || e.start) < 0 ? 'past' : null;
 }
-export const goingKey = (e: Pick<EventItem, 'id' | 'repeat' | 'start'>): string => (e.repeat === 'weekly' ? `${e.id}@${e.start}` : e.id);
+/**
+ * THE one place the key of an RSVP is made. A weekly event always gets the date of its next occurrence (today, or
+ * next week once today's session is over), whatever copy of the event is passed (raw, dated, or a list copy), so
+ * Home, Events, the event page, the calendar and the account all read and write the same entry.
+ */
+export const occurrenceKey = (e: Pick<EventItem, 'id' | 'repeat' | 'start' | 'end' | 'time' | 'repeatUntil'>): string => {
+  if (e.repeat !== 'weekly') return e.id;
+  return `${e.id}@${nextOccurrence(e as EventItem) || e.start}`;
+};
+export const goingKey = occurrenceKey;
+/** 'in' (signed up), 'out' (said I'm out), or 'none'. 'in' wins if both are somehow set. */
+export function rsvpState(e: Pick<EventItem, 'id' | 'repeat' | 'start' | 'end' | 'time' | 'repeatUntil'>, going: string[], out: string[] = []): 'in' | 'out' | 'none' {
+  const key = occurrenceKey(e);
+  return going.includes(key) ? 'in' : out.includes(key) ? 'out' : 'none';
+}
 
 export function withNextDate(e: EventItem): EventItem {
   if (e.repeat !== 'weekly') return e;
@@ -904,10 +921,11 @@ export function useShabbat() {
  */
 export function useRsvp(e: EventItem) {
   const { going, out, goingCount, goingNames, name, signup, setOut, openEvent } = useStore();
-  const key = goingKey(e);
-  const date = e.repeat === 'weekly' ? e.start : undefined;
-  const mine = going.includes(key);
-  const isOut = !mine && (out ?? []).includes(key);
+  const key = occurrenceKey(e);
+  const date = e.repeat === 'weekly' ? key.split('@')[1] : undefined;
+  const rs = rsvpState(e, going, out);
+  const mine = rs === 'in';
+  const isOut = rs === 'out';
   const state = eventState(e);
   const full = state === 'soldout' || state === 'full' || (!!e.capacity && goingCount[key] !== undefined && goingCount[key] >= e.capacity);
   const blocked = !mine && (state === 'cancelled' || state === 'past' || full);
