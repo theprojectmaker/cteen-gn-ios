@@ -27,7 +27,7 @@ const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
 const BAR = Platform.OS === 'web' ? 60 : 48;
 const FADE_CLEAR = BAR + 16; // the carousel page (its buttons) ends 20 pt above the top of the bar
-const HINT_ROW = 8; // no scroll chevron: the next section simply starts below the fold // "more below" under it
+const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
   const { content, fits, gender, liveAlert } = useStore();
@@ -205,12 +205,12 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   // one info line: where, how much, who for, anything the tag could not say, and how many are going
   const lineText = [line || (manyDays ? dateRange(e) : ''), extraTime, audienceLabel(e), count > 0 ? `${count} going` : ''].filter(Boolean).join(' · ');
   // The title takes one line when it can (the biggest of 34 / 30 / 27 / 26 that fits the column), else two lines at 26.
-  const fit = [34, 30, 27, 26].find((n) => capsWidth(e.title, n, 0.2) <= col - Math.ceil(n * 0.12) - 4);
-  const titleSize = fit ?? 26;
+  const fit = [30, 28].find((n) => capsWidth(e.title, n, 0.2) <= col - Math.ceil(n * 0.12) - 4);
+  const titleSize = fit ?? 24;
   const titleStyle = { ...T.hero, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.02), paddingRight: Math.ceil(titleSize * 0.12) };
   // What the page needs besides the picture: the tag, the title, the info lines and the button.
   const [rest, setRest] = useState(0); // measured: the page's height without the picture (tag, title, line, button, gaps)
-  const chrome = rest || 48 + (fit ? 38 : 76) + 26 + 66 + 20;
+  const chrome = rest || 22 + (fit ? 34 : 60) + 26 + 52 + 24;
   const availH = Math.max(0, height - chrome); // what is left for the picture on a screen this tall
   const isPoster = !!picture && picture.kind === 'poster';
   // `trim`: how much taller than its room the page turned out to be (measured below); the picture gives it back so the buttons never end up under the fade
@@ -225,11 +225,10 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
     <View style={[st.page, { width, minHeight: height }]}>
       <View onLayout={(ev) => {
         const h = ev.nativeEvent.layout.height;
-        const r = Math.round(h - (panelH + 20)); if (panelH > 0 && r > 0 && Math.abs(r - rest) > 1) setRest(r);
+        const r = Math.round(h - (panelH + 34)); if (panelH > 0 && r > 0 && Math.abs(r - rest) > 1) setRest(r);
         const over = Math.round(h - height); // taller than the room the page was given: shrink the picture; roomy again: give it back
         if (over > 1) setTrim((t) => t + over); else if (over < -1 && trim > 0) setTrim((t) => Math.max(0, t + over));
       }}>
-      <BrushTag label={tag} style={st.tag} />
       <Pressable onPress={open} accessibilityRole="button"
         accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
         style={({ pressed }) => [st.panel, !picture && st.panelType, { width: panelW, height: panelH }, { alignSelf: 'center' }, pressed && st.dim]}>
@@ -249,6 +248,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
         {lineText ? <Text style={st.line} numberOfLines={1}>{lineText}</Text> : null}
       </Pressable>
       <Action e={e} />
+      <BrushTag label={tag} style={st.tag} />
       </View>
     </View>
   );
@@ -274,8 +274,8 @@ function Action({ e }: { e: EventItem }) {
   const { openEvent, invites: answers, respondInvite } = useStore();
   const invite = useMyInvites(true).find((v) => v.eventId === e.id);
   const r = useRsvp(e);
-  if (e.signup === 'app' && r.blocked) return <Slab kind="ghost" label={r.state === 'cancelled' ? 'Cancelled' : r.state === 'past' ? 'Past' : r.state === 'soldout' ? 'Sold out' : 'Full'} disabled onPress={() => openEvent(e.id)} height={56} font={19} style={st.btn} accessibilityLabel={`${e.title}: ${r.state}`} />;
-  if (e.signup !== 'app') return <Slab label="Details" onPress={() => openEvent(e.id)} height={56} font={19} style={st.btn} accessibilityLabel={`Details: ${e.title}`} />;
+  if (e.signup === 'app' && r.blocked) return <Slab kind="ghost" label={r.state === 'cancelled' ? 'Cancelled' : r.state === 'past' ? 'Past' : r.state === 'soldout' ? 'Sold out' : 'Full'} disabled onPress={() => openEvent(e.id)} height={52} font={19} style={st.btn} accessibilityLabel={`${e.title}: ${r.state}`} />;
+  if (e.signup !== 'app') return <Slab label="Details" onPress={() => openEvent(e.id)} height={52} font={19} style={st.btn} accessibilityLabel={`Details: ${e.title}`} />;
   const join = async () => {
     // I'M IN is also the answer to an invitation to this event that is still waiting
     if ((await r.imIn()) && invite && !(answers || {})[invite.id]) await respondInvite(invite.id, 'yes');
@@ -284,16 +284,16 @@ function Action({ e }: { e: EventItem }) {
     <View style={st.btn}>
       <View style={st.btnRow}>
         {r.mine ? (
-          <Slab kind="outline" icon="tick" label="You're in" onPress={() => openEvent(e.id)} height={56} font={19} style={st.btnMain} accessibilityLabel={`You're in: signed up for ${e.title}. Opens the event`} />
+          <Slab kind="outline" icon="tick" label="You're in" onPress={() => openEvent(e.id)} height={52} font={19} style={st.btnMain} accessibilityLabel={`You're in: signed up for ${e.title}. Opens the event`} />
         ) : r.isOut ? (
-          <Slab kind="ghost" label="You're out" onPress={() => openEvent(e.id)} height={56} font={19} style={st.btnMain} accessibilityLabel={`You're out of ${e.title}. Opens the event`} />
+          <Slab kind="ghost" label="You're out" onPress={() => openEvent(e.id)} height={52} font={19} style={st.btnMain} accessibilityLabel={`You're out of ${e.title}. Opens the event`} />
         ) : (
-          <Slab label="I'm in" disabled={r.busy} onPress={join} height={56} font={19} style={st.btnMain} accessibilityLabel={`I'm in: sign up for ${e.title}`} />
+          <Slab label="I'm in" disabled={r.busy} onPress={join} height={52} font={19} style={st.btnMain} accessibilityLabel={`I'm in: sign up for ${e.title}`} />
         )}
         {r.isOut ? (
-          <Slab label="I'm in" disabled={r.busy} onPress={join} height={56} font={19} style={st.btnSide} accessibilityLabel={`I'm in after all: sign up for ${e.title}`} />
+          <Slab label="I'm in" disabled={r.busy} onPress={join} height={52} font={19} style={st.btnSide} accessibilityLabel={`I'm in after all: sign up for ${e.title}`} />
         ) : (
-          <Slab kind="ghost" label="I'm out" disabled={r.busy} onPress={r.imOut} height={56} font={19} style={st.btnSide} accessibilityLabel={`I'm out: not coming to ${e.title}`} />
+          <Slab kind="ghost" label="I'm out" disabled={r.busy} onPress={r.imOut} height={52} font={19} style={st.btnSide} accessibilityLabel={`I'm out: not coming to ${e.title}`} />
         )}
       </View>
       {r.err ? <Text style={st.err} accessibilityLiveRegion="polite">{r.err}</Text> : null}
@@ -647,17 +647,17 @@ const st = StyleSheet.create({
   barOn: { width: 18, backgroundColor: C.sub },
   markNum: { fontFamily: F.bold, fontSize: 11, lineHeight: 14, letterSpacing: 1.8, color: C.faint, textAlign: 'right', marginRight: -1.8 },
   // a flyer
-  page: { paddingTop: 8, overflow: 'hidden' },
-  tag: { marginTop: 8, alignSelf: 'flex-start' },
+  page: { paddingTop: 0, overflow: 'hidden' },
+  tag: { position: 'absolute', left: 0, top: 0, zIndex: 3 }, // hangs over the frame's top-left corner (about 40% of its height overlaps)
   title: { marginTop: 0 },
-  line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 8 },
+  line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 6 },
   small: { marginTop: 8 },
-  btn: { marginTop: 16, marginBottom: 0 },
+  btn: { marginTop: 12, marginBottom: 0 },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   btnMain: { flex: 62 },
   btnSide: { flex: 38 },
   chips: { gap: 8, alignItems: 'stretch' },
-  panel: { marginTop: 16, marginBottom: 16, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  panel: { marginTop: 22, marginBottom: 12, borderRadius: R.photo, overflow: 'hidden', backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   panelType: { backgroundColor: C.raised },
   panelEdge: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: R.photo, borderWidth: 1, borderColor: C.printEdge },
   fill: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
