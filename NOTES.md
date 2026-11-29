@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-01 · Solomon · Fixes from the real iPhone test. Home page ends 20pt above the tab bar (BAR constant in src/home.tsx, was a stale reserve), poster at least 66% of width on tall screens, buttons 58/38 proportional, weekly event tag reads NEXT SUNDAY · date once the session has ended; Backdrop is flat #0B1220 with a faint top highlight (the old cyan radial glow and grain removed); Calendar day-list time column min 64pt; pull-to-refresh spinner gives up after 8s. Not done: first-load Feed skeleton timeout. Real glass bar offset is a formula, not measured.
+
 - 2026-12-01 · Solomon · Removed the opaque bottom fade behind the tab bar (it left a dead navy band above the bar on the phone). On the phone content now scrolls under the glass bar; the last item clears it (bottom padding inset+88); Home keeps its first page and a spacer so nothing sits under the bar at rest; soft 24pt fade under the header kept. Web preview keeps a light fade. No server change. Real glass not tested on a phone.
 
 - 2026-12-01 · Solomon · Dark launch. app.json userInterfaceStyle light -> dark and backgroundColor #F3F6F9 -> #0B1220 (app and web) so the launch screen and system pieces are dark, not a light flash. Native config change: ships only in the TestFlight build (the OTA is skipped by the fingerprint), an old build keeps its old launch color.
