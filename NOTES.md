@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-01 · Solomon · Dark launch. app.json userInterfaceStyle light -> dark and backgroundColor #F3F6F9 -> #0B1220 (app and web) so the launch screen and system pieces are dark, not a light flash. Native config change: ships only in the TestFlight build (the OTA is skipped by the fingerprint), an old build keeps its old launch color.
+
 - 2026-12-01 · Solomon · Home cleanup + new opening animation. Carousel buttons are compact and left-aligned (no full-width cyan bar above the tab bar); scroll-reveal wrappers removed (they left invisible holes), sections 32pt apart; new Flyer opening animation (src/intro.tsx, 1.7s: mark, GREAT NECK letter by letter, orange brush swipe) and a dark font-wait view. NOT done: app.json still has userInterfaceStyle light and a light backgroundColor, which can flash light at native launch; needs Solomon OK + a native build. No server change.
 
 - 2026-12-01 · Solomon · Polish pass + Shabbat candle button. One spacing scale 4/8/12/16/20/24/32 (SPACE in theme.ts); condensed face only for page and event titles, everything else system font in sentence case, nothing under 13pt (except a few tiny labels); Inbox bell with unread dot in the header; status chips Past/Cancelled/Sold out/Full (client-only optional fields status, capacity: nothing sends them yet) ; skeleton, offline and empty states on Events and Feed; Shabbat button now a pair-of-candles icon in the header on Fridays (opens the times panel under the header); Home carousel page ends above the bottom fade so buttons are never covered. tools/shot.cjs gained --width/--height (looks workspace only). No server change. Not audited: leader panel and sign-up against the brief, contrast ratios. Not tried on a real iPhone.
