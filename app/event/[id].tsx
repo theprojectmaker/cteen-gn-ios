@@ -3,7 +3,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, T } from '../../src/theme';
-import { useStore, withNextDate } from '../../src/store';
+import { useStore, useStoreSlice, withNextDate } from '../../src/store';
 import { EventDetails } from '../../src/screens';
 import { Backdrop, CloseButton } from '../../src/look';
 
@@ -11,7 +11,7 @@ import { Backdrop, CloseButton } from '../../src/look';
 // iPhone and you drag it down to close. The web preview draws its own pill and close button.
 export default function EventRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { content } = useStore();
+  const { content } = useStoreSlice((s) => ({ content: s.content }));
   const insets = useSafeAreaInsets();
   const raw = content.events.find((x) => x.id === id);
   const e = raw ? withNextDate(raw) : undefined;

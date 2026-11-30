@@ -3,7 +3,7 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, R, T } from './theme';
 import { Icon } from './icons';
-import { tap, upcoming, useStore, type Post } from './store';
+import { tap, upcoming, useStore, useStoreSlice, type Post } from './store';
 import { pickPhotos, type Snap } from './photo';
 import { publishPhotos } from './leaderTools';
 
@@ -18,7 +18,7 @@ const KINDS: { k: Post['kind']; l: string }[] = [
 ];
 
 export function Composer() {
-  const { composerOpen, setComposerOpen, leader, content, saveContent, uploadPhoto } = useStore();
+  const { composerOpen, setComposerOpen, leader, content, saveContent, uploadPhoto } = useStoreSlice((s) => ({ composerOpen: s.composerOpen, setComposerOpen: s.setComposerOpen, leader: s.leader, content: s.content, saveContent: s.saveContent, uploadPhoto: s.uploadPhoto }));
   const insets = useSafeAreaInsets();
   const [photos, setPhotos] = useState<Snap[]>([]);
   const [main, setMain] = useState(0);

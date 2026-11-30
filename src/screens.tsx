@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { nextOccurrence, useShabbat, useStore } from './store';
+import { nextOccurrence, useShabbat, useStore, useStoreSlice } from './store';
 import { scheduleEventReminders, scheduleShabbatReminders } from './push';
 import { shabbatReminderTimes } from './shabbatTimes';
 
@@ -14,7 +14,7 @@ export { Feed, PostCard } from './feed';
 // data as the Shabbat times. Only when notifications are on and the switch in Settings is on; they are
 // replaced whenever the data changes, and old ones are cleared.
 export function ShabbatReminderSync() {
-  const { push, shabbatOff } = useStore();
+  const { push, shabbatOff } = useStoreSlice((s) => ({ push: s.push, shabbatOff: s.shabbatOff }));
   const sh = useShabbat();
   const candlesAt = sh && sh !== 'error' ? sh.candlesAt : undefined;
   useEffect(() => {
@@ -28,7 +28,7 @@ export function ShabbatReminderSync() {
 // Schedules a heads-up the evening before and the morning of: events the teen RSVP'd to, and the
 // next date of every weekly event they can see (so recurring events remind everyone to come).
 export function EventReminderSync() {
-  const { going, content, push, name, fits } = useStore();
+  const { going, content, push, name, fits } = useStoreSlice((s) => ({ going: s.going, content: s.content, push: s.push, name: s.name, fits: s.fits }));
   const todayNY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const rsvp = content.events.filter((e) => e.repeat !== 'weekly' && going.includes(e.id) && e.start >= todayNY).map((e) => ({ e, date: e.start }));
   const weekly = content.events.filter((e) => e.repeat === 'weekly' && fits(e)).map((e) => ({ e, date: nextOccurrence(e) })).filter((x) => !!x.date);

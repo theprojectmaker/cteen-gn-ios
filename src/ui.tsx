@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { C, F, HUES, R, SP, T, display, eventTitle, shadow } from './theme';
 import { Icon, challengeIcon } from './icons';
-import { IMAGES, dateLabel, eventState, goingKey, repeatLabel, useStore, type ColorKey, type EventItem } from './store';
+import { IMAGES, dateLabel, eventState, goingKey, repeatLabel, useStore, useStoreSlice, type ColorKey, type EventItem } from './store';
 import { CloseButton, CountChip, DayBlock, Label, Photo, PosterStage, Slab, StatusChip, TextTabs, eventPicture, galleryCount, pictureFallback, showsWhole, useAspect, whenTag } from './look';
 
 export { SectionHead } from './look';
@@ -107,7 +107,7 @@ export function Cover({ e, style, iconSize = 56 }: { e: { id?: string; image?: s
 
 // The save heart: an outline, filled orange once saved.
 export function SaveHeart({ id, style }: { id: string; style?: StyleProp<ViewStyle> }) {
-  const { saved, toggleSaved } = useStore();
+  const { saved, toggleSaved } = useStoreSlice((s) => ({ saved: s.saved, toggleSaved: s.toggleSaved }));
   const on = saved.includes(id);
   return (
     <Pressable onPress={() => toggleSaved(id)} hitSlop={6} style={({ pressed }) => [s.heart, style, pressed && { opacity: 0.55 }]} accessibilityRole="button" accessibilityLabel={on ? 'Remove from saved' : 'Save event'}>
@@ -124,7 +124,7 @@ export function audienceLabel(e: EventItem) {
 }
 
 export function EventMeta({ e }: { e: EventItem }) {
-  const { going } = useStore();
+  const { going } = useStoreSlice((s) => ({ going: s.going }));
   const mine = going.includes(goingKey(e));
   return (
     <Text style={s.meta} numberOfLines={1}>
@@ -138,8 +138,8 @@ export function EventMeta({ e }: { e: EventItem }) {
 // One event in a list, as a block on the page (not a card): its picture whole (a photograph at
 // 16:10, a poster on a PosterStage, nothing when it has none), then the date, a cyan time
 // label, the title, a meta line, who is going, the save heart and the RSVP / IN chip.
-export function EventCard({ e, width }: { e: EventItem; width?: number }) {
-  const { openEvent, goingCount, going } = useStore();
+export const EventCard = React.memo(function EventCard({ e, width }: { e: EventItem; width?: number }) {
+  const { openEvent, goingCount, going } = useStoreSlice((s) => ({ openEvent: s.openEvent, goingCount: s.goingCount, going: s.going }));
   const winH = useWindowDimensions().height;
   const n = e.signup === 'app' ? goingCount[goingKey(e)] ?? 0 : 0;
   const mine = going.includes(goingKey(e));
@@ -180,7 +180,7 @@ export function EventCard({ e, width }: { e: EventItem; width?: number }) {
       {e.about ? <Text style={[T.small, { marginTop: 12 }]} numberOfLines={2}>{e.about}</Text> : null}
     </View>
   );
-}
+});
 
 // No icon tile: one quiet headline and one line under it, left aligned, with room above.
 export function Empty({ title, body }: { icon?: string; title: string; body: string }) {

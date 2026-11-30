@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { everyWhileActive } from './ticker';
 import { Animated, Easing, Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { C, PREFS, numeral } from './theme';
 import { Icon } from './icons';
-import { doneThisPeriod, useStore } from './store';
+import { doneThisPeriod, useStore, useStoreSlice } from './store';
 import { nyTime, wrapWindow, type WrapWindow } from './zmanim';
 import { Band, Label } from './look';
 
@@ -19,15 +20,14 @@ export type WrapStatus = {
 };
 
 export function useWrapStatus(): WrapStatus | null {
-  const { content, joined, checks, gender } = useStore();
+  const { content, joined, checks, gender } = useStoreSlice((s) => ({ content: s.content, joined: s.joined, checks: s.checks, gender: s.gender }));
   const ch = gender === 'girl' ? undefined : content.challenges.find((c) => c.id === 'tefillin' && c.active);
   const [now, setNow] = useState(Date.now());
   const win = wrapWindow(now);
   const left = win.state === 'open' ? Math.max(0, win.set - now) : 0;
   const fast = win.state === 'open' && left < 3600 * 1000;
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), fast ? 1000 : 30000);
-    return () => clearInterval(t);
+    return everyWhileActive(() => setNow(Date.now()), fast ? 1000 : 30000);
   }, [fast]);
   if (!ch) return null;
   const mine = joined.includes(ch.id);

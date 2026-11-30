@@ -4,7 +4,7 @@ import { Appearance, Image, Platform, Text, View } from 'react-native';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { C, PREFS, T } from '../src/theme';
-import { StoreProvider, useStore } from '../src/store';
+import { StoreProvider, useStore, useStoreSlice } from '../src/store';
 import { AdminPanel } from '../src/admin';
 import { Setup } from '../src/setup';
 import { Intro } from '../src/intro';
@@ -87,23 +87,21 @@ function Root() {
 
 // The quick tour: once, after sign-up, never on top of the leaders' pop-up.
 function TourGate({ ready }: { ready: boolean }) {
-  const { onboarded, device, tourSeen, content } = useStore();
+  const { onboarded, device, tourSeen, content } = useStoreSlice((s) => ({ onboarded: s.onboarded, device: s.device, tourSeen: s.tourSeen, content: s.content }));
   if (!ready || !device || !onboarded || tourSeen || content.popup?.on) return null;
   return <Tour />;
 }
 
 export default function RootLayout() {
-  // The Flyer look's one type family. Wait for it briefly so the first frame looks right, but never more than 1.5s.
+  // The Flyer look's one type family. Wait for it briefly so the first frame looks right, but never more than 1.2s.
   const [fontsReady, fontError] = useFonts({
-    BarlowCondensed_600SemiBold: require('../assets/fonts/BarlowCondensed_600SemiBold.ttf'),
     BarlowCondensed_700Bold: require('../assets/fonts/BarlowCondensed_700Bold.ttf'),
     BarlowCondensed_700Bold_Italic: require('../assets/fonts/BarlowCondensed_700Bold_Italic.ttf'),
-    BarlowCondensed_800ExtraBold: require('../assets/fonts/BarlowCondensed_800ExtraBold.ttf'),
     BarlowCondensed_800ExtraBold_Italic: require('../assets/fonts/BarlowCondensed_800ExtraBold_Italic.ttf'),
     BarlowCondensed_900Black_Italic: require('../assets/fonts/BarlowCondensed_900Black_Italic.ttf'),
   });
   const [waited, setWaited] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setWaited(true), 1500); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => setWaited(true), 1200); return () => clearTimeout(t); }, []);
   // while the fonts load: the same dark backdrop with the mark (never a white or blank flash)
   if (!fontsReady && !fontError && !waited) return <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><Image source={require('../assets/mark.png')} style={{ width: 93, height: 120 }} resizeMode="contain" /></View>;
   return (

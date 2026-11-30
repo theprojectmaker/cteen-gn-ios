@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Linking, Platform, type ImageSourcePropType } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
@@ -200,6 +200,30 @@ const who = (me: Local) => (me.account ? { id: me.account.id, token: me.account.
 
 const StoreCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useStore = () => useContext(StoreCtx);
+
+// A screen that only needs a few fields should not redraw when the others change (the 30-second poll, likes, counts,
+// panel flags). useStoreSlice(s => ({ a: s.a, b: s.b })) redraws only when one of the picked values really changes.
+// A picked function is replaced by a stable one that calls the newest version, so it never goes stale.
+const StoreBus = createContext<{ get: () => Ctx; subscribe: (cb: () => void) => () => void } | null>(null);
+function sameShallow(a: any, b: any): boolean {
+  const ka = Object.keys(a), kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) if (!Object.is(a[k], b[k])) return false;
+  return true;
+}
+export function useStoreSlice<T extends Record<string, unknown>>(pick: (s: Ctx) => T): T {
+  const bus = useContext(StoreBus)!;
+  const last = useRef<T | null>(null);
+  const proxies = useRef<Record<string, (...a: unknown[]) => unknown>>({});
+  const snap = (): T => {
+    const next: any = { ...pick(bus.get()) };
+    for (const k of Object.keys(next)) if (typeof next[k] === 'function') next[k] = proxies.current[k] ??= (...a: unknown[]) => (bus.get() as any)[k]?.(...a);
+    if (last.current && sameShallow(last.current, next)) return last.current;
+    last.current = next;
+    return next;
+  };
+  return useSyncExternalStore(bus.subscribe, snap, snap);
+}
 
 export function tap(strong = false) {
   if (Platform.OS === 'web' || !PREFS.haptics) return;
@@ -721,7 +745,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     loadPhoto: (key) => api<{ photo: string }>(`/admin/photo?key=${encodeURIComponent(key)}`, { leader }).then((r) => r.photo).catch(() => null),
   }), [local, content, online, leader, isOwner, adminOpen, composerOpen, adminTask, push, liveAlert, shabbatOpen, googleReady, appleReady, unreadFeed, newEvents, goingCount, goingNames, postMeta, broadcasts, flip, patch, refresh, keep, openTarget, registerToken]);
 
-  return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
+  const bus = useRef<{ value: Ctx; subs: Set<() => void> }>({ value, subs: new Set() });
+  bus.current.value = value;
+  const busApi = useMemo(() => ({ get: () => bus.current.value, subscribe: (cb: () => void) => { bus.current.subs.add(cb); return () => { bus.current.subs.delete(cb); }; } }), []);
+  useEffect(() => { bus.current.subs.forEach((cb) => cb()); }, [value]);
+  return <StoreBus.Provider value={busApi}><StoreCtx.Provider value={value}>{children}</StoreCtx.Provider></StoreBus.Provider>;
 }
 
 // ───────── dates ─────────
@@ -914,7 +942,7 @@ export function useShabbat() {
  * (and puts it back if the call fails) and remembers the answer on this phone.
  */
 export function useRsvp(e: EventItem) {
-  const { going, out, goingCount, goingNames, name, signup, setOut, openEvent } = useStore();
+  const { going, out, goingCount, goingNames, name, signup, setOut, openEvent } = useStoreSlice((s) => ({ going: s.going, out: s.out, goingCount: s.goingCount, goingNames: s.goingNames, name: s.name, signup: s.signup, setOut: s.setOut, openEvent: s.openEvent }));
   const key = occurrenceKey(e);
   const date = e.repeat === 'weekly' ? key.split('@')[1] : undefined;
   const rs = rsvpState(e, going, out);

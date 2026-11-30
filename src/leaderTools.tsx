@@ -4,14 +4,14 @@ import { Icon } from './icons';
 import { pickPhotos, type Snap } from './photo';
 import { C, HUES, R, T } from './theme';
 import { challengeRules } from './challengeRules';
-import { useStore, type AiDraft, type MinyanRow, type Popup } from './store';
+import { useStore, useStoreSlice, type AiDraft, type MinyanRow, type Popup } from './store';
 import { Button, Chips, Field, Toggle } from './ui';
 import { MINYAN_FALLBACK } from './minyan';
 
 // Leader panel tools: the startup pop-up and the minyan times. Plain fields, one Save button.
 
 export function PopupEditor({ onDone }: { onDone: (msg: string) => void }) {
-  const { content, saveContent } = useStore();
+  const { content, saveContent } = useStoreSlice((s) => ({ content: s.content, saveContent: s.saveContent }));
   const cur = content.popup;
   const [on, setOn] = useState(cur?.on ?? true);
   const [title, setTitle] = useState(cur?.title ?? '');
@@ -78,7 +78,7 @@ const fromText = (s: string): MinyanRow[] => s.split('\n').map((l) => l.trim()).
 });
 
 export function MinyanEditor({ onDone }: { onDone: (msg: string) => void }) {
-  const { content, saveContent, minyanFromText } = useStore();
+  const { content, saveContent, minyanFromText } = useStoreSlice((s) => ({ content: s.content, saveContent: s.saveContent, minyanFromText: s.minyanFromText }));
   const m = content.minyan ?? MINYAN_FALLBACK;
   const [paste, setPaste] = useState('');
   const [reading, setReading] = useState(false);
@@ -177,7 +177,7 @@ export function PhotoPicker({ photos, onChange, max = 4, label }: { photos: Snap
 // ── WhatsApp → Feed post ──
 // Paste the announcement, the AI writes a clean post (no emojis, same facts), the rabbi checks it and posts.
 export function WhatsAppImport({ onDone }: { onDone: (msg: string) => void }) {
-  const { content, saveContent, aiDraft, uploadPhoto } = useStore();
+  const { content, saveContent, aiDraft, uploadPhoto } = useStoreSlice((s) => ({ content: s.content, saveContent: s.saveContent, aiDraft: s.aiDraft, uploadPhoto: s.uploadPhoto }));
   const [raw, setRaw] = useState('');
   const [draft, setDraft] = useState<AiDraft | null>(null);
   const [title, setTitle] = useState('');
@@ -248,7 +248,7 @@ export function WhatsAppImport({ onDone }: { onDone: (msg: string) => void }) {
 // ── Food: what's being served ──
 // Shows on Home as "On the menu" for 4 days, and in the Feed. Every phone gets a notification.
 export function FoodForm({ onDone }: { onDone: (msg: string) => void }) {
-  const { content, saveContent, uploadPhoto } = useStore();
+  const { content, saveContent, uploadPhoto } = useStoreSlice((s) => ({ content: s.content, saveContent: s.saveContent, uploadPhoto: s.uploadPhoto }));
   const [what, setWhat] = useState('');
   const [when, setWhen] = useState('');
   const [photos, setPhotos] = useState<Snap[]>([]);
@@ -283,7 +283,7 @@ export function FoodForm({ onDone }: { onDone: (msg: string) => void }) {
 // ── Challenges: title, description, rules, prize, color, cover photo, on/off ──
 const HUE_KEYS = ['blue', 'orange', 'purple', 'green', 'pink', 'yellow'] as const;
 export function ChallengeEditor({ onDone }: { onDone: (msg: string) => void }) {
-  const { content, saveContent, uploadPhoto } = useStore();
+  const { content, saveContent, uploadPhoto } = useStoreSlice((s) => ({ content: s.content, saveContent: s.saveContent, uploadPhoto: s.uploadPhoto }));
   const list = content.challenges.filter((c) => !(c as { managed?: boolean }).managed);
   const [id, setId] = useState(list.find((c) => c.id === 'tefillin')?.id ?? list[0]?.id ?? '');
   const ch = list.find((c) => c.id === id);

@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { C, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
-import { calendarUrl, challengeFits, countdown, dateLabel, eventState, goingKey, open, repeatLabel, upcoming, useRsvp, useStore, type EventItem } from './store';
+import { calendarUrl, challengeFits, countdown, dateLabel, eventState, goingKey, open, repeatLabel, upcoming, useRsvp, useStore, useStoreSlice, type EventItem } from './store';
 import { parseDay } from './when';
 import { audienceLabel, Card, Chips, Empty, EventCard, SaveHeart } from './ui';
 import { BrushTag, ErrorState, GalleryBars, SkeletonList, StatusChip, Hairline, Label, Photo, Slab, eventPicture, pictureFallback, showsWhole, useAspect, whenTag } from './look';
@@ -14,19 +14,22 @@ import { InviteCards } from './invites';
 const EVENT_FILTERS = ['All', 'Great Neck', 'Saved'] as const;
 
 export function Events() {
-  const { saved, content, fits, markEventsSeen, gender, leader, setAdminOpen, setAdminTask, online, refresh } = useStore();
+  const { saved, content, fits, age, markEventsSeen, gender, leader, setAdminOpen, setAdminTask, online, refresh } = useStoreSlice((s) => ({ saved: s.saved, content: s.content, fits: s.fits, age: s.age, markEventsSeen: s.markEventsSeen, gender: s.gender, leader: s.leader, setAdminOpen: s.setAdminOpen, setAdminTask: s.setAdminTask, online: s.online, refresh: s.refresh }));
   const notForMe = content.challenges.filter((c) => c.active && !challengeFits(c, gender));
   useFocusEffect(useCallback(() => { markEventsSeen(); }, [markEventsSeen]));
   const [f, setF] = useState<(typeof EVENT_FILTERS)[number]>('All');
   // Featured (priority) events first, then by date.
-  const list = upcoming(content.events).filter(fits).filter((e) => (f === 'All' ? true : f === 'Saved' ? saved.includes(e.id) : f === 'Great Neck' ? e.scope === 'gn' : e.scope === 'intl')).sort((a, b) => (b.priority ? 1 : 0) - (a.priority ? 1 : 0));
+  const dayKey = new Date().toDateString();
+  // computed again only when the data, the viewer, the filter or the day changes (so the cards below can skip redraws)
+  const allUp = useMemo(() => upcoming(content.events).filter(fits), [content.events, gender, age, dayKey]);
+  const list = useMemo(() => allUp.filter((e) => (f === 'All' ? true : f === 'Saved' ? saved.includes(e.id) : f === 'Great Neck' ? e.scope === 'gn' : e.scope === 'intl')).sort((a, b) => (b.priority ? 1 : 0) - (a.priority ? 1 : 0)), [allUp, f, saved]);
   return (
     <>
       <View style={st.head}>
         <Text style={[T.h1, { flexShrink: 1 }]}>Events</Text>
         {leader ? <Slab kind="orange" size="md" icon="plus" label="New event" onPress={() => { setAdminTask('event'); setAdminOpen(true); }} accessibilityLabel="New event: open the event form" /> : null}
       </View>
-      <Text style={[T.small, { marginTop: 4, marginBottom: 12 }]}>{(() => { const all = upcoming(content.events).filter(fits); const gn = all.filter((e) => e.scope === 'gn').length; return all.length ? `${all.length} coming up${gn ? ` · ${gn} in Great Neck` : ''}` : "What's coming up in Great Neck and around CTeen"; })()}</Text>
+      <Text style={[T.small, { marginTop: 4, marginBottom: 12 }]}>{(() => { const all = allUp; const gn = all.filter((e) => e.scope === 'gn').length; return all.length ? `${all.length} coming up${gn ? ` · ${gn} in Great Neck` : ''}` : "What's coming up in Great Neck and around CTeen"; })()}</Text>
       <InviteCards eventOnly />
       <Chips tabs options={EVENT_FILTERS} value={f} onChange={setF} />
       <View style={{ marginTop: 16 }}>
@@ -167,7 +170,7 @@ function EventPicture({ e }: { e: EventItem }) {
 // Great Neck events: RSVP right here in one tap (your name comes from your profile); the rabbi
 // sees the list, everyone sees how many are going.
 function InAppSignup({ e }: { e: EventItem }) {
-  const { name } = useStore();
+  const { name } = useStoreSlice((s) => ({ name: s.name }));
   const r = useRsvp(e);
   const [ask, setAsk] = useState(false);
   useEffect(() => { setAsk(false); }, [e.id]);
@@ -238,7 +241,7 @@ function Action({ icon, label, onPress, last }: { icon: string; label: string; o
 }
 
 function TicketAction({ e }: { e: EventItem }) {
-  const { going } = useStore();
+  const { going } = useStoreSlice((s) => ({ going: s.going }));
   return <Action icon="ticket" label={going.includes(goingKey(e)) ? 'Next: get your ticket' : 'Ticket info'} onPress={() => open(e.payUrl!)} last />;
 }
 

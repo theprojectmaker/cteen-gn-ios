@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { C } from '../../src/theme';
 import { LIQUID } from '../../src/glass';
-import { useStore } from '../../src/store';
+import { useStore, useStoreSlice } from '../../src/store';
 import { LiveAccessory } from '../../src/shell';
 import { WebTabs } from '../../src/webTabs';
 
@@ -11,7 +11,7 @@ import { WebTabs } from '../../src/webTabs';
 // sliding selection, and it shrinks while you scroll down. The web preview draws its own.
 // Flyer look: the selected tab is cyan, badges are orange.
 export default function TabsLayout() {
-  const { liveAlert, unreadFeed, newEvents } = useStore();
+  const { liveAlert, unreadFeed, newEvents } = useStoreSlice((s) => ({ liveAlert: s.liveAlert, unreadFeed: s.unreadFeed, newEvents: s.newEvents }));
   if (Platform.OS === 'web') return <WebTabs />;
   return (
     <NativeTabs tintColor={C.blue} badgeBackgroundColor={C.orange} badgeTextColor={C.onOrange} minimizeBehavior="onScrollDown" labelStyle={{ fontWeight: '600' }}>

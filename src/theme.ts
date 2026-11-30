@@ -109,8 +109,6 @@ export const F = {
   num: 'BarlowCondensed_900Black_Italic', // big numerals: scoreboard, dates, clocks
   bold: 'BarlowCondensed_700Bold', // upright: row titles and labels
   boldItalic: 'BarlowCondensed_700Bold_Italic', // the quiet half of a number pair ("/30")
-  heavy: 'BarlowCondensed_800ExtraBold', // upright extra bold (rare)
-  semi: 'BarlowCondensed_600SemiBold', // upright semi bold (rare)
 } as const;
 
 // Slanted text gets its last letter clipped on iPhone without a little room on the right, and

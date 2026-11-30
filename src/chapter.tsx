@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { C, F, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
-import { CHAPTER, dateLabel, open, upcoming, useShabbat, useStore } from './store';
+import { CHAPTER, dateLabel, open, upcoming, useShabbat, useStore, useStoreSlice } from './store';
 import { Card, Cover, Field } from './ui';
 import { Band, Hairline, Label, Slab } from './look';
 import { NameGate } from './rewards';
@@ -15,7 +15,7 @@ import { MINYAN_FALLBACK, minyanTime } from './minyan';
 const GAP = 40;
 
 export function Chapter() {
-  const { content, leader, setAdminOpen, online, openEvent, fits } = useStore();
+  const { content, leader, setAdminOpen, online, openEvent, fits } = useStoreSlice((s) => ({ content: s.content, leader: s.leader, setAdminOpen: s.setAdminOpen, online: s.online, openEvent: s.openEvent, fits: s.fits }));
   const sh = useShabbat();
   const shab = sh && sh !== 'error' ? sh : null;
   const [askOpen, setAskOpen] = useState(0);
@@ -40,7 +40,7 @@ export function Chapter() {
         <Image source={require('../assets/mark.png')} style={st.pageLogo} resizeMode="contain" />
         <View style={{ flex: 1 }}>
           <Text style={st.pageTitle} numberOfLines={2}>{CHAPTER.name}</Text>
-          <Text style={st.pageSub}>{CHAPTER.org} · 400 East Shore Road</Text>
+          <Text style={st.pageSub}>{CHAPTER.org}{String.fromCharCode(10)}400 East Shore Road</Text>
         </View>
       </View>
 
@@ -190,7 +190,7 @@ function InfoRow({ title, body, last }: { title: string; body: string; last?: bo
 }
 
 function AskRabbi({ openSignal = 0 }: { openSignal?: number }) {
-  const { name, ask } = useStore();
+  const { name, ask } = useStoreSlice((s) => ({ name: s.name, ask: s.ask }));
   const [openForm, setOpenForm] = useState(false);
   useEffect(() => { if (openSignal) setOpenForm(true); }, [openSignal]);
   const [needName, setNeedName] = useState(false);

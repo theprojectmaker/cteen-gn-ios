@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { everyWhileActive } from './ticker';
 import { AppState, Animated, Easing, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { challengeRules } from './challengeRules';
@@ -9,7 +10,7 @@ import { C, F, HUES, R, T, display, numeral } from './theme';
 import { Icon, challengeIcon } from './icons';
 import { nyTime, untilText, wrapWindow } from './zmanim';
 import { leftText, useWrapStatus } from './wrap';
-import { challengeFits, doneThisPeriod, hourLabel, periodKey, streak, tap, useStore, type Challenge, type ChallengeStats, type Wall as WallT, type WallPost } from './store';
+import { challengeFits, doneThisPeriod, hourLabel, periodKey, streak, tap, useStore, useStoreSlice, type Challenge, type ChallengeStats, type Wall as WallT, type WallPost } from './store';
 import { Button, Card, Chips, Field, IconTile, s as u } from './ui';
 import { Ticks } from './look';
 import { snapPhoto } from './photo';
@@ -31,7 +32,7 @@ function takeSnapAsk(id: string) {
 // Everything a challenge needs to say about itself right now, worked out in one place. The card
 // on the challenges list (ChallengeBanner) and the scoreboard on Home both draw from this.
 export function useChallengeCard(ch: Challenge) {
-  const { checks, joined, openChallenge, counts } = useStore();
+  const { checks, joined, openChallenge, counts } = useStoreSlice((s) => ({ checks: s.checks, joined: s.joined, openChallenge: s.openChallenge, counts: s.counts }));
   const w = useWrapStatus();
   const timed = ch.id === 'tefillin'; // sunrise to sunset, not on Shabbat
   const wrapNow = timed && !!w && w.needed;
@@ -85,7 +86,7 @@ export function ChallengeBanner({ ch }: { ch: Challenge }) {
 }
 
 export function NameGate({ onDone, title, cta = 'Save' }: { onDone: () => void; title: string; cta?: string }) {
-  const { name, grade, setProfile } = useStore();
+  const { name, grade, setProfile } = useStoreSlice((s) => ({ name: s.name, grade: s.grade, setProfile: s.setProfile }));
   const [n, setN] = useState(name);
   const [g, setG] = useState(grade);
   return (
@@ -124,7 +125,7 @@ const TEFILLIN_REMINDERS = [
 ] as const;
 
 function ReminderPicker({ value, onChange, ch }: { value: number | null; onChange: (h: number | null) => void; ch: Challenge }) {
-  const { push } = useStore();
+  const { push } = useStoreSlice((s) => ({ push: s.push }));
   const REMINDERS = ch.id === 'tefillin' ? TEFILLIN_REMINDERS : REMINDERS_ALL;
   return (
     <View>
@@ -159,7 +160,7 @@ function nthWrapDay(start: string, nth: number) {
 const niceDay = (ymd: string) => new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export function ChallengePage({ ch }: { ch: Challenge }) {
-  const { counts, checks, name, joined, reminders, join, leave, checkin, joinChallenge, fetchWall, gender } = useStore();
+  const { counts, checks, name, joined, reminders, join, leave, checkin, joinChallenge, fetchWall, gender } = useStoreSlice((s) => ({ counts: s.counts, checks: s.checks, name: s.name, joined: s.joined, reminders: s.reminders, join: s.join, leave: s.leave, checkin: s.checkin, joinChallenge: s.joinChallenge, fetchWall: s.fetchWall, gender: s.gender }));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [hour, setHour] = useState<number | null>(reminders[ch.id] ?? null);
@@ -174,7 +175,7 @@ export function ChallengePage({ ch }: { ch: Challenge }) {
   const mine = joined.includes(ch.id);
   const timed = ch.id === 'tefillin';
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { if (!timed) return; const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, [timed]);
+  useEffect(() => { if (!timed) return; return everyWhileActive(() => setNow(Date.now()), 30000); }, [timed]);
   const win = timed ? wrapWindow(now) : null;
   const closed = !!win && win.state !== 'open';
   const ws = useWrapStatus();
@@ -520,7 +521,7 @@ function Celebrate({ ch, count, streak: days, onClose }: { ch: Challenge; count:
 // Tapping a photo opens it full screen on black: swipe left and right through today's photos,
 // swipe down to close. Reactions, caption and comments sit under the photo.
 function PhotoViewer({ ch, posts, start, onClose, onChanged }: { ch: Challenge; posts: WallPost[]; start: number | null; onClose: () => void; onChanged: () => void }) {
-  const { comment, react, name } = useStore();
+  const { comment, react, name } = useStoreSlice((s) => ({ comment: s.comment, react: s.react, name: s.name }));
   const insets = useSafeAreaInsets();
   const [w, setW] = useState(0);
   const [idx, setIdx] = useState(start ?? 0);

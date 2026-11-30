@@ -3,14 +3,14 @@ import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, SP, T } from '../../src/theme';
-import { useStore } from '../../src/store';
+import { useStore, useStoreSlice } from '../../src/store';
 import { PostCard, PostComments } from '../../src/feed';
 import { Backdrop, CloseButton } from '../../src/look';
 
 // A Feed post opened full, in Apple's card pop-up (drag down to close), with its comments.
 export default function PostRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { content } = useStore();
+  const { content } = useStoreSlice((s) => ({ content: s.content }));
   const insets = useSafeAreaInsets();
   const post = content.posts.find((p) => p.id === id);
   return (
