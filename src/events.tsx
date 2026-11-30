@@ -6,7 +6,7 @@ import { Icon } from './icons';
 import { calendarUrl, challengeFits, countdown, dateLabel, eventState, goingKey, open, repeatLabel, upcoming, useRsvp, useStore, type EventItem } from './store';
 import { parseDay } from './when';
 import { audienceLabel, Card, Chips, Empty, EventCard, SaveHeart } from './ui';
-import { BrushTag, ErrorState, GalleryBars, SkeletonList, StatusChip, Hairline, Label, Photo, Slab, eventPicture, useAspect, whenTag } from './look';
+import { BrushTag, ErrorState, GalleryBars, SkeletonList, StatusChip, Hairline, Label, Photo, Slab, eventPicture, pictureFallback, showsWhole, useAspect, whenTag } from './look';
 import { NameGate } from './rewards';
 import { InviteCards } from './invites';
 
@@ -111,18 +111,19 @@ export function EventDetails({ e }: { e: EventItem }) {
 function EventPicture({ e }: { e: EventItem }) {
   const win = useWindowDimensions();
   const picture = eventPicture(e);
-  const ratio = useAspect(picture?.source, 0.77);
+  const ratio = useAspect(picture?.source, pictureFallback(picture?.kind));
+  const whole = !!picture && showsWhole(picture.kind, ratio);
   const col = Math.min(win.width, 600) - SP.gutter * 2;
   const extra = e.photos ?? [];
   const [page, setPage] = useState(0);
   // the height of every page: what the main picture needs
   let h = 0;
   let main: React.ReactNode;
-  if (picture && picture.kind === 'photo') {
+  if (picture && !whole) {
     h = Math.round(col / 1.6);
     main = <Image source={picture.source} style={{ width: col, height: h, borderRadius: R.photo }} resizeMode="cover" accessibilityLabel={e.title} />;
   } else if (picture) {
-    const maxH = Math.min(440, Math.round(win.height * 0.52));
+    const maxH = Math.round(win.height * 0.62); // a flyer is shown whole: as tall as 62% of the screen, no more
     const w = Math.min(col - 32, (maxH - 32) * ratio);
     const bare = w > col * 0.9;
     const pw = bare ? col : Math.round(w), ph = Math.round(pw / ratio);

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Image, Platform, Pressable, RefreshControl, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { homeIndicatorInset } from './insets';
 import { router, useFocusEffect } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
@@ -89,7 +90,7 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       <Animated.ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
         style={st.fill}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingTop: barBottom + 16, paddingBottom: insets.bottom + (Platform.OS === 'web' ? 122 : 56 + 32) }}
+        contentContainerStyle={{ paddingTop: barBottom + 16, paddingBottom: homeIndicatorInset(insets) + (Platform.OS === 'web' ? 122 : 49 + 32) }}
         scrollIndicatorInsets={{ top: barBottom }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -107,7 +108,7 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
           (at rest it is clear, so the glow of the backdrop shows whole), then the glass bar */}
       <TopFade solid={barBottom - 6} height={barBottom - 6 + 24} scrollY={scrollY} />
       {/* the real glass tab bar floats over content that scrolls under it; only the web imitation gets a very light fade */}
-      {Platform.OS === 'web' ? <BottomFade solid={0} height={insets.bottom + 56 + 24} /> : null}
+      {Platform.OS === 'web' ? <BottomFade solid={0} height={homeIndicatorInset(insets) + 56 + 24} /> : null}
       <View style={[st.pinned, { paddingTop: insets.top + BAR_TOP }]} pointerEvents="box-none">
         <View style={st.barCol} pointerEvents="box-none">
           <Header />

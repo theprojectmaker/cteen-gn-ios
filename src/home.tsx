@@ -2,10 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { AppState, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { homeIndicatorInset } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
-import { Band, BrushTag, CountChip, Reveal, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth } from './look';
+import { Band, BrushTag, CountChip, Reveal, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
@@ -36,6 +37,7 @@ export function Home() {
   const now = useNow();
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const ind = homeIndicatorInset(insets); // not insets.bottom: inside the tab bar that already includes the bar
   const events = upcoming(content.events).filter(fits);
   const spot = spotlight(events, now);
   // The clock ticks once a minute, but the carousel only changes when the day or its events do.
@@ -57,7 +59,7 @@ export function Home() {
   const measure = () => wrap.current?.measureInWindow((_x, y) => { const at = Math.round(y - bandH); if (Number.isFinite(at) && Math.abs(at - startY) > 3) setStartY(at); });
   useEffect(() => { const t = setTimeout(measure, 150); return () => clearTimeout(t); }, [liveAlert, now, bandH, win.height]);
   const top = startY > 0 ? startY : insets.top + 58 + 16; // measured where the date row really starts (the guess is only for the first frame)
-  const visible = Math.max(340, win.height - top - insets.bottom - barRise(insets.bottom) - BUTTON_GAP - (invites.length ? bandH : 0));
+  const visible = Math.max(340, win.height - top - ind - barRise(ind) - BUTTON_GAP - (invites.length ? bandH : 0));
   const pageH = visible - DATE_ROW - HINT_ROW;
   // which page the carousel is on (the marker beside the date changes it too)
   const scroller = useRef<ScrollView>(null);
@@ -83,7 +85,7 @@ export function Home() {
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
       {/* Nothing below the page may show behind the glass tab bar at rest: start well below it, then reveal each section as it scrolls up */}
-      <View style={{ height: insets.bottom + barRise(insets.bottom) + 24 }} />
+      <View style={{ height: ind + barRise(ind) + 24 }} />
       {main ? (
         <>
           <Scoreboard ch={main} />
@@ -172,7 +174,7 @@ function tagFor(e: EventItem, now: number): string {
     const d = parseDay(e.start);
     const clock = clockOf(e.time);
     const day = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][d.getDay()];
-    return `NEXT ${day} · ${dateRange(e)}${clock ? ', ' + clockText(clock) : ''}`;
+    return `NEXT ${day}${clock ? ' · ' + clockText(clock) : ' · ' + dateRange(e)}`; // (the date is on the date line and the event page)
   }
   return whenWords(e, now);
 }
@@ -196,7 +198,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const win = useWindowDimensions();
   const picture = eventPicture(e);
   const col = width;
-  const ratio = useAspect(picture?.source, 0.77);
+  const ratio = useAspect(picture?.source, pictureFallback(picture?.kind));
   const open = () => openEvent(e.id);
   const typed = (e.time || '').trim();
   const clock = clockOf(typed);
@@ -213,7 +215,9 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   // The page is exactly `height` tall and laid out as a column pinned top and bottom: the tag row, then the picture area (it
   // takes everything that is left), then the title, the info line and the buttons. The frame is the biggest 2:3 box the
   // area allows (never wider than the column), centered in it; so there is no pool of empty space anywhere.
-  const isPoster = !!picture && picture.kind === 'poster';
+  const isPoster = !!picture && showsWhole(picture.kind, ratio);
+  // the tag never takes more than 72% of the column: its size steps down from 22 to 18 for a long label
+  const tagSize = [22, 21, 20, 19, 18].find((n) => capsWidth(tag, n, 0.8 * (n / 22)) + 40 <= col * 0.72) ?? 18;
   const [area, setArea] = useState({ w: 0, h: 0 });
   const guessH = Math.max(160, height - (TAG_ROW + 12 + (fit ? 34 : 60) + 26 + 12 + 52));
   const aw = area.w || col, ah = area.h || guessH;
@@ -221,7 +225,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const imgW = panelW, imgH = Math.round(imgW / ratio);
   return (
     <View style={[st.page, { width, height }]}>
-      <BrushTag label={tag} style={st.tag} />
+      <BrushTag label={tag} size={tagSize} style={st.tag} />
       <View style={st.frameArea} onLayout={(ev) => { const { width: w, height: h } = ev.nativeEvent.layout; if (Math.abs(w - area.w) > 0.5 || Math.abs(h - area.h) > 0.5) setArea({ w, h }); }}>
       <Pressable onPress={open} accessibilityRole="button"
         accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
@@ -640,7 +644,7 @@ const st = StyleSheet.create({
   barOn: { width: 18, backgroundColor: C.sub },
   markNum: { fontFamily: F.bold, fontSize: 11, lineHeight: 14, letterSpacing: 1.8, color: C.faint, textAlign: 'right', marginRight: -1.8 },
   // a flyer
-  page: { paddingTop: 0, overflow: 'hidden' },
+  page: { paddingTop: 12, overflow: 'hidden' }, // (room for the tag's tilt: its right end rises about 10 pt above its box)
   tag: { alignSelf: 'flex-start', marginBottom: 8 },
   frameArea: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
   title: { marginTop: 12 },

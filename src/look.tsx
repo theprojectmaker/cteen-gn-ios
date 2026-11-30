@@ -164,6 +164,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type AccessibilityState, type ImageSourcePropType, type ScrollViewProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { homeIndicatorInset } from './insets';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { C, F, PREFS, R, SH, SP, T, display, numeral, upright } from './theme';
 import { brushPath } from './brush';
@@ -287,7 +288,7 @@ export function Reveal({ children, style }: { children: React.ReactNode; style?:
   const measure = () => ref.current?.measureInWindow((_x, py) => { if (Number.isFinite(py)) setTop(Math.round(py + (ctx?.at.current ?? 0))); });
   useEffect(() => { const t = setTimeout(measure, 450); return () => clearTimeout(t); }, [win.height]); // once the page has finished easing in
   if (!ctx || PREFS.reduceMotion) return <View style={style}>{children}</View>; // no motion: the gap alone keeps it out of the glass
-  const line = win.height - insets.bottom - TAB_ZONE; // the section is fully in once its top is 100 above this line
+  const line = win.height - homeIndicatorInset(insets) - TAB_ZONE; // the section is fully in once its top is 100 above this line
   const from = top === null ? 1e9 : top - line;
   const opacity = ctx.y.interpolate({ inputRange: [from, from + 100], outputRange: [0, 1], extrapolate: 'clamp' });
   const translateY = ctx.y.interpolate({ inputRange: [from, from + 100], outputRange: [16, 0], extrapolate: 'clamp' });
@@ -715,6 +716,14 @@ export function eventPicture(e: Pick<EventItem, 'image' | 'poster' | 'cover' | '
   if (e.image && IMAGES[e.image]) return { source: IMAGES[e.image], kind: 'photo' };
   return null;
 }
+
+/**
+ * The one rule for showing a flyer: a poster, or any portrait picture (taller than 0.95 wide-to-high), is shown WHOLE
+ * (contain, never cropped); only a real landscape photograph may be cover-cropped. `ratio` is the picture's real
+ * width / height (useAspect), which starts at `pictureFallback(kind)` until it has loaded.
+ */
+export const pictureFallback = (kind: 'poster' | 'photo' | undefined): number => (kind === 'photo' ? 1.6 : 0.77);
+export const showsWhole = (kind: 'poster' | 'photo' | undefined, ratio: number): boolean => kind === 'poster' || ratio < 0.95;
 
 /** How many pictures an event has: its main one plus the extra gallery photos. */
 export function galleryCount(e: Pick<EventItem, 'image' | 'poster' | 'cover' | 'fullPoster' | 'photos'>): number {
