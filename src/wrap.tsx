@@ -43,31 +43,6 @@ export function leftText(ms: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-// A soft glow that breathes behind its child (off with Reduce motion).
-export function Pulse({ on, color = C.blue, radius = 11, children, style }: { on: boolean; color?: string; radius?: number; children: React.ReactNode; style?: ViewStyle }) {
-  const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!on || PREFS.reduceMotion) { a.stopAnimation(); a.setValue(0); return; }
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(a, { toValue: 1, duration: 1300, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
-      Animated.delay(400),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [on]);
-  return (
-    <View style={style}>
-      {on ? (
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, {
-          borderRadius: radius, borderWidth: 2, borderColor: color,
-          opacity: a.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.8, 0] }),
-          transform: [{ scaleX: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }, { scaleY: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }],
-        }]} />
-      ) : null}
-      {children}
-    </View>
-  );
-}
 
 // The live banner in the last hour before sunset (Fridays: before candle lighting, then Shabbat):
 // a solid orange band with the countdown in big slanted numerals. Tap it to open the challenge.

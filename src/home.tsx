@@ -6,7 +6,7 @@ import { homeIndicatorInset } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
-import { Band, BrushTag, CountChip, Reveal, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
+import { Band, BrushTag, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
@@ -33,12 +33,14 @@ const BUTTON_GAP = 10; // the buttons end this far above the top of the bar
 const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
-  const { content, fits, gender, liveAlert } = useStore();
+  const { content, fits, gender, age, liveAlert } = useStore();
   const now = useNow();
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const ind = homeIndicatorInset(insets); // not insets.bottom: inside the tab bar that already includes the bar
-  const events = upcoming(content.events).filter(fits);
+  const dayKey = new Date(now).toDateString();
+  // the upcoming list changes with the data, the viewer or the day, not with every redraw
+  const events = useMemo(() => upcoming(content.events).filter(fits), [content.events, gender, age, dayKey]);
   const spot = spotlight(events, now);
   // The clock ticks once a minute, but the carousel only changes when the day or its events do.
   const listKey = `${nyDate(new Date(now))}|${spot?.event.id ?? ''}|${events.map((e) => e.id + e.start + (e.priority ? '*' : '')).join(',')}`;
@@ -313,14 +315,6 @@ function EmptyPage({ width, height }: { width: number; height: number }) {
   );
 }
 
-// A quiet nudge that the page goes on.
-function MoreBelow() {
-  return (
-    <View style={st.more} accessible accessibilityLabel="More below">
-      <View style={st.moreIcon}><Icon name="right" size={16} color={C.faint} stroke={2.2} /></View>
-    </View>
-  );
-}
 
 // ───────────────────────── the scoreboard ─────────────────────────
 

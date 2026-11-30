@@ -276,28 +276,7 @@ const bn = StyleSheet.create({
 // The page (Screen, in shell.tsx) hands its scroll position down through this context.
 export const ScrollCtx = React.createContext<{ y: Animated.Value; at: React.MutableRefObject<number> } | null>(null);
 
-/** the bottom of the area a reveal counts as "visible": above the tab bar, with a little room */
-export const TAB_ZONE = 56 + 24;
 
-export function Reveal({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const ctx = React.useContext(ScrollCtx);
-  const win = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const ref = useRef<View>(null);
-  const [top, setTop] = useState<number | null>(null); // the section's top in the scrolling content
-  const measure = () => ref.current?.measureInWindow((_x, py) => { if (Number.isFinite(py)) setTop(Math.round(py + (ctx?.at.current ?? 0))); });
-  useEffect(() => { const t = setTimeout(measure, 450); return () => clearTimeout(t); }, [win.height]); // once the page has finished easing in
-  if (!ctx || PREFS.reduceMotion) return <View style={style}>{children}</View>; // no motion: the gap alone keeps it out of the glass
-  const line = win.height - homeIndicatorInset(insets) - TAB_ZONE; // the section is fully in once its top is 100 above this line
-  const from = top === null ? 1e9 : top - line;
-  const opacity = ctx.y.interpolate({ inputRange: [from, from + 100], outputRange: [0, 1], extrapolate: 'clamp' });
-  const translateY = ctx.y.interpolate({ inputRange: [from, from + 100], outputRange: [16, 0], extrapolate: 'clamp' });
-  return (
-    <Animated.View ref={ref as never} onLayout={() => { measure(); }} style={[style, { opacity: top === null ? 0 : opacity, transform: [{ translateY }] }]}>
-      {children}
-    </Animated.View>
-  );
-}
 
 // ───────────────────────── states ─────────────────────────
 

@@ -45,10 +45,6 @@ export function useOtaUpdates() {
   }, []);
 }
 
-export function greetingNow(d = new Date()) {
-  const h = d.getHours();
-  return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening';
-}
 
 // The frame, measured from the mockup: the bar starts 4 pt under the status bar, is 54 tall,
 // 16 pt from the screen edges, and the page starts 16 pt under it with an 18 pt gutter.
@@ -313,27 +309,6 @@ export function LiveAccessory({ alert }: { alert: Alert }) {
   );
 }
 
-// For the bottom of a page that wants it: the shortcuts as plain cyan labels, then the chapter's
-// name and address. No circles, no icons.
-export function Footer() {
-  const { go } = useStore();
-  const links = [
-    { label: 'Events', onPress: () => go('Events') },
-    { label: 'Feed', onPress: () => go('Feed') },
-    { label: 'Instagram', onPress: () => open(CHAPTER.instagram) },
-    { label: 'Hours', onPress: () => open('https://myportal.cteen.com/service') },
-  ];
-  return (
-    <View style={st.footer}>
-      <Hairline />
-      <View style={st.footRow}>
-        {links.map((l) => <Label key={l.label} tone="blue" onPress={l.onPress} accessibilityLabel={l.label}>{l.label}</Label>)}
-      </View>
-      <Label>{CHAPTER.name}</Label>
-      <Text style={st.footSmall}>{CHAPTER.org} · 400 East Shore Road</Text>
-    </View>
-  );
-}
 
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },

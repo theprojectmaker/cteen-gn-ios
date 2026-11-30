@@ -211,7 +211,13 @@ export function open(url: string) {
 }
 
 async function api<T>(path: string, init?: { method?: string; body?: unknown; leader?: string | null }): Promise<T> {
-  const res = await fetch(API + path, {
+  // Nothing may wait forever: a read gives up after 8 seconds (so a spinner turns into the offline state), a write after 30.
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(() => ctl?.abort(), init?.method === 'POST' ? 30000 : 8000);
+  let res: Response;
+  try {
+  res = await fetch(API + path, {
+    signal: ctl?.signal,
     method: init?.method ?? 'GET',
     headers: {
       ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
@@ -220,16 +226,14 @@ async function api<T>(path: string, init?: { method?: string; body?: unknown; le
     },
     body: init?.body ? JSON.stringify(init.body) : undefined,
   });
+  } finally { clearTimeout(timer); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
   return data as T;
 }
-const msg = (e: unknown) => (e instanceof Error && !/fetch|network/i.test(e.message) ? e.message : "Can't reach CTeen GN right now. Check your connection.");
+const msg = (e: unknown) => (e instanceof Error && !/fetch|network|abort/i.test(e.message) ? e.message : "Can't reach CTeen GN right now. Check your connection.");
 const pushNote = (p: { phones: number; sent: number } | null | undefined) => (!p ? '' : p.phones === 0 ? ' No phones have notifications turned on yet.' : ` Notification sent to ${p.sent} phone${p.sent === 1 ? '' : 's'}.`);
 
-export async function fetchBoard(id: string) {
-  return (await api<{ board: BoardRow[] }>(`/challenges/${id}/board`)).board;
-}
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [local, setLocal] = useState<Local>(blank);
@@ -381,6 +385,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const a = content.alert;
   const liveAlert = a && a.on && a.title && !local.dismissed.includes(a.id) && (!a.until || a.until > new Date().toISOString()) ? a : null;
 
+  // Stable: reads the profile from the ref, so screens can list it as a dependency without it changing on every redraw.
+  const fitsRef = useCallback((e: EventItem) => {
+    const me = ref.current;
+    if (e.gender === 'boys' && me.gender === 'girl') return false;
+    if (e.gender === 'girls' && me.gender === 'boy') return false;
+    if (me.age != null && e.minAge != null && me.age < e.minAge) return false;
+    if (me.age != null && e.maxAge != null && me.age > e.maxAge) return false;
+    return true;
+  }, []);
   const unreadFeed = local.seenInit ? content.posts.filter((p) => !local.seenPosts.includes(p.id)).length : 0;
   const fitsNow = (e: EventItem) => {
     if (e.gender === 'boys' && local.gender === 'girl') return false;
@@ -443,14 +456,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!unreadFeed) return;
       patch((s) => ({ ...s, seenPosts: [...new Set([...s.seenPosts, ...content.posts.map((p) => p.id)])].slice(-400) }));
     },
-    fits: (e) => {
-      const me = ref.current;
-      if (e.gender === 'boys' && me.gender === 'girl') return false;
-      if (e.gender === 'girls' && me.gender === 'boy') return false;
-      if (me.age != null && e.minAge != null && me.age < e.minAge) return false;
-      if (me.age != null && e.maxAge != null && me.age > e.maxAge) return false;
-      return true;
-    },
+    fits: fitsRef,
     linkGoogle: async () => {
       // Opens Google in a secure browser sheet; the server hands back a one-time ticket.
       try {
@@ -833,21 +839,9 @@ export function upcoming(events: EventItem[]): EventItem[] {
     .filter((e): e is EventItem => !!e)
     .sort((a, b) => a.start.localeCompare(b.start));
 }
-export function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
 // Opens the event as a calendar file: on iPhone this shows Apple's "Add to Calendar" screen.
 export function calendarUrl(e: EventItem) {
   return `${API}/events/${e.id}/ics`;
-}
-export function googleCalendarUrl(e: EventItem) {
-  const fmt = (s: string, plus = 0) => {
-    const d = day(s);
-    d.setDate(d.getDate() + plus);
-    return iso(d).replace(/-/g, '');
-  };
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' · CTeen Great Neck')}&dates=${fmt(e.start)}/${fmt(e.end, 1)}${e.place ? '&location=' + encodeURIComponent(e.place) : ''}`;
 }
 export function hourLabel(h: number) {
   return `${((h + 11) % 12) + 1}:00 ${h < 12 ? 'AM' : 'PM'}`;

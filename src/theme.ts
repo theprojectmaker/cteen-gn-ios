@@ -6,7 +6,6 @@ import { readPrefs } from './prefs';
 import { DEFAULT_PREFS } from './prefsDefaults';
 
 export const PREFS = (() => { try { return { ...DEFAULT_PREFS, ...(readPrefs() || {}) }; } catch { return DEFAULT_PREFS; } })();
-export const IS_DARK = true;
 
 // ───────── colors ─────────
 // Only two accents exist: cyan = the action, orange = what is happening now. No third accent.
