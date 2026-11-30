@@ -919,31 +919,30 @@ const wl = StyleSheet.create({
 export function PosterStage({ source, maxHeight = 300, radius = R.photo, onPress, accessibilityLabel, style, children }: {
   source: Pic; maxHeight?: number; radius?: number; onPress?: () => void; accessibilityLabel?: string; style?: StyleProp<ViewStyle>; children?: React.ReactNode;
 }) {
+  // A poster is drawn bare at its own shape: as large as the width and the height cap allow, centered, no panel and no blurred copy.
   const ratio = useAspect(source, 0.8);
   const win = useWindowDimensions();
-  const [w, setW] = useState(() => Math.min(win.width, 560) - SP.gutter * 2);
-  const h = Math.max(80, Math.min(Math.round(w / ratio), maxHeight));
+  const [cw, setCw] = useState(() => Math.min(win.width, 560) - SP.gutter * 2);
+  const w = Math.floor(Math.min(cw, maxHeight * ratio)), h = Math.floor(w / ratio);
   const src = toSource(source);
-  const box = [ps.box, { height: h, borderRadius: radius }, style];
   const inside = (
     <>
-      {/* the matte: the same picture, blurred and dimmed (scaled up so its soft edge stays outside) */}
-      <Image source={src} blurRadius={28} resizeMode="cover" style={ps.matte} />
       <Image source={src} resizeMode="contain" style={pic.fill} accessibilityLabel={onPress ? undefined : accessibilityLabel} />
       {children}
     </>
   );
-  const onLayout = (e: { nativeEvent: { layout: { width: number } } }) => { const n = e.nativeEvent.layout.width; if (n > 0 && Math.abs(n - w) > 0.5) setW(n); };
-  if (!onPress) return <View style={box} onLayout={onLayout}>{inside}</View>;
+  const onLayout = (ev: { nativeEvent: { layout: { width: number } } }) => { const n = ev.nativeEvent.layout.width; if (n > 0 && Math.abs(n - cw) > 0.5) setCw(n); };
+  const box = [{ width: w, height: h, borderRadius: radius, overflow: 'hidden' as const }];
   return (
-    <Pressable onPress={onPress} onLayout={onLayout} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [box, pressed && { opacity: 0.92 }]}>
-      {inside}
-    </Pressable>
+    <View style={[ps.box, { height: h }, style]} onLayout={onLayout}>
+      {onPress ? (
+        <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [box, pressed && { opacity: 0.92 }]}>{inside}</Pressable>
+      ) : <View style={box}>{inside}</View>}
+    </View>
   );
 }
 const ps = StyleSheet.create({
-  box: { width: '100%', overflow: 'hidden', backgroundColor: C.card },
-  matte: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: 0.45, transform: [{ scale: 1.25 }] },
+  box: { width: '100%', alignItems: 'center' },
 });
 
 export function Photo({ source, ratio = 16 / 10, radius = R.photo, onPress, accessibilityLabel, style, children }: {

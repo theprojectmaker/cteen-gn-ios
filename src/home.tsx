@@ -241,7 +241,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
             <View style={st.typeBar} />
           </View>
         )}
-        <CountChip n={galleryCount(e)} />
+        <CountChip n={galleryCount(e)} style={isPoster ? { top: 8, right: 8 } : undefined} />
         {isPoster ? null : <View pointerEvents="none" style={st.panelEdge} />}
       </Pressable>
       </View>

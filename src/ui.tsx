@@ -167,8 +167,7 @@ export function EventCard({ e, width }: { e: EventItem; width?: number }) {
         </View>
         {picture ? (
           <View style={{ marginTop: 16 }}>
-            {showsWhole(picture.kind, pRatio) ? <PosterStage source={picture.source} maxHeight={Math.min(460, Math.round(winH * 0.58))} /> : <Photo source={picture.source} />}
-            <CountChip n={galleryCount(e)} />
+            {showsWhole(picture.kind, pRatio) ? <PosterStage source={picture.source} maxHeight={Math.min(460, Math.round(winH * 0.58))}><CountChip n={galleryCount(e)} style={{ top: 8, right: 8 }} /></PosterStage> : <><Photo source={picture.source} /><CountChip n={galleryCount(e)} /></>}
           </View>
         ) : null}
       </Pressable>
