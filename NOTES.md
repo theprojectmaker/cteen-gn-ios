@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-01 · Solomon · Bare posters. Home carousel draws a poster at its own aspect ratio, as big as the area allows, no panel or outline; photos and the date print fill the area (cover, at most 2:3); the 1/N photo-count chip sits on the poster corner; PosterStage (look.tsx) no longer blurs a copy behind the poster (also used by the invite page, not photographed). Events list card: poster bare too. OTA only.
+
 - 2026-12-01 · Solomon · Phone-measured fixes. src/insets.ts homeIndicatorInset(): inside NativeTabs the safe-area bottom inset already includes the tab bar (~98pt on iPhone 16), so "inset + bar" double counted it and left ~75pt empty under the Home buttons; now min(inset,34) on iOS, used for the Home page reserve/spacer, end-of-scroll padding and the reveal line. Brush tag no longer clipped by its own tilt (12pt top padding, font steps down to fit 72% width, long label NEXT SUNDAY · time without the date). Flyers (portrait, poster, fullPoster) are shown whole on the event page gallery, Events list card and Home frame (showsWhole/pictureFallback in look.tsx); landscape photos still cover 16:9ish. Not checked: Feed carousel, Chapter thumbnail, leader previews for the same cropping. OTA only.
 
 - 2026-12-01 · Solomon · Home bottom anchor. Real-phone screenshot showed ~80pt empty under the buttons (web photos had said 17pt). Pages are now a fixed-height column pinned to the bar: page height = barTop - 10 - measured top of the date row (bar top = window height - bottom inset - 49 on the phone, -88 on the web imitation), the picture area takes the remaining height (largest 2:3 box), the brush tag is back on its own row (no overlap). Verify on the phone after the OTA lands. OTA only.
