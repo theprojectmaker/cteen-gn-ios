@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { AppState, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { homeIndicatorInset } from './insets';
+import { DesignedPoster, designOf } from './designedPoster';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
@@ -198,7 +199,9 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const win = useWindowDimensions();
   const picture = eventPicture(e);
   const col = width;
-  const ratio = useAspect(picture?.source, pictureFallback(picture?.kind));
+  const design = designOf(e, !!picture); // a poster the app draws from the event's data (no picture, or the leader chose it)
+  const pictureRatio = useAspect(picture?.source, pictureFallback(picture?.kind));
+  const ratio = design ? 2 / 3 : pictureRatio;
   const open = () => openEvent(e.id);
   const typed = (e.time || '').trim();
   const clock = clockOf(typed);
@@ -215,7 +218,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   // The page is exactly `height` tall and laid out as a column pinned top and bottom: the tag row, then the picture area (it
   // takes everything that is left), then the title, the info line and the buttons. The frame is the biggest 2:3 box the
   // area allows (never wider than the column), centered in it; so there is no pool of empty space anywhere.
-  const isPoster = !!picture && showsWhole(picture.kind, ratio);
+  const isPoster = !!design || (!!picture && showsWhole(picture.kind, ratio));
   // the tag never takes more than 72% of the column: its size steps down from 22 to 18 for a long label
   const tagSize = [22, 21, 20, 19, 18].find((n) => capsWidth(tag, n, 0.8 * (n / 22)) + 40 <= col * 0.72) ?? 18;
   const [area, setArea] = useState({ w: 0, h: 0 });
@@ -231,9 +234,11 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
       <BrushTag label={tag} size={tagSize} style={st.tag} />
       <View style={st.frameArea} onLayout={(ev) => { const { width: w, height: h } = ev.nativeEvent.layout; if (Math.abs(w - area.w) > 0.5 || Math.abs(h - area.h) > 0.5) setArea({ w, h }); }}>
       <Pressable onPress={open} accessibilityRole="button"
-        accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
+        accessibilityLabel={picture || design ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
         style={({ pressed }) => [st.panel, isPoster ? st.panelBare : !picture && st.panelType, { width: panelW, height: panelH }, pressed && st.dim]}>
-        {picture ? (
+        {design ? (
+          <DesignedPoster event={e} variant={design} width={panelW} height={panelH} />
+        ) : picture ? (
           isPoster ? <Image source={picture.source} style={{ width: imgW, height: Math.min(imgH, panelH) }} resizeMode="contain" /> : <Image source={picture.source} style={st.fill} resizeMode="cover" />
         ) : (
           <View style={st.typeIn}>
@@ -241,7 +246,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
             <View style={st.typeBar} />
           </View>
         )}
-        <CountChip n={galleryCount(e)} style={isPoster ? { top: 8, right: 8 } : undefined} />
+        <CountChip n={galleryCount(e) + (design && !picture ? 1 : 0)} style={isPoster ? { top: 8, right: 8 } : undefined} />
         {isPoster ? null : <View pointerEvents="none" style={st.panelEdge} />}
       </Pressable>
       </View>
