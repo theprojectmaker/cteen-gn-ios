@@ -55,7 +55,6 @@ function specs(key: ListKey, c: Content, isNew: boolean): Spec[] {
     { k: 'place', label: 'Where (optional)', t: 'text', ph: 'Chabad of Great Neck' },
     { k: 'price', label: 'Price (optional)', t: 'text', ph: 'Free' },
     { k: 'icon', label: 'Cover icon', t: 'pick', opts: ICONS },
-    { k: 'image', label: 'Poster design', t: 'pick', opts: [{ v: '', l: 'Uploaded flyer / photo' }, { v: 'design:type', l: 'Designed (type)' }, { v: 'design:blocks', l: 'Designed (blocks)' }], hint: 'Designed: the app draws the poster from the details above.' },
     { k: 'color', label: 'Cover color', t: 'pick', opts: COLORS },
     { k: 'gender', label: 'Who can see it', t: 'pick', opts: [{ v: 'all', l: 'Everyone' }, { v: 'girls', l: 'Girls only' }, { v: 'boys', l: 'Boys only' }] },
     { k: 'minAge', label: 'Youngest age (optional)', t: 'text', ph: '13', hint: 'Teens younger than this will not see the event.' },

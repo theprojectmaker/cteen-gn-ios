@@ -6,7 +6,6 @@ import { Icon } from './icons';
 import { calendarUrl, challengeFits, countdown, dateLabel, eventState, goingKey, open, repeatLabel, upcoming, useRsvp, useStore, type EventItem } from './store';
 import { parseDay } from './when';
 import { audienceLabel, Card, Chips, Empty, EventCard, SaveHeart } from './ui';
-import { DesignedPoster, designOf } from './designedPoster';
 import { BrushTag, ErrorState, GalleryBars, SkeletonList, StatusChip, Hairline, Label, Photo, Slab, eventPicture, pictureFallback, showsWhole, useAspect, whenTag } from './look';
 import { NameGate } from './rewards';
 import { InviteCards } from './invites';
@@ -120,12 +119,7 @@ function EventPicture({ e }: { e: EventItem }) {
   // the height of every page: what the main picture needs
   let h = 0;
   let main: React.ReactNode;
-  const design = designOf(e, !!picture);
-  if (design) {
-    const w = Math.round(Math.min(col, win.height * 0.62 * (2 / 3)));
-    h = Math.round(w * 1.5);
-    main = <View style={{ width: col, height: h, alignItems: 'center' }}><DesignedPoster event={e} variant={design} width={w} height={h} /></View>;
-  } else if (picture && !whole) {
+  if (picture && !whole) {
     h = Math.round(col / 1.6);
     main = <Image source={picture.source} style={{ width: col, height: h, borderRadius: R.photo }} resizeMode="cover" accessibilityLabel={e.title} />;
   } else if (picture) {

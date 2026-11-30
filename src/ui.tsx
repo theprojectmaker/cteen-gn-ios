@@ -6,7 +6,6 @@ import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextIn
 import { C, F, HUES, R, SP, T, display, eventTitle, shadow } from './theme';
 import { Icon, challengeIcon } from './icons';
 import { IMAGES, dateLabel, eventState, goingKey, repeatLabel, useStore, type ColorKey, type EventItem } from './store';
-import { DesignedPoster, designOf } from './designedPoster';
 import { CloseButton, CountChip, DayBlock, Label, Photo, PosterStage, Slab, StatusChip, TextTabs, eventPicture, galleryCount, pictureFallback, showsWhole, useAspect, whenTag } from './look';
 
 export { SectionHead } from './look';
@@ -141,11 +140,10 @@ export function EventMeta({ e }: { e: EventItem }) {
 // label, the title, a meta line, who is going, the save heart and the RSVP / IN chip.
 export function EventCard({ e, width }: { e: EventItem; width?: number }) {
   const { openEvent, goingCount, going } = useStore();
-  const winH = useWindowDimensions().height, winW = useWindowDimensions().width;
+  const winH = useWindowDimensions().height;
   const n = e.signup === 'app' ? goingCount[goingKey(e)] ?? 0 : 0;
   const mine = going.includes(goingKey(e));
   const picture = eventPicture(e);
-  const design = designOf(e, !!picture);
   const pRatio = useAspect(picture?.source, pictureFallback(picture?.kind));
   const meta = [repeatLabel(e), e.place, e.price, audienceLabel(e)].filter(Boolean).join(' · ');
   const goingLine = mine ? `You're in${n > 1 ? ` · ${n} going` : ''}` : n > 0 ? `${n} going` : '';
@@ -167,12 +165,7 @@ export function EventCard({ e, width }: { e: EventItem; width?: number }) {
           </View>
           <SaveHeart id={e.id} />
         </View>
-        {design ? (
-          <View style={{ marginTop: 16, alignItems: 'center' }}>
-            <DesignedPoster event={e} variant={design} width={Math.round(Math.min(winW - 32, winH * 0.58 * (2 / 3)))} />
-            <CountChip n={galleryCount(e) + (picture ? 0 : 1)} style={{ top: 8, right: Math.max(8, Math.round((winW - 32 - Math.min(winW - 32, winH * 0.58 * (2 / 3))) / 2) + 8) }} />
-          </View>
-        ) : picture ? (
+        {picture ? (
           <View style={{ marginTop: 16 }}>
             {showsWhole(picture.kind, pRatio) ? <PosterStage source={picture.source} maxHeight={Math.min(460, Math.round(winH * 0.58))}><CountChip n={galleryCount(e)} style={{ top: 8, right: 8 }} /></PosterStage> : <><Photo source={picture.source} /><CountChip n={galleryCount(e)} /></>}
           </View>
