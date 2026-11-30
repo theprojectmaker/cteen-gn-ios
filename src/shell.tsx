@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { everyWhileActive } from './ticker';
 import { Animated, AppState, Easing, Image, Platform, Pressable, RefreshControl, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { homeIndicatorInset } from './insets';
+import { headerMetrics, homeIndicatorInset } from './insets';
 import { router, useFocusEffect } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
@@ -11,10 +11,10 @@ import { C, F, PREFS, R, SP, T, numeral } from './theme';
 import { Icon, challengeIcon } from './icons';
 import { wrapWindow } from './zmanim';
 import { WrapBanner, useWrapStatus } from './wrap';
-import { Glass } from './glass';
 import { ShabbatButton, ShabbatTab } from './shabbatTab';
-import { Avatar, Backdrop, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
-import { CHAPTER, challengeFits, doneThisPeriod, open, streak, useShabbat, useStore, type Alert } from './store';
+import { Avatar, Backdrop, hebrewDate, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
+import { CHAPTER, challengeFits, doneThisPeriod, open, streak, upcoming, useShabbat, useStore, type Alert } from './store';
+import { dayAndTime, spotlight, whenWords } from './when';
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -80,7 +80,8 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
     await Promise.race([refresh(true).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
     setRefreshing(false);
   };
-  const barBottom = insets.top + BAR_TOP + BAR_H;
+  const hm = headerMetrics(insets);
+  const barBottom = hm.bottom;
   return (
     <View style={st.root}>
       <Backdrop />
@@ -106,9 +107,9 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       <TopFade solid={barBottom - 6} height={barBottom - 6 + 24} scrollY={scrollY} />
       {/* the real glass tab bar floats over content that scrolls under it; only the web imitation gets a very light fade */}
       {Platform.OS === 'web' ? <BottomFade solid={0} height={homeIndicatorInset(insets) + 56 + 24} /> : null}
-      <View style={[st.pinned, { paddingTop: insets.top + BAR_TOP }]} pointerEvents="box-none">
+      <View style={[st.pinned, { paddingTop: hm.shapeTop }]} pointerEvents="box-none">
         <View style={st.barCol} pointerEvents="box-none">
-          <Header />
+          <Header shapeH={hm.shapeH} rowH={hm.rowH} />
         </View>
       </View>
       <ShabbatTab />
@@ -154,15 +155,37 @@ function BottomFade({ solid, height }: { solid: number; height: number }) {
   );
 }
 
-// One continuous glass bar: the mark, the chapter's name, the streak chip and your profile.
-function Header() {
-  const win = useWindowDimensions();
+// The top bar: a black shape that drops from the Dynamic Island. The status bar sits in its top, and under it one row:
+// the mark, what is next ("TONIGHT · 6:00 PM" over the event's name, or today's date when nothing is coming), the
+// streak chip, the inbox bell, the candle on Fridays and your profile.
+function Header({ shapeH, rowH }: { shapeH: number; rowH: number }) {
+  const { content, fits } = useStore();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => everyWhileActive(() => setNow(Date.now()), 60000), []);
+  const next = React.useMemo(() => {
+    const list = upcoming(content.events).filter(fits);
+    const spot = spotlight(list, now);
+    const e = spot?.event ?? list[0];
+    if (!e) return null;
+    const words = spot?.tag ?? whenWords(e, now);
+    return { title: e.title, kicker: words.replace(/\s+AT\s+/i, ' · ') };
+  }, [content.events, fits, now]);
+  const d = new Date(now);
+  const day = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+  const hebrew = hebrewDate(d);
+  const kicker = next ? next.kicker : 'TODAY';
+  const title = next ? next.title : [day, hebrew].filter(Boolean).join(' · ');
   return (
-    <Glass style={st.header}>
-      <Image source={require('../assets/mark.png')} style={st.logo} resizeMode="contain" />
-      <Text style={st.topName} numberOfLines={1}>{win.width < 460 ? 'CTeen GN' : CHAPTER.name}</Text>
-      <HeaderButtons />
-    </Glass>
+    <View style={[st.header, { height: shapeH }]}>
+      <View style={[st.hRow, { height: rowH }]}>
+        <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
+        <View style={st.hText} accessible accessibilityLabel={`${kicker}. ${title}`}>
+          <Text style={st.hKicker} numberOfLines={1}>{kicker}</Text>
+          <Text style={st.hTitle} numberOfLines={1}>{title}</Text>
+        </View>
+        <HeaderButtons />
+      </View>
+    </View>
   );
 }
 
@@ -317,15 +340,21 @@ const st = StyleSheet.create({
   pinned: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 20 },
   topFade: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 19 },
   bottomFade: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 19 },
-  barCol: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16 },
+  barCol: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18 },
   // the header bar
   // No shadow under it: on the mockup the glow of the page carries on, undimmed, right below the bar.
-  header: { height: BAR_H, borderRadius: R.header, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 8, zIndex: 5 },
+  // solid black, no blur: it merges with the island above it
+  header: { borderRadius: 26, backgroundColor: '#000000', justifyContent: 'flex-end', paddingHorizontal: 14, paddingBottom: 6, zIndex: 5 },
+  hRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  hLogo: { width: 24, height: 32 },
+  hText: { flex: 1, minWidth: 0 },
+  hKicker: { fontFamily: F.bold, fontSize: 13, lineHeight: 16, letterSpacing: 1.4, color: C.orangeText, textTransform: 'uppercase' },
+  hTitle: { fontFamily: F.display, fontSize: 17, lineHeight: 21, letterSpacing: 0.3, color: C.ink, textTransform: 'uppercase', paddingRight: 3 },
   logo: { width: 28, height: 36 },
   bell: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   bellDot: { position: 'absolute', top: 9, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.orange, borderWidth: 2, borderColor: C.bg },
   topName: { flex: 1, fontFamily: F.display, fontSize: 18, lineHeight: 22, letterSpacing: 0.7, color: C.ink, textTransform: 'uppercase', paddingRight: 4 },
-  hBtns: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  hBtns: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   chip: { height: 32, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8, paddingRight: 8, backgroundColor: C.orangePale },
   chipText: { fontFamily: F.display, fontSize: 19, lineHeight: 21, color: C.orangeText, textTransform: 'uppercase', paddingRight: 4 },
   ring: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 1.5, borderColor: C.orangeText },
