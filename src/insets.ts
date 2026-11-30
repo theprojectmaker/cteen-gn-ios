@@ -12,3 +12,15 @@ export function homeIndicatorInset(insets: { bottom: number }): number {
   if (Platform.OS === 'ios') return Math.min(insets.bottom, 34);
   return insets.bottom;
 }
+
+/**
+ * The top bar is a black shape that drops from the Dynamic Island: it starts 11 pt from the top on an island iPhone
+ * (safe-area top 47 or more) and is 112 pt tall (room for a two-line title), so the status bar and the island sit inside it and the working row is
+ * under them. Without an island it starts at the safe-area top as a plain 70 pt bar.
+ */
+export function headerMetrics(insets: { top: number }): { shapeTop: number; shapeH: number; bottom: number; rowH: number } {
+  const island = insets.top >= 47;
+  const shapeTop = island ? 11 : insets.top;
+  const shapeH = island ? 112 : 70;
+  return { shapeTop, shapeH, bottom: shapeTop + shapeH, rowH: 64 };
+}

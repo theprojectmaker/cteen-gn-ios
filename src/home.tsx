@@ -3,7 +3,7 @@ import { everyWhileActive } from './ticker';
 import { router } from 'expo-router';
 import { AppState, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { homeIndicatorInset } from './insets';
+import { headerMetrics, homeIndicatorInset } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
@@ -61,7 +61,7 @@ export function Home() {
   const [cw, setCw] = useState(column - SP.gutter * 2);
   const measure = () => wrap.current?.measureInWindow((_x, y) => { const at = Math.round(y - bandH); if (Number.isFinite(at) && Math.abs(at - startY) > 3) setStartY(at); });
   useEffect(() => { const t = setTimeout(measure, 150); return () => clearTimeout(t); }, [liveAlert, now, bandH, win.height]);
-  const top = startY > 0 ? startY : insets.top + 58 + 16; // measured where the date row really starts (the guess is only for the first frame)
+  const top = startY > 0 ? startY : headerMetrics(insets).bottom + 16; // measured where the date row really starts (the guess is only for the first frame)
   const visible = Math.max(340, win.height - top - ind - barRise(ind) - BUTTON_GAP - (invites.length ? bandH : 0));
   const pageH = visible - DATE_ROW - HINT_ROW;
   // which page the carousel is on (the marker beside the date changes it too)

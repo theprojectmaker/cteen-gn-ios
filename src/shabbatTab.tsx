@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { everyWhileActive } from './ticker';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { headerMetrics } from './insets';
 import { C, F, PREFS, numeral } from './theme';
 import Svg, { Path } from 'react-native-svg';
 import { Icon } from './icons';
@@ -110,7 +111,7 @@ export function ShabbatTab() {
   }, [shabbatOpen]);
   if (!show && !shabbatOpen) return null;
 
-  const top = insets.top + 4 + 54 + 12; // right under the header bar
+  const top = headerMetrics(insets).bottom + 8; // right under the header shape
   const m = content.minyan ?? MINYAN_FALLBACK;
   const teen = m.shabbat.find((r) => /teen/i.test(r.label));
   const started = left !== null && left <= 0;
