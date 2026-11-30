@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-nativ
 import { Tabs } from 'expo-router/js-tabs';
 import { C, R, SH } from './theme';
 import { Glass } from './glass';
-import { useStore, useStoreSlice } from './store';
+import { useStore } from './store';
 
 // Browser preview only. Phones use Apple's own tab bar, which has the real Liquid Glass
 // animation. This imitates it in the Flyer look: a dark glass capsule, a soft lens behind the
@@ -31,7 +31,7 @@ function TabIcon({ children, color }: { children: React.ReactNode; color: string
 }
 
 function GlassBar({ state, navigation }: BarProps) {
-  const { unreadFeed, newEvents } = useStoreSlice((s) => ({ unreadFeed: s.unreadFeed, newEvents: s.newEvents }));
+  const { unreadFeed, newEvents } = useStore();
   const fadeId = 'tb' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const routes = state.routes.filter((r) => ITEMS[r.name]);
   const [rowW, setRowW] = useState(0);

@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { useFocusEffect } from 'expo-router';
 import { C, T } from '../src/theme';
 import { Icon } from '../src/icons';
-import { useStore, useStoreSlice, type Broadcast } from '../src/store';
+import { useStore, type Broadcast } from '../src/store';
 import { timeAgo } from '../src/feed';
 import { Label, Page, type Tone } from '../src/look';
 
@@ -18,7 +18,7 @@ const KIND: Record<Broadcast['kind'], { icon: string; label: string; tone: Tone 
 };
 
 export default function InboxRoute() {
-  const { loadBroadcasts, inboxSeen, markInboxSeen, openTarget } = useStoreSlice((s) => ({ loadBroadcasts: s.loadBroadcasts, inboxSeen: s.inboxSeen, markInboxSeen: s.markInboxSeen, openTarget: s.openTarget }));
+  const { loadBroadcasts, inboxSeen, markInboxSeen, openTarget } = useStore();
   const [items, setItems] = useState<Broadcast[] | null>(null);
   const [seenBefore, setSeenBefore] = useState(inboxSeen);
   const [refreshing, setRefreshing] = useState(false);

@@ -3,7 +3,7 @@ import { Animated, AppState, Easing, Image, Modal, Platform, Pressable, ScrollVi
 import { router } from 'expo-router';
 import { C, R, SH, T } from './theme';
 import { Icon } from './icons';
-import { useStore, useStoreSlice } from './store';
+import { useStore } from './store';
 import { Label, Slab } from './look';
 
 // The leaders' pop-up: right after the opening animation (and when you come back after 30+ minutes
@@ -13,7 +13,7 @@ const ND = Platform.OS !== 'web';
 const AWAY_MS = 30 * 60 * 1000;
 
 export function StartupPopup({ ready }: { ready: boolean }) {
-  const { content, onboarded, adminOpen, openEvent, openChallenge } = useStoreSlice((s) => ({ content: s.content, onboarded: s.onboarded, adminOpen: s.adminOpen, openEvent: s.openEvent, openChallenge: s.openChallenge }));
+  const { content, onboarded, adminOpen, openEvent, openChallenge } = useStore();
   const p = content.popup;
   const { height } = useWindowDimensions();
   const [opens, setOpens] = useState(1);

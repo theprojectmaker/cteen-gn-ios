@@ -4,7 +4,7 @@ import { Animated, Easing, Platform, StyleSheet, Text, View, type ViewStyle } fr
 import { router } from 'expo-router';
 import { C, PREFS, numeral } from './theme';
 import { Icon } from './icons';
-import { doneThisPeriod, useStore, useStoreSlice } from './store';
+import { doneThisPeriod, useStore } from './store';
 import { nyTime, wrapWindow, type WrapWindow } from './zmanim';
 import { Band, Label } from './look';
 
@@ -20,7 +20,7 @@ export type WrapStatus = {
 };
 
 export function useWrapStatus(): WrapStatus | null {
-  const { content, joined, checks, gender } = useStoreSlice((s) => ({ content: s.content, joined: s.joined, checks: s.checks, gender: s.gender }));
+  const { content, joined, checks, gender } = useStore();
   const ch = gender === 'girl' ? undefined : content.challenges.find((c) => c.id === 'tefillin' && c.active);
   const [now, setNow] = useState(Date.now());
   const win = wrapWindow(now);

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, R, T, F, display } from './theme';
 import { Icon } from './icons';
 import { router } from 'expo-router';
-import { dateLabel, goingKey, repeatLabel, streak, upcoming, useStore, useStoreSlice, type Gender } from './store';
+import { dateLabel, goingKey, repeatLabel, streak, upcoming, useStore, type Gender } from './store';
 import { Button, Card, Field, s as u } from './ui';
 import { pickAvatar } from './photo';
 
@@ -34,7 +34,7 @@ function ChipRow<V extends string | number>({ label, options, value, onChange, h
 
 // Name, grade, age and gender. Age and gender decide which special events (like a girls' night) you see.
 export function ProfileForm({ cta, onSaved }: { cta: string; onSaved?: () => void }) {
-  const { name, grade, age, gender, saveProfile } = useStoreSlice((s) => ({ name: s.name, grade: s.grade, age: s.age, gender: s.gender, saveProfile: s.saveProfile }));
+  const { name, grade, age, gender, saveProfile } = useStore();
   const [n, setN] = useState(name);
   const [g, setG] = useState(grade);
   const [a, setA] = useState<number | null>(age);
@@ -64,7 +64,7 @@ export function ProfileForm({ cta, onSaved }: { cta: string; onSaved?: () => voi
 }
 
 function AppleRow() {
-  const { account, appleReady, signInWithApple } = useStoreSlice((s) => ({ account: s.account, appleReady: s.appleReady, signInWithApple: s.signInWithApple }));
+  const { account, appleReady, signInWithApple } = useStore();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   if (!appleReady) return null;
@@ -89,7 +89,7 @@ function AppleRow() {
 }
 
 function GoogleRow() {
-  const { account, googleReady, linkGoogle } = useStoreSlice((s) => ({ account: s.account, googleReady: s.googleReady, linkGoogle: s.linkGoogle }));
+  const { account, googleReady, linkGoogle } = useStore();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   if (account?.google) {
@@ -137,7 +137,7 @@ function ActivityRow({ icon, title, sub, onPress, first }: { icon: string; title
 }
 
 function YourCteen() {
-  const { going, saved, joined, content, counts, checks, openEvent, openChallenge } = useStoreSlice((s) => ({ going: s.going, saved: s.saved, joined: s.joined, content: s.content, counts: s.counts, checks: s.checks, openEvent: s.openEvent, openChallenge: s.openChallenge }));
+  const { going, saved, joined, content, counts, checks, openEvent, openChallenge } = useStore();
   const up = upcoming(content.events);
   const myEvents = up.filter((e) => going.includes(goingKey(e)));
   const savedEvents = up.filter((e) => saved.includes(e.id) && !going.includes(goingKey(e)));
@@ -166,7 +166,7 @@ const AVATAR_KEY = 'cteengn.avatar';
 
 // app/account.tsx
 export function AccountPage() {
-  const { name, account, signOut } = useStoreSlice((s) => ({ name: s.name, account: s.account, signOut: s.signOut }));
+  const { name, account, signOut } = useStore();
   const [saved, setSaved] = useState(false);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [avatarErr, setAvatarErr] = useState<string | null>(null);

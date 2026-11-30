@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, SP, T, display, numeral } from '../../src/theme';
-import { useStore, useStoreSlice } from '../../src/store';
+import { useStore } from '../../src/store';
 import { challengeRules } from '../../src/challengeRules';
 import { Backdrop, Band, CloseButton, Label, Photo } from '../../src/look';
 
@@ -11,7 +11,7 @@ import { Backdrop, Band, CloseButton, Label, Photo } from '../../src/look';
 // the leader's cover photo when there is one, the name, the numbered rules, the prize.
 export default function ChallengeRulesRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { content } = useStoreSlice((s) => ({ content: s.content }));
+  const { content } = useStore();
   const insets = useSafeAreaInsets();
   const ch = content.challenges.find((c) => c.id === id);
   if (!ch) return <View style={[st.root, { alignItems: 'center', justifyContent: 'center' }]}><Backdrop /><Text style={T.body}>This challenge was removed.</Text></View>;

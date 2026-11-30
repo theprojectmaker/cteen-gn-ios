@@ -3,14 +3,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, R, SP, T, display } from '../../src/theme';
-import { dateLabel, useStore, useStoreSlice } from '../../src/store';
+import { dateLabel, useStore } from '../../src/store';
 import { firstName, personal } from '../../src/invites';
 import { Backdrop, CloseButton, Label, PosterStage, Slab } from '../../src/look';
 
 // A personal invitation, written like a note from the rabbi. Accept or decline at the bottom.
 export default function InviteRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { content, name, invites: answers, respondInvite, openEvent } = useStoreSlice((s) => ({ content: s.content, name: s.name, invites: s.invites, respondInvite: s.respondInvite, openEvent: s.openEvent }));
+  const { content, name, invites: answers, respondInvite, openEvent } = useStore();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

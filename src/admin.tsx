@@ -6,7 +6,7 @@ import type { Snap } from './photo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, R, SP, T, display } from './theme';
 import { EVENT_ICONS, Icon } from './icons';
-import { dateLabel, todayIso, upcoming, useStore, useStoreSlice, type Content, type Person, type PhotoRow, type Question, type SignupRow, type Target } from './store';
+import { dateLabel, todayIso, upcoming, useStore, type Content, type Person, type PhotoRow, type Question, type SignupRow, type Target } from './store';
 import { Button, Card, Chips, Field, IconTile, Toggle, s as u } from './ui';
 import { Backdrop, CloseButton, Label } from './look';
 
@@ -464,7 +464,7 @@ type Task = 'post' | 'notify' | 'remind' | 'poster' | 'ai' | 'invite' | 'whatsap
 type TileColor = 'blue' | 'orange' | 'purple' | 'green' | 'pink' | 'yellow';
 
 function Home({ onCreate, onManage, onMinyan, onCompose }: { onCreate: (t: Task) => void; onManage: (s: Section) => void; onMinyan: () => void; onCompose: () => void }) {
-  const { content, sendAlert, saveContent, leader } = useStoreSlice((s) => ({ content: s.content, sendAlert: s.sendAlert, saveContent: s.saveContent, leader: s.leader }));
+  const { content, sendAlert, saveContent, leader } = useStore();
   const [busy, setBusy] = useState<string | null>(null);
   const alertOn = content.alert?.on && (!content.alert.until || content.alert.until > new Date().toISOString()) ? content.alert : null;
   const popupOn = content.popup?.on && (content.popup.title || content.popup.image) ? content.popup : null;
@@ -572,7 +572,7 @@ const REMINDERS: { title: string; text: string }[] = [
 ];
 
 function SimpleForm({ kind, onDone, link }: { kind: 'post' | 'event' | 'alert' | 'notify'; onDone: (msg: string) => void; link?: string }) {
-  const { content, saveContent, sendPush, sendAlert } = useStoreSlice((s) => ({ content: s.content, saveContent: s.saveContent, sendPush: s.sendPush, sendAlert: s.sendAlert }));
+  const { content, saveContent, sendPush, sendAlert } = useStore();
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [day, setDay] = useState(iso(new Date()));
@@ -591,7 +591,7 @@ function SimpleForm({ kind, onDone, link }: { kind: 'post' | 'event' | 'alert' |
   ];
   const linkTarget = toTarget(linkTo);
   const linkedChallenge = linkTo.startsWith('challenge:') ? content.challenges.find((c) => c.id === linkTo.slice(10)) : undefined;
-  const { uploadPhoto } = useStoreSlice((s) => ({ uploadPhoto: s.uploadPhoto }));
+  const { uploadPhoto } = useStore();
   const days = nextDays();
   const go = async () => {
     if (title.trim().length < 2) return setErr(kind === 'event' ? 'Give the event a name.' : 'Write a headline first.');
@@ -687,7 +687,7 @@ function SimpleForm({ kind, onDone, link }: { kind: 'post' | 'event' | 'alert' |
 // Everyone who signed up for the app, newest first. The rabbi (passcode) can make anyone a leader;
 // leaders open the leader panel from their own account, no passcode needed.
 function PeopleView() {
-  const { loadPeople, setLeaderFor, isOwner } = useStoreSlice((s) => ({ loadPeople: s.loadPeople, setLeaderFor: s.setLeaderFor, isOwner: s.isOwner }));
+  const { loadPeople, setLeaderFor, isOwner } = useStore();
   const [people, setPeople] = useState<Person[] | null>(null);
   const [q, setQ] = useState('');
   const [note, setNote] = useState<string | null>(null);
@@ -726,7 +726,7 @@ function PeopleView() {
 
 // Check-in photos from the last 7 days, per photo challenge. Photos load one at a time when tapped.
 function PhotoReview() {
-  const { content, loadPhotos, loadPhoto, setPhotoStatus, deleteComment } = useStoreSlice((s) => ({ content: s.content, loadPhotos: s.loadPhotos, loadPhoto: s.loadPhoto, setPhotoStatus: s.setPhotoStatus, deleteComment: s.deleteComment }));
+  const { content, loadPhotos, loadPhoto, setPhotoStatus, deleteComment } = useStore();
   const photoChallenges = content.challenges.filter((c) => c.photo);
   const [cid, setCid] = useState(photoChallenges[0]?.id ?? '');
   const [rows, setRows] = useState<PhotoRow[] | null>(null);

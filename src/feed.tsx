@@ -3,7 +3,7 @@ import { Alert, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Te
 import { router, useFocusEffect } from 'expo-router';
 import { C, F, R, T, display } from './theme';
 import { Icon } from './icons';
-import { CHAPTER, countdown, daysUntil, goingKey, open, sortPosts, tap, upcoming, useStore, useStoreSlice, withNextDate, type Post, type PostComment } from './store';
+import { CHAPTER, countdown, daysUntil, goingKey, open, sortPosts, tap, upcoming, useStore, withNextDate, type Post, type PostComment } from './store';
 import { ErrorState, Hairline, Label, Slab, SkeletonList } from './look';
 import { Button, Cover, Empty, EventMeta, s as u } from './ui';
 
@@ -21,7 +21,7 @@ export function timeAgo(iso: string) {
 }
 
 export function Feed() {
-  const { content, leader, setComposerOpen, markFeedSeen, fits, openEvent, seenPosts, seenInit, unreadFeed, online, refresh } = useStoreSlice((s) => ({ content: s.content, leader: s.leader, setComposerOpen: s.setComposerOpen, markFeedSeen: s.markFeedSeen, fits: s.fits, openEvent: s.openEvent, seenPosts: s.seenPosts, seenInit: s.seenInit, unreadFeed: s.unreadFeed, online: s.online, refresh: s.refresh }));
+  const { content, leader, setComposerOpen, markFeedSeen, fits, openEvent, seenPosts, seenInit, unreadFeed, online, refresh } = useStore();
   // The posts you had not seen when you opened the Feed: shown in a NEW group for this visit only.
   // Opening the Feed marks them seen (the tab badge clears at once); leaving it puts them back in
   // their normal places. (The old code marked posts seen only when the screen was first built,
@@ -106,7 +106,7 @@ export function Feed() {
 }
 
 export const PostCard = React.memo(function PostCard({ post, full, compact, isNew }: { post: Post; full?: boolean; compact?: boolean; isNew?: boolean }) {
-  const { liked, likePost, postMeta, openEvent, openChallenge, content, leader, saveContent, goingCount } = useStoreSlice((s) => ({ liked: s.liked, likePost: s.likePost, postMeta: s.postMeta, openEvent: s.openEvent, openChallenge: s.openChallenge, content: s.content, leader: s.leader, saveContent: s.saveContent, goingCount: s.goingCount }));
+  const { liked, likePost, postMeta, openEvent, openChallenge, content, leader, saveContent, goingCount } = useStore();
   const on = liked.includes(post.id);
   const meta = postMeta[post.id] ?? { likes: 0, comments: 0 };
   const pop = useRef(new Animated.Value(1)).current;
@@ -271,7 +271,7 @@ export const PostCard = React.memo(function PostCard({ post, full, compact, isNe
 // Comments under a post (on the post's own page): the initial, the comment, a box to reply.
 
 export function PostComments({ postId }: { postId: string }) {
-  const { loadComments, addComment, deletePostComment, leader, name } = useStoreSlice((s) => ({ loadComments: s.loadComments, addComment: s.addComment, deletePostComment: s.deletePostComment, leader: s.leader, name: s.name }));
+  const { loadComments, addComment, deletePostComment, leader, name } = useStore();
   const [list, setList] = useState<PostComment[] | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);

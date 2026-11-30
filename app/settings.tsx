@@ -5,14 +5,14 @@ import Constants from 'expo-constants';
 import { C, PREFS, T, display } from '../src/theme';
 import { Icon } from '../src/icons';
 import { writePrefs } from '../src/prefs';
-import { useStore, useStoreSlice } from '../src/store';
+import { useStore } from '../src/store';
 import { Card, Toggle } from '../src/ui';
 import { Avatar, Page } from '../src/look';
 
 // Profile picture -> Settings: your profile, how the app feels, notifications, about.
 // (The Flyer look is dark only, so there is no Appearance choice here.)
 export default function SettingsRoute() {
-  const { name, grade, age, account, push, turnOnPush, setAdminOpen, leader, signOut, appleReady, signInWithApple, setPhotoAlerts, inboxUnread, shabbatOff, setShabbatReminders } = useStoreSlice((s) => ({ name: s.name, grade: s.grade, age: s.age, account: s.account, push: s.push, turnOnPush: s.turnOnPush, setAdminOpen: s.setAdminOpen, leader: s.leader, signOut: s.signOut, appleReady: s.appleReady, signInWithApple: s.signInWithApple, setPhotoAlerts: s.setPhotoAlerts, inboxUnread: s.inboxUnread, shabbatOff: s.shabbatOff, setShabbatReminders: s.setShabbatReminders }));
+  const { name, grade, age, account, push, turnOnPush, setAdminOpen, leader, signOut, appleReady, signInWithApple, setPhotoAlerts, inboxUnread, shabbatOff, setShabbatReminders } = useStore();
   const [appleErr, setAppleErr] = React.useState<string | null>(null);
   const [prefs, setPrefs] = useState({ ...PREFS });
 

@@ -4,7 +4,7 @@ import { C, R, T, display, eventTitle } from './theme';
 import { Icon } from './icons';
 import { Glass } from './glass';
 import { BrushTag, TimeBlock } from './look';
-import { countdown, occurrencesInRange, tap, useStore, useStoreSlice, type EventItem } from './store';
+import { countdown, occurrencesInRange, tap, useStore, type EventItem } from './store';
 
 // A live month calendar of everything the chapter has coming up. The rabbi posts events from the
 // leader panel (or the dashboard); they show here the moment they save. The day picker is a glass
@@ -20,7 +20,7 @@ const todayNY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Americ
 const CELL_H = 50;
 
 export function CalendarScreen() {
-  const { content, openEvent, fits, gender, age } = useStoreSlice((s) => ({ content: s.content, openEvent: s.openEvent, fits: s.fits, gender: s.gender, age: s.age }));
+  const { content, openEvent, fits, gender, age } = useStore();
   const events = useMemo(() => content.events.filter(fits), [content.events, gender, age]);
   const today = todayNY();
   const t0 = parse(today);

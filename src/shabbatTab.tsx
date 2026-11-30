@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Icon } from './icons';
 import { Label, Slab } from './look';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
-import { useShabbat, useStore, useStoreSlice } from './store';
+import { useShabbat, useStore } from './store';
 import { isFriday } from './zmanim';
 
 // FRIDAY SIDE TAB. On Fridays (until Shabbat starts, through Shabbat itself, and on Saturday until it
@@ -45,7 +45,7 @@ export function Candle({ size = 28 }: { size?: number }) {
 
 // The button that sits in the header on Fridays: the candles, with a soft glow pulsing behind the flames.
 export function ShabbatButton() {
-  const { shabbatOpen, setShabbatOpen } = useStoreSlice((s) => ({ shabbatOpen: s.shabbatOpen, setShabbatOpen: s.setShabbatOpen }));
+  const { shabbatOpen, setShabbatOpen } = useStore();
   const { show, lastHour } = useShabbatDay();
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -92,7 +92,7 @@ function until(ms: number): string {
 }
 
 export function ShabbatTab() {
-  const { shabbatOpen, setShabbatOpen, go, content } = useStoreSlice((s) => ({ shabbatOpen: s.shabbatOpen, setShabbatOpen: s.setShabbatOpen, go: s.go, content: s.content }));
+  const { shabbatOpen, setShabbatOpen, go, content } = useStore();
   const { sh, data, left, lastHour, show } = useShabbatDay();
   const insets = useSafeAreaInsets();
 

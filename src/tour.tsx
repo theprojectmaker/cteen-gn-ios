@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { C, R, T } from './theme';
 import { Icon } from './icons';
-import { useStore, useStoreSlice } from './store';
+import { useStore } from './store';
 import { Label, Slab } from './look';
 
 // A one-time quick tour of the four tabs, shown once after sign-up.
@@ -15,7 +15,7 @@ const STEPS = [
 ];
 
 export function Tour() {
-  const { tourSeen, markTourSeen } = useStoreSlice((s) => ({ tourSeen: s.tourSeen, markTourSeen: s.markTourSeen }));
+  const { tourSeen, markTourSeen } = useStore();
   const [i, setI] = useState(0);
   const a = useRef(new Animated.Value(0)).current;
   const step = useRef(new Animated.Value(1)).current;

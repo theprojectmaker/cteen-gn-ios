@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { C, R, T } from './theme';
 import { Icon } from './icons';
-import { upcoming, useStore, useStoreSlice, type AiEvent, type EventItem, type Popup } from './store';
+import { upcoming, useStore, type AiEvent, type EventItem, type Popup } from './store';
 import { Button, Chips, Field, Toggle, s as u } from './ui';
 import { PhotoPicker, publishPhotos } from './leaderTools';
 import type { Snap } from './photo';
@@ -30,7 +30,7 @@ function Switch({ title, sub, value, onChange }: { title: string; sub?: string; 
 
 // ── Poster: shows after the opening animation, can send a notification with the poster ──
 export function PosterForm({ onDone }: { onDone: (msg: string) => void }) {
-  const { content, saveContent, uploadPhoto, sendPush } = useStoreSlice((s) => ({ content: s.content, saveContent: s.saveContent, uploadPhoto: s.uploadPhoto, sendPush: s.sendPush }));
+  const { content, saveContent, uploadPhoto, sendPush } = useStore();
   const [poster, setPoster] = useState<Snap[]>([]);
   const [title, setTitle] = useState('');
   const [line, setLine] = useState('');
@@ -76,7 +76,7 @@ export function PosterForm({ onDone }: { onDone: (msg: string) => void }) {
 
 // ── Event: quick picks for day and time, poster, who it's for, privacy ──
 export function EventForm({ onDone, initial }: { onDone: (msg: string) => void; initial?: Partial<AiEvent> }) {
-  const { content, saveContent, uploadPhoto } = useStoreSlice((s) => ({ content: s.content, saveContent: s.saveContent, uploadPhoto: s.uploadPhoto }));
+  const { content, saveContent, uploadPhoto } = useStore();
   const dayOpts = days();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [day, setDay] = useState(initial?.date && initial.date >= iso(new Date()) ? initial.date : dayOpts[0].v);
@@ -166,7 +166,7 @@ export function EventForm({ onDone, initial }: { onDone: (msg: string) => void; 
 
 // ── AI planner: an idea + what you know, keep it as is or let the AI improve it ──
 export function AiPlanner({ onDone }: { onDone: (msg: string) => void }) {
-  const { aiEvent } = useStoreSlice((s) => ({ aiEvent: s.aiEvent }));
+  const { aiEvent } = useStore();
   const [prompt, setPrompt] = useState('');
   const [info, setInfo] = useState('');
   const [keep, setKeep] = useState(true);
@@ -216,7 +216,7 @@ export function AiPlanner({ onDone }: { onDone: (msg: string) => void }) {
 
 // ── Personal invitation: a card on everyone's Home until they answer, reminders twice a day ──
 export function InviteForm({ onDone }: { onDone: (msg: string) => void }) {
-  const { content, saveContent, uploadPhoto, loadInviteResponses } = useStoreSlice((s) => ({ content: s.content, saveContent: s.saveContent, uploadPhoto: s.uploadPhoto, loadInviteResponses: s.loadInviteResponses }));
+  const { content, saveContent, uploadPhoto, loadInviteResponses } = useStore();
   const upcomingEvents = upcoming(content.events);
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState("Hey {name}, we'd love to see you there. It won't be the same without you!");

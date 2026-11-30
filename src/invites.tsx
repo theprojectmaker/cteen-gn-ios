@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { C, T } from './theme';
-import { dateLabel, useStore, useStoreSlice, type Invite } from './store';
+import { dateLabel, useStore, type Invite } from './store';
 import { scheduleInviteReminders } from './push';
 import { Band, Label, Slab, prettyTime } from './look';
 
@@ -14,7 +14,7 @@ export const personal = (text: string, name: string) => text.replace(/\{name\}/g
 
 // Invitations for me: live, for my group, not expired, not declined. Answered ones last.
 export function useMyInvites(eventOnly?: boolean) {
-  const { content, gender, invites: answers } = useStoreSlice((s) => ({ content: s.content, gender: s.gender, invites: s.invites }));
+  const { content, gender, invites: answers } = useStore();
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
   return (content.invites || [])
     .filter((v) => v.on && (!v.until || v.until >= today))
@@ -37,7 +37,7 @@ export function InviteCards({ eventOnly, skipEventId, style }: { eventOnly?: boo
 // A band: YOU'RE INVITED, what to, the rabbi's line, and YES / NO right there (the same answer the
 // invitation page records). Tap the words to open the invitation itself.
 function InviteBand({ v, joined }: { v: Invite; joined?: boolean }) {
-  const { name, invites: answers, content, respondInvite } = useStoreSlice((s) => ({ name: s.name, invites: s.invites, content: s.content, respondInvite: s.respondInvite }));
+  const { name, invites: answers, content, respondInvite } = useStore();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const ev = v.eventId ? content.events.find((e) => e.id === v.eventId) : undefined;
@@ -74,9 +74,9 @@ function InviteBand({ v, joined }: { v: Invite; joined?: boolean }) {
 
 // Twice a day (10 AM and 6 PM) until you answer, by name. Renders nothing.
 export function InviteReminderSync() {
-  const { push, name } = useStoreSlice((s) => ({ push: s.push, name: s.name }));
+  const { push, name } = useStore();
   const list = useMyInvites();
-  const { invites: answers } = useStoreSlice((s) => ({ invites: s.invites }));
+  const { invites: answers } = useStore();
   const pending = list.filter((v) => v.remind && !(answers || {})[v.id]);
   const key = pending.map((v) => v.id + v.until).join('|') + name;
   useEffect(() => {

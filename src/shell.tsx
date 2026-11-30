@@ -14,7 +14,7 @@ import { WrapBanner, useWrapStatus } from './wrap';
 import { Glass } from './glass';
 import { ShabbatButton, ShabbatTab } from './shabbatTab';
 import { Avatar, Backdrop, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
-import { CHAPTER, challengeFits, doneThisPeriod, open, streak, useShabbat, useStore, useStoreSlice, type Alert } from './store';
+import { CHAPTER, challengeFits, doneThisPeriod, open, streak, useShabbat, useStore, type Alert } from './store';
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -60,7 +60,7 @@ const BAR_H = 54;
 // time above it. Every other tab still gets it.
 export function Screen({ children, scoreboard, noShabbat }: { children: React.ReactNode; scoreboard?: boolean; noShabbat?: boolean }) {
   const insets = useSafeAreaInsets();
-  const { refresh, liveAlert } = useStoreSlice((s) => ({ refresh: s.refresh, liveAlert: s.liveAlert }));
+  const { refresh, liveAlert } = useStore();
   const wrap = useWrapStatus();
   const wrapBanner = !!wrap?.lastHour && !scoreboard;
   const [refreshing, setRefreshing] = useState(false);
@@ -168,7 +168,7 @@ function Header() {
 
 // The streak chip (opens the main challenge, with a one-time tip) and the profile circle (settings).
 function HeaderButtons() {
-  const { content, name, checks, joined, tipSeen, hideTip, gender, inboxUnread } = useStoreSlice((s) => ({ content: s.content, name: s.name, checks: s.checks, joined: s.joined, tipSeen: s.tipSeen, hideTip: s.hideTip, gender: s.gender, inboxUnread: s.inboxUnread }));
+  const { content, name, checks, joined, tipSeen, hideTip, gender, inboxUnread } = useStore();
   const live = content.challenges.filter((c) => c.active && challengeFits(c, gender));
   const main = live.find((c) => c.id === 'tefillin') ?? live[0];
   const mine = !!main && joined.includes(main.id);
@@ -261,7 +261,7 @@ function ShabbatBanner() {
 // The rabbi's live banner: a band at the top of every page. A red dot and LIVE, the message, a
 // link, and the event's poster as a small print when it points to an event. Tap to open, x to dismiss.
 function TopAlert({ alert }: { alert: Alert }) {
-  const { dismissAlert, openTarget, content } = useStoreSlice((s) => ({ dismissAlert: s.dismissAlert, openTarget: s.openTarget, content: s.content }));
+  const { dismissAlert, openTarget, content } = useStore();
   const ev = alert.target?.type === 'event' ? content.events.find((e) => e.id === alert.target!.id) : undefined;
   const picture = ev ? eventPicture(ev) : null;
   return (
@@ -289,7 +289,7 @@ function TopAlert({ alert }: { alert: Alert }) {
 
 // The live banner inside the iOS 26 tab bar accessory (the glass strip above the tabs).
 export function LiveAccessory({ alert }: { alert: Alert }) {
-  const { dismissAlert, openTarget } = useStoreSlice((s) => ({ dismissAlert: s.dismissAlert, openTarget: s.openTarget }));
+  const { dismissAlert, openTarget } = useStore();
   const inline = NativeTabs.BottomAccessory.usePlacement() === 'inline';
   return (
     <View style={st.acc}>

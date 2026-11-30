@@ -1,13 +1,13 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { T } from '../src/theme';
-import { useStore, useStoreSlice } from '../src/store';
+import { useStore } from '../src/store';
 import { ChallengeBanner } from '../src/rewards';
 import { Page } from '../src/look';
 
 // All live challenges (opened from the header chip when more than one is running).
 export default function ChallengesRoute() {
-  const { content } = useStoreSlice((s) => ({ content: s.content }));
+  const { content } = useStore();
   const live = content.challenges.filter((c) => c.active);
   return (
     <Page top={60}>

@@ -4,7 +4,7 @@ import { Appearance, Image, Platform, Text, View } from 'react-native';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { C, PREFS, T } from '../src/theme';
-import { StoreProvider, useStore, useStoreSlice } from '../src/store';
+import { StoreProvider, useStore } from '../src/store';
 import { AdminPanel } from '../src/admin';
 import { Setup } from '../src/setup';
 import { Intro } from '../src/intro';
@@ -87,7 +87,7 @@ function Root() {
 
 // The quick tour: once, after sign-up, never on top of the leaders' pop-up.
 function TourGate({ ready }: { ready: boolean }) {
-  const { onboarded, device, tourSeen, content } = useStoreSlice((s) => ({ onboarded: s.onboarded, device: s.device, tourSeen: s.tourSeen, content: s.content }));
+  const { onboarded, device, tourSeen, content } = useStore();
   if (!ready || !device || !onboarded || tourSeen || content.popup?.on) return null;
   return <Tour />;
 }

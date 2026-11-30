@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { doneThisPeriod, useStore, useStoreSlice } from './store';
+import { doneThisPeriod, useStore } from './store';
 import { scheduleWrapReminders } from './push';
 import { nyTime, sunTimes } from './zmanim';
 
@@ -8,7 +8,7 @@ const addDays = (ymd: string, n: number) => { const d = new Date(ymd + 'T12:00:0
 const weekday = (ymd: string) => new Date(ymd + 'T12:00:00Z').getUTCDay(); // 0 Sun .. 6 Sat
 
 export function WrapReminderSync() {
-  const { content, joined, checks, gender, push } = useStoreSlice((s) => ({ content: s.content, joined: s.joined, checks: s.checks, gender: s.gender, push: s.push }));
+  const { content, joined, checks, gender, push } = useStore();
   const ch = content.challenges.find((c) => c.id === 'tefillin' && c.active);
   const mine = !!ch && joined.includes('tefillin') && gender !== 'girl';
   const done = !!ch && doneThisPeriod(ch, checks);

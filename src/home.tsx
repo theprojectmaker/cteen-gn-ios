@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { homeIndicatorInset } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
-import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, useStoreSlice, type Challenge, type EventItem } from './store';
+import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
 import { Band, BrushTag, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
 import { InviteCards, useMyInvites } from './invites';
@@ -34,7 +34,7 @@ const BUTTON_GAP = 10; // the buttons end this far above the top of the bar
 const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
-  const { content, fits, gender, age, liveAlert } = useStoreSlice((s) => ({ content: s.content, fits: s.fits, gender: s.gender, age: s.age, liveAlert: s.liveAlert }));
+  const { content, fits, gender, age, liveAlert } = useStore();
   const now = useNow();
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -197,7 +197,7 @@ function Marker({ index, count, onNext }: { index: number; count: number; onNext
 // One event, one flyer: the tag, the picture as the hero, the title, one short line, one button. The poster is sized
 // from the screen width first (at least 62% of it), the page grows taller than the screen if it has to.
 function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; now: number; width: number; height: number }) {
-  const { openEvent, goingCount } = useStoreSlice((s) => ({ openEvent: s.openEvent, goingCount: s.goingCount }));
+  const { openEvent, goingCount } = useStore();
   const win = useWindowDimensions();
   const picture = eventPicture(e);
   const col = width;
@@ -274,7 +274,7 @@ function DateBig({ date, size }: { date: string; size: number }) {
 // The sign-up: I'M IN (or YOU'RE IN) with I'M OUT beside it, wired to the same sign-up the event page uses.
 // I'M OUT really cancels (and puts it back if the call fails); after it the page says YOU'RE OUT and offers I'M IN again.
 function Action({ e }: { e: EventItem }) {
-  const { openEvent, invites: answers, respondInvite } = useStoreSlice((s) => ({ openEvent: s.openEvent, invites: s.invites, respondInvite: s.respondInvite }));
+  const { openEvent, invites: answers, respondInvite } = useStore();
   const invite = useMyInvites(true).find((v) => v.eventId === e.id);
   const r = useRsvp(e);
   if (e.signup === 'app' && r.blocked) return <Slab kind="ghost" label={r.state === 'cancelled' ? 'Cancelled' : r.state === 'past' ? 'Past' : r.state === 'soldout' ? 'Sold out' : 'Full'} disabled onPress={() => openEvent(e.id)} height={52} font={19} style={st.btn} accessibilityLabel={`${e.title}: ${r.state}`} />;
@@ -306,7 +306,7 @@ function Action({ e }: { e: EventItem }) {
 
 // Nothing on the calendar: one clean flyer page that points at the Events tab.
 function EmptyPage({ width, height }: { width: number; height: number }) {
-  const { go } = useStoreSlice((s) => ({ go: s.go }));
+  const { go } = useStore();
   return (
     <View style={[st.page, st.emptyPage, { width, height }]}>
       <Text style={[heroType('Nothing on the calendar yet', width - SP.gutter * 2), st.title]} accessibilityRole="header">Nothing on the calendar yet</Text>
@@ -333,7 +333,7 @@ const outCache: Record<string, boolean> = {};
 // Has the server put this teen out of the challenge (3 missed days)? Asked once per day while
 // the teen is in it (no polling); a failed answer counts as "not out".
 function useIsOut(ch: Challenge, mine: boolean) {
-  const { fetchWall } = useStoreSlice((s) => ({ fetchWall: s.fetchWall }));
+  const { fetchWall } = useStore();
   const day = nyDate(new Date());
   const key = `${ch.id}|${day}`;
   const [out, setOut] = useState(() => !!outCache[key]);
@@ -515,7 +515,7 @@ function Line({ lead, title, line, lines = 1, thumb, right, onPress, last, label
 
 // The food post, while it is fresh (4 days).
 const OnTheMenu = React.memo(function OnTheMenu() {
-  const { content } = useStoreSlice((s) => ({ content: s.content }));
+  const { content } = useStore();
   const food = [...content.posts].filter((p) => p.kind === 'Food' && Date.now() - new Date(p.at).getTime() < 4 * 864e5).sort((a, b) => b.at.localeCompare(a.at))[0];
   if (!food) return null;
   return (
@@ -529,7 +529,7 @@ const OnTheMenu = React.memo(function OnTheMenu() {
 // Every event that repeats weekly, one row each: the weekday, the title, when and where, and the RSVP chips
 // (each week has its own sign-up; a new week starts out not signed up).
 const WeeklyEvents = React.memo(function WeeklyEvents() {
-  const { content, fits } = useStoreSlice((s) => ({ content: s.content, fits: s.fits }));
+  const { content, fits } = useStore();
   const now = useNow();
   const list = upcoming(content.events).filter((e) => e.repeat === 'weekly' && fits(e)).slice(0, 3);
   if (!list.length) return null;
@@ -542,7 +542,7 @@ const WeeklyEvents = React.memo(function WeeklyEvents() {
 });
 
 function WeeklyRow({ e, now, last }: { e: EventItem; now: number; last: boolean }) {
-  const { openEvent } = useStoreSlice((s) => ({ openEvent: s.openEvent }));
+  const { openEvent } = useStore();
   const r = useRsvp(e);
   const { day, time } = dayAndTime(e, now);
   const every = day.split(' ').map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(' '); // "Every Sunday"
@@ -563,7 +563,7 @@ function WeeklyRow({ e, now, last }: { e: EventItem; now: number; last: boolean 
 
 // The three newest posts (pinned first): a title and one line each.
 const FromRabbi = React.memo(function FromRabbi() {
-  const { content, go } = useStoreSlice((s) => ({ content: s.content, go: s.go }));
+  const { content, go } = useStore();
   const posts = sortPosts(content.posts).filter((p) => p.kind !== 'Food').slice(0, 3);
   if (!posts.length) return null;
   return (
@@ -579,7 +579,7 @@ const FromRabbi = React.memo(function FromRabbi() {
 // This Shabbat, as a slim strip: candle lighting, Shabbat ends, and the Teen Minyan, side by side.
 const ShabbatBand = React.memo(function ShabbatBand() {
   const sh = useShabbat();
-  const { content } = useStoreSlice((s) => ({ content: s.content }));
+  const { content } = useStore();
   if (sh === 'error') return null;
   const teen = (content.minyan?.shabbat ?? MINYAN_FALLBACK.shabbat).find((r) => /teen/i.test(r.label));
   return (
