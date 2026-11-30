@@ -168,7 +168,7 @@ function Header({ shapeH, rowH }: { shapeH: number; rowH: number }) {
     const e = spot?.event ?? list[0];
     if (!e) return null;
     const words = spot?.tag ?? whenWords(e, now);
-    return { title: e.title, kicker: words.replace(/\s+AT\s+/i, ' · ') };
+    return { title: e.title, kicker: words.replace(/\s+AT\s+/i, ' · ').replace(/\bTHIS (\w{3})\w*/i, '$1').replace(/\bNEXT (\w{3})\w*/i, 'NEXT $1') };
   }, [content.events, fits, now]);
   const d = new Date(now);
   const day = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
@@ -181,7 +181,7 @@ function Header({ shapeH, rowH }: { shapeH: number; rowH: number }) {
         <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
         <View style={st.hText} accessible accessibilityLabel={`${kicker}. ${title}`}>
           <Text style={st.hKicker} numberOfLines={1}>{kicker}</Text>
-          <Text style={st.hTitle} numberOfLines={1}>{title}</Text>
+          <Text style={st.hTitle} numberOfLines={2}>{title}</Text>
         </View>
         <HeaderButtons />
       </View>
@@ -349,7 +349,7 @@ const st = StyleSheet.create({
   hLogo: { width: 24, height: 32 },
   hText: { flex: 1, minWidth: 0 },
   hKicker: { fontFamily: F.bold, fontSize: 13, lineHeight: 16, letterSpacing: 1.4, color: C.orangeText, textTransform: 'uppercase' },
-  hTitle: { fontFamily: F.display, fontSize: 17, lineHeight: 21, letterSpacing: 0.3, color: C.ink, textTransform: 'uppercase', paddingRight: 3 },
+  hTitle: { fontFamily: F.display, fontSize: 17, lineHeight: 19, letterSpacing: 0.2, color: C.ink, textTransform: 'uppercase', paddingRight: 3 },
   logo: { width: 28, height: 36 },
   bell: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   bellDot: { position: 'absolute', top: 9, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.orange, borderWidth: 2, borderColor: C.bg },
