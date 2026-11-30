@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-01 · Solomon · Phone-measured fixes. src/insets.ts homeIndicatorInset(): inside NativeTabs the safe-area bottom inset already includes the tab bar (~98pt on iPhone 16), so "inset + bar" double counted it and left ~75pt empty under the Home buttons; now min(inset,34) on iOS, used for the Home page reserve/spacer, end-of-scroll padding and the reveal line. Brush tag no longer clipped by its own tilt (12pt top padding, font steps down to fit 72% width, long label NEXT SUNDAY · time without the date). Flyers (portrait, poster, fullPoster) are shown whole on the event page gallery, Events list card and Home frame (showsWhole/pictureFallback in look.tsx); landscape photos still cover 16:9ish. Not checked: Feed carousel, Chapter thumbnail, leader previews for the same cropping. OTA only.
+
 - 2026-12-01 · Solomon · Home bottom anchor. Real-phone screenshot showed ~80pt empty under the buttons (web photos had said 17pt). Pages are now a fixed-height column pinned to the bar: page height = barTop - 10 - measured top of the date row (bar top = window height - bottom inset - 49 on the phone, -88 on the web imitation), the picture area takes the remaining height (largest 2:3 box), the brush tag is back on its own row (no overlap). Verify on the phone after the OTA lands. OTA only.
 
 - 2026-12-01 · Solomon · Home picture frame 15% bigger (about 291pt wide at 393, 74% of the screen): the brush tag hangs over the frame corner, tighter gaps, title one line 28-30pt, buttons 52pt ending ~18pt above the web tab bar. Small phones (375x667) get a 171pt frame (45%). OTA only.
