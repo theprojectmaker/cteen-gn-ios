@@ -221,15 +221,18 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const [area, setArea] = useState({ w: 0, h: 0 });
   const guessH = Math.max(160, height - (TAG_ROW + 12 + (fit ? 34 : 60) + 26 + 12 + 52));
   const aw = area.w || col, ah = area.h || guessH;
-  const panelH = Math.max(120, Math.floor(Math.min(ah, aw * 1.5))), panelW = Math.round(panelH / 1.5);
-  const imgW = panelW, imgH = Math.round(imgW / ratio);
+  // A poster is drawn at its own shape, as big as the area allows, bare (no panel, no bands), centered across and at the top;
+  // a photograph or the date print fills the area (cover), at most 2:3.
+  const posterW = Math.floor(Math.min(aw, ah * ratio)), posterH = Math.floor(posterW / ratio);
+  const panelW = isPoster ? posterW : Math.round(aw), panelH = isPoster ? posterH : Math.max(120, Math.floor(Math.min(ah, aw * 1.5)));
+  const imgW = panelW, imgH = panelH;
   return (
     <View style={[st.page, { width, height }]}>
       <BrushTag label={tag} size={tagSize} style={st.tag} />
       <View style={st.frameArea} onLayout={(ev) => { const { width: w, height: h } = ev.nativeEvent.layout; if (Math.abs(w - area.w) > 0.5 || Math.abs(h - area.h) > 0.5) setArea({ w, h }); }}>
       <Pressable onPress={open} accessibilityRole="button"
         accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
-        style={({ pressed }) => [st.panel, !picture && st.panelType, { width: panelW, height: panelH }, pressed && st.dim]}>
+        style={({ pressed }) => [st.panel, isPoster ? st.panelBare : !picture && st.panelType, { width: panelW, height: panelH }, pressed && st.dim]}>
         {picture ? (
           isPoster ? <Image source={picture.source} style={{ width: imgW, height: Math.min(imgH, panelH) }} resizeMode="contain" /> : <Image source={picture.source} style={st.fill} resizeMode="cover" />
         ) : (
@@ -239,7 +242,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
           </View>
         )}
         <CountChip n={galleryCount(e)} />
-        <View pointerEvents="none" style={st.panelEdge} />
+        {isPoster ? null : <View pointerEvents="none" style={st.panelEdge} />}
       </Pressable>
       </View>
       <Pressable onPress={open} accessible={false} style={({ pressed }) => pressed && st.dim}>
@@ -646,7 +649,7 @@ const st = StyleSheet.create({
   // a flyer
   page: { paddingTop: 12, overflow: 'hidden' }, // (room for the tag's tilt: its right end rises about 10 pt above its box)
   tag: { alignSelf: 'flex-start', marginBottom: 8 },
-  frameArea: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
+  frameArea: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-start' },
   title: { marginTop: 12 },
   line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 6 },
   small: { marginTop: 8 },
