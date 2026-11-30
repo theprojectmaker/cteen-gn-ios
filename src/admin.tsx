@@ -360,7 +360,7 @@ export function AdminPanel() {
               <Text style={u.fieldLabel}>Cover photo (shows on Home and the Events page)</Text>
               {d.cover && !coverPick.length ? (
                 <View style={st.coverRow}>
-                  <Image source={{ uri: String(d.cover) }} style={st.coverThumb} resizeMode="cover" />
+                  <Image source={{ uri: String(d.cover) }} style={st.coverThumb} resizeMode="contain" />
                   <Pressable onPress={() => setEditing({ ...editing, draft: { ...d, cover: '', fullPoster: false } })} hitSlop={8} accessibilityRole="button"><Text style={st.turnOff}>Remove photo</Text></Pressable>
                 </View>
               ) : null}

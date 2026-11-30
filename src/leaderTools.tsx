@@ -51,7 +51,7 @@ export function PopupEditor({ onDone }: { onDone: (msg: string) => void }) {
       </View>
       {cur?.image ? (
         <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Image source={{ uri: cur.image }} style={{ width: 64, height: 86, borderRadius: R.print, backgroundColor: C.raised }} resizeMode="cover" />
+          <Image source={{ uri: cur.image }} style={{ width: 64, height: 86, borderRadius: R.print, backgroundColor: C.raised }} resizeMode="contain" />
           <Text style={[T.small, { flex: 1 }]}>{cur.on ? 'This poster is showing every time the app opens. Turn the switch off and save to stop it.' : 'This poster is saved but not showing.'}</Text>
         </View>
       ) : null}

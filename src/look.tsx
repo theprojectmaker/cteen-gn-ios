@@ -591,9 +591,10 @@ const tb = StyleSheet.create({
 });
 
 export function Thumb({ source, size = 56, radius = R.print, style }: { source: Pic; size?: number; radius?: number; style?: StyleProp<ViewStyle> }) {
+  const ratio = useAspect(source, 1); // a portrait flyer is shown whole in its square, a landscape photograph fills it
   return (
     <View style={[{ width: size, height: size, borderRadius: radius, overflow: 'hidden', backgroundColor: C.card }, style]}>
-      <Image source={toSource(source)} style={pic.fill} resizeMode="cover" />
+      <Image source={toSource(source)} style={pic.fill} resizeMode={ratio < 0.95 ? 'contain' : 'cover'} />
     </View>
   );
 }
