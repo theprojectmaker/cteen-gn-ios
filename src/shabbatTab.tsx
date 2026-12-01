@@ -3,6 +3,7 @@ import { everyWhileActive } from './ticker';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { headerMetrics } from './insets';
+import { Pill } from './glass';
 import { C, F, PREFS, numeral } from './theme';
 import Svg, { Path } from 'react-native-svg';
 import { Icon } from './icons';
@@ -60,10 +61,12 @@ export function ShabbatButton() {
   }, [lastHour]);
   if (!show) return null;
   return (
-    <Pressable onPress={() => setShabbatOpen(!shabbatOpen)} style={({ pressed }) => [st.btn, pressed && { opacity: 0.6 }]} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
+    <Pressable onPress={() => setShabbatOpen(!shabbatOpen)} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 0, bottom: 0, left: 2, right: 2 }}
       accessibilityRole="button" accessibilityLabel="Shabbat times" accessibilityState={{ expanded: shabbatOpen }} accessibilityHint="Opens the candle lighting time">
+      <Pill style={st.btn} interactive>
       <Animated.View pointerEvents="none" style={[st.glow, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.1, 0.38] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.3] }) }] }]} />
       <Candle size={28} />
+      </Pill>
     </Pressable>
   );
 }
@@ -160,7 +163,7 @@ export function ShabbatTab() {
 }
 
 const st = StyleSheet.create({
-  btn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  btn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', top: 9, width: 24, height: 24, borderRadius: 12, backgroundColor: C.orange },
   scrim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40 },
   panel: { position: 'absolute', right: 0, zIndex: 41, borderTopLeftRadius: 14, borderBottomLeftRadius: 14, backgroundColor: C.raised, borderWidth: 1, borderRightWidth: 0, borderColor: C.lineStrong, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, shadowColor: '#000000', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: -6, height: 10 }, elevation: 12 },

@@ -197,18 +197,9 @@ function useSvgId(prefix: string) {
 // most. (At 0.5 it measured ten times that and read as dirt; 0.07 measures like the mockup.)
 const GRAIN = 0.07;
 export function Backdrop({ grain = false }: { grain?: boolean }) {
-  const id = useSvgId('bd');
+  // flat deep navy everywhere: no glow, no highlight, no band at the top or the bottom
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, bd.root]}>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.04} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="22%" fill={`url(#${id})`} />
-      </Svg>
       {grain ? <Image source={require('../assets/look/grain.png')} resizeMode="repeat" style={bd.grain} /> : null}
     </View>
   );

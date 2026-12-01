@@ -11,6 +11,7 @@ import { C, F, PREFS, R, SP, T, numeral } from './theme';
 import { Icon, challengeIcon } from './icons';
 import { wrapWindow } from './zmanim';
 import { WrapBanner, useWrapStatus } from './wrap';
+import { Pill, PillGroup } from './glass';
 import { ShabbatButton, ShabbatTab, useShabbatDay } from './shabbatTab';
 import { Avatar, Backdrop, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
 import { CHAPTER, challengeFits, doneThisPeriod, open, streak, useShabbat, useStore, type Alert } from './store';
@@ -164,13 +165,15 @@ function Header() {
   // on a narrow phone on Fridays the name makes way for the candle: the mark alone
   const showName = !(win.width < 390 && candle);
   return (
-    <View style={st.hRow}>
-      <View style={st.pill} accessible accessibilityLabel="CTeen Great Neck">
+    <PillGroup style={st.hRow}>
+      <Pill style={st.pill}>
+      <View style={st.pillIn} accessible accessibilityLabel="CTeen Great Neck">
         <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
         {showName ? <Text style={st.topName} numberOfLines={1}>CTeen GN</Text> : null}
       </View>
+      </Pill>
       <HeaderButtons />
-    </View>
+    </PillGroup>
   );
 }
 
@@ -209,16 +212,18 @@ function HeaderButtons() {
               transform: [{ scaleX: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }, { scaleY: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }],
             }]} />
           ) : null}
-          <View style={st.chip}>
+          <Pill style={st.chip} interactive>
             <Icon name={challengeIcon(main)} size={18} color="#FF8D42" stroke={2.1} />
             <Text style={st.chipText}>{mine ? streak(main, checks) : 'Join'}</Text>
-          </View>
+          </Pill>
         </Pressable>
       ) : null}
       <ShabbatButton />
-      <Pressable onPress={() => router.push('/inbox')} style={({ pressed }) => [st.bell, pressed && { opacity: 0.6 }]} hitSlop={{ top: 0, bottom: 0, left: 2, right: 2 }} accessibilityRole="button" accessibilityLabel={inboxUnread ? `Inbox, ${inboxUnread} new` : 'Inbox'}>
-        <Icon name="bell" size={22} color={C.ink} stroke={1.9} />
-        {inboxUnread ? <View style={st.bellDot} /> : null}
+      <Pressable onPress={() => router.push('/inbox')} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 0, bottom: 0, left: 2, right: 2 }} accessibilityRole="button" accessibilityLabel={inboxUnread ? `Inbox, ${inboxUnread} new` : 'Inbox'}>
+        <Pill style={st.bell} interactive>
+          <Icon name="bell" size={22} color={C.ink} stroke={1.9} />
+          {inboxUnread ? <View style={st.bellDot} /> : null}
+        </Pill>
       </Pressable>
       <Pressable onPress={() => router.push('/settings')} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 6, bottom: 6, left: 4, right: 6 }} accessibilityRole="button" accessibilityLabel="Profile and settings">
         <Avatar name={name} size={40} ring={2} />
@@ -330,14 +335,15 @@ const st = StyleSheet.create({
   // No shadow under it: on the mockup the glow of the page carries on, undimmed, right below the bar.
   // floating pieces: flat translucent white, a hairline edge, fully round
   hRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pill: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 14, borderRadius: 22, backgroundColor: PILL, borderWidth: 1, borderColor: PILL_EDGE },
+  pill: { height: 44, borderRadius: 22, justifyContent: 'center' },
+  pillIn: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 14 },
   hLogo: { width: 24, height: 32 },
   logo: { width: 28, height: 36 },
-  bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: PILL, borderWidth: 1, borderColor: PILL_EDGE },
+  bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   bellDot: { position: 'absolute', top: 9, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: C.orange, borderWidth: 2, borderColor: C.bg },
   topName: { fontFamily: F.display, fontSize: 18, lineHeight: 22, letterSpacing: 0.7, color: C.ink, textTransform: 'uppercase', paddingRight: 4 },
   hBtns: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  chip: { height: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 12, paddingRight: 12, backgroundColor: PILL, borderWidth: 1, borderColor: PILL_EDGE },
+  chip: { height: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 12, paddingRight: 12 },
   chipText: { fontFamily: F.display, fontSize: 20, lineHeight: 22, color: '#FF8D42', textTransform: 'uppercase', paddingRight: 4 },
   ring: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 1.5, borderColor: C.orangeText },
   tip: { position: 'absolute', top: 52, right: 0, backgroundColor: C.paper, borderRadius: R.chip, paddingHorizontal: 12, paddingVertical: 8, minWidth: 150, zIndex: 10 },
