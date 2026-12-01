@@ -7,7 +7,7 @@ import { headerMetrics, homeIndicatorInset } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
-import { Band, BrushTag, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
+import { Band, BrushTag, ScrollCtx, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
@@ -59,9 +59,14 @@ export function Home() {
   const column = Math.min(win.width, 560);
   // the carousel is exactly as wide as the page column (measured, never margin math)
   const [cw, setCw] = useState(column - SP.gutter * 2);
-  const measure = () => wrap.current?.measureInWindow((_x, y) => { const at = Math.round(y - bandH); if (Number.isFinite(at) && Math.abs(at - startY) > 3) setStartY(at); });
+  // Where the date row sits when the page is at rest. measureInWindow is where it is NOW, so the scroll offset is added back:
+  // without it a minute tick that lands while the page is scrolled reads a smaller top, the page 'grows' by that much and the
+  // buttons end up under the tab bar (the layout that drifted after a while on Home).
+  const scrollAt = React.useContext(ScrollCtx)?.at;
+  const measure = () => wrap.current?.measureInWindow((_x, y) => { const at = Math.round(y + (scrollAt?.current ?? 0) - bandH); if (Number.isFinite(at) && Math.abs(at - startY) > 3) setStartY(at); });
   useEffect(() => { const t = setTimeout(measure, 150); return () => clearTimeout(t); }, [liveAlert, now, bandH, win.height]);
-  const top = startY > 0 ? startY : headerMetrics(insets).bottom + 16; // measured where the date row really starts (the guess is only for the first frame)
+  const baseTop = headerMetrics(insets).bottom + 16; // the date row's place with no banner above it: the page can never start higher than this
+  const top = Math.max(baseTop, startY); // a banner above (live alert, Shabbat) legitimately pushes it lower; the first frame uses the base
   const visible = Math.max(340, win.height - top - ind - barRise(ind) - BUTTON_GAP - (invites.length ? bandH : 0));
   const pageH = visible - DATE_ROW - HINT_ROW;
   // which page the carousel is on (the marker beside the date changes it too)
@@ -244,7 +249,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
             <View style={st.typeBar} />
           </View>
         )}
-        <CountChip n={galleryCount(e)} style={isPoster ? { top: 8, right: 8 } : undefined} />
+        <CountChip n={galleryCount(e)} style={isPoster ? { top: undefined, bottom: 8, right: 8 } : undefined} />
         {isPoster ? null : <View pointerEvents="none" style={st.panelEdge} />}
       </Pressable>
       </View>

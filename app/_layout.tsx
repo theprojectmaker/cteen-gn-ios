@@ -59,7 +59,7 @@ function Root() {
     <ThemeProvider value={NAV_THEME}>
       <StatusBar style="light" />
       <Stack screenOptions={{ contentStyle: { backgroundColor: C.bg }, animation: PREFS.reduceMotion ? 'fade' : 'default', gestureEnabled: true }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, scrollEdgeEffects: { top: 'hidden', bottom: 'hidden', left: 'hidden', right: 'hidden' } }} />
         <Stack.Screen name="challenge/[id]" options={page} />
         {/* Apple's card pop-up (like Carbix): slides up, the page behind shrinks back, drag down to close. */}
         <Stack.Screen name="event/[id]" options={{ presentation: 'modal', headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
