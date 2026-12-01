@@ -160,8 +160,8 @@ export function ShabbatTab() {
 }
 
 const st = StyleSheet.create({
-  btn: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-  glow: { position: 'absolute', top: 1, width: 24, height: 24, borderRadius: 12, backgroundColor: C.orange },
+  btn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  glow: { position: 'absolute', top: 9, width: 24, height: 24, borderRadius: 12, backgroundColor: C.orange },
   scrim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40 },
   panel: { position: 'absolute', right: 0, zIndex: 41, borderTopLeftRadius: 14, borderBottomLeftRadius: 14, backgroundColor: C.raised, borderWidth: 1, borderRightWidth: 0, borderColor: C.lineStrong, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, shadowColor: '#000000', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: -6, height: 10 }, elevation: 12 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
