@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { headerMetrics, homeIndicatorInset, tabBarTotal } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
-import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
+import { challengeFits, goingKey, occurrenceKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
 import { Band, ScrollCtx, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
 import { StreakChip } from './shell';
 import { setHeadline, shortWhen, tagFor } from './headline';
+import { RipOverlay, forcedProgress, type Ticket } from './ticketRip';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
 import { audienceLabel } from './ui';
@@ -24,6 +25,7 @@ import { nyDate, nyTime } from './zmanim';
 //   Pages 2-3  the next events: those the rabbi marked Featured (`priority`) first, then the soonest.
 // Under the carousel the page carries on downward: your scoreboard, the newest posts, the menu,
 // and this Shabbat. A waiting invitation is a band above the carousel and nothing otherwise.
+let autoRipped = false;
 const PAGES = 3;
 const DATE_ROW = 28; // the date line and the page marker above the carousel
 const TAB_BAR = 56; // the floating tab bar, with its own margin
@@ -222,14 +224,28 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   let bigTime = '', ampm = '';
   if (clock) { const t = clockText(clock); bigTime = t.replace(/\s*[AP]M$/, ''); ampm = t.slice(-2); } else if (typed) bigTime = typed.toUpperCase(); else bigTime = dateRange(e).split(' ').slice(0, 2).join(' ');
   const timeSize = small ? 48 : 64;
+  // the tear-off: where the two pieces are in the window when I'M IN is pressed
+  const tileRef = useRef<View>(null);
+  const stubRef = useRef<View>(null);
+  const [rip, setRip] = useState<Ticket | null>(null);
+  const { signup, setOut } = useStore();
+  const startRip = () => {
+    if (!tileRef.current || !stubRef.current) return;
+    tileRef.current.measureInWindow((tx, ty, tw, th) => stubRef.current?.measureInWindow((sx, sy, sw, sh) => {
+      setRip({ tile: { x: tx, y: ty, w: tw, h: th }, stub: { x: sx, y: sy, w: sw, h: sh }, source: picture ? picture.source : null, whole: isPoster, kicker, dayText, bigTime, ampm, title: e.title, place: (e.place || '').trim(), going: count });
+    }));
+  };
+  const cancelIn = async () => { const k = occurrenceKey(e); await signup(e.id, false, e.repeat === 'weekly' ? k.split('@')[1] : undefined); setOut(k, false); };
   const [area, setArea] = useState({ w: 0, h: 0 });
   const guessH = Math.max(160, height - (small ? 150 : 176));
   const aw = area.w || col, ah = area.h || guessH;
+  // photo tool only: an address with ?rip=0.4 starts the tear on the first page by itself and freezes it there
+  useEffect(() => { if (forcedProgress() !== null && !autoRipped && area.h > 0 && tileRef.current) { autoRipped = true; setTimeout(startRip, 500); } }, [area.h]);
   const tileW = Math.round(aw), tileH = Math.max(120, Math.floor(Math.min(ah, aw * 1.5)));
   return (
     <View style={[st.page, { width, height }]}>
       <View style={st.frameArea} onLayout={(ev) => { const { width: w, height: h } = ev.nativeEvent.layout; if (Math.abs(w - area.w) > 0.5 || Math.abs(h - area.h) > 0.5) setArea({ w, h }); }}>
-        <Pressable onPress={open} accessibilityRole="button"
+        <Pressable ref={tileRef} collapsable={false} onPress={open} accessibilityRole="button"
           accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayText}. Opens the event`}
           style={({ pressed }) => [st.tile, { width: tileW, height: tileH }, pressed && st.dim]}>
           {picture ? (
@@ -244,7 +260,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
         </Pressable>
       </View>
       <Perforation width={tileW} />
-      <View style={[st.stub, { width: tileW }]}>
+      <View ref={stubRef} collapsable={false} style={[st.stub, { width: tileW }]}>
         <Pressable onPress={open} accessible={false} style={({ pressed }) => [st.stubRow, pressed && st.dim]}>
           <View accessible accessibilityLabel={`${kicker ? kicker.toLowerCase() + ', ' : ''}${dayText}, ${clock ? clockText(clock) : typed}`}>
             <Text style={st.stubKicker} numberOfLines={1}>{[kicker, dayText].filter(Boolean).join(' · ')}</Text>
@@ -258,8 +274,9 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
             {count > 0 ? <Text style={st.stubGoing}>{count} going</Text> : null}
           </View>
         </Pressable>
-        <Action e={e} />
+        <Action e={e} onRip={startRip} onRipFail={() => setRip(null)} timeText={clock ? clockText(clock) : typed} />
       </View>
+      {rip ? <RipOverlay ticket={rip} onClose={() => setRip(null)} onCancel={() => { setRip(null); cancelIn(); }} /> : null}
     </View>
   );
 }
@@ -293,31 +310,39 @@ function DateBig({ date, size }: { date: string; size: number }) {
 
 // The sign-up: I'M IN (or YOU'RE IN) with I'M OUT beside it, wired to the same sign-up the event page uses.
 // I'M OUT really cancels (and puts it back if the call fails); after it the page says YOU'RE OUT and offers I'M IN again.
-function Action({ e }: { e: EventItem }) {
-  const { openEvent, invites: answers, respondInvite } = useStore();
+function Action({ e, onRip, onRipFail, timeText }: { e: EventItem; onRip?: () => void; onRipFail?: () => void; timeText?: string }) {
+  const { openEvent, invites: answers, respondInvite, signup, setOut } = useStore();
   const invite = useMyInvites(true).find((v) => v.eventId === e.id);
   const r = useRsvp(e);
   if (e.signup === 'app' && r.blocked) return <Slab kind="ghost" label={r.state === 'cancelled' ? 'Cancelled' : r.state === 'past' ? 'Past' : r.state === 'soldout' ? 'Sold out' : 'Full'} disabled onPress={() => openEvent(e.id)} height={52} font={19} style={st.btn} accessibilityLabel={`${e.title}: ${r.state}`} />;
   if (e.signup !== 'app') return <Slab label="Details" onPress={() => openEvent(e.id)} height={52} font={19} style={st.btn} accessibilityLabel={`Details: ${e.title}`} />;
   const join = async () => {
-    // I'M IN is also the answer to an invitation to this event that is still waiting
-    if ((await r.imIn()) && invite && !(answers || {})[invite.id]) await respondInvite(invite.id, 'yes');
+    // I'M IN is also the answer to an invitation to this event that is still waiting; the ticket tears off at once
+    onRip?.();
+    const ok = await r.imIn();
+    if (!ok) { onRipFail?.(); return; }
+    if (invite && !(answers || {})[invite.id]) await respondInvite(invite.id, 'yes');
   };
+  // back to the two buttons: take the sign-up back (or the "I'm out") without marking anything
+  const undo = async () => { if (r.mine) await signup(e.id, false, r.date); setOut(r.key, false); };
+  if (r.mine || r.isOut) {
+    return (
+      <View style={st.btn}>
+        <View style={[st.strip, r.mine ? st.stripIn : st.stripOut]} accessible accessibilityLabel={r.mine ? `In: ${e.title}${timeText ? ', ' + timeText : ''}` : `Out: ${e.title}`}>
+          <Text style={[st.stripText, { color: r.mine ? C.blue : C.sub }]} numberOfLines={1}>{r.mine ? `IN${timeText ? ' · ' + timeText : ''}` : 'OUT'}</Text>
+          <Pressable onPress={undo} hitSlop={4} style={st.stripX} accessibilityRole="button" accessibilityLabel={r.mine ? `Cancel: I'm in for ${e.title}` : `Cancel: I'm out of ${e.title}`}>
+            <Icon name="x" size={20} color={C.ink} stroke={2.4} />
+          </Pressable>
+        </View>
+        {r.err ? <Text style={st.err} accessibilityLiveRegion="polite">{r.err}</Text> : null}
+      </View>
+    );
+  }
   return (
     <View style={st.btn}>
       <View style={st.btnRow}>
-        {r.mine ? (
-          <Slab kind="outline" icon="tick" label="You're in" onPress={() => openEvent(e.id)} height={52} font={19} style={st.btnMain} accessibilityLabel={`You're in: signed up for ${e.title}. Opens the event`} />
-        ) : r.isOut ? (
-          <Slab kind="ghost" label="You're out" onPress={() => openEvent(e.id)} height={52} font={19} style={st.btnMain} accessibilityLabel={`You're out of ${e.title}. Opens the event`} />
-        ) : (
-          <Slab label="I'm in" disabled={r.busy} onPress={join} height={52} font={19} style={st.btnMain} accessibilityLabel={`I'm in: sign up for ${e.title}`} />
-        )}
-        {r.isOut ? (
-          <Slab label="I'm in" disabled={r.busy} onPress={join} height={52} font={19} style={st.btnSide} accessibilityLabel={`I'm in after all: sign up for ${e.title}`} />
-        ) : (
-          <Slab kind="ghost" label="I'm out" disabled={r.busy} onPress={r.imOut} height={52} font={19} style={st.btnSide} accessibilityLabel={`I'm out: not coming to ${e.title}`} />
-        )}
+        <Slab label="I'm in" disabled={r.busy} onPress={join} height={52} font={19} style={st.btnMain} accessibilityLabel={`I'm in: sign up for ${e.title}`} />
+        <Slab kind="ghost" label="I'm out" disabled={r.busy} onPress={r.imOut} height={52} font={19} style={st.btnSide} accessibilityLabel={`I'm out: not coming to ${e.title}`} />
       </View>
       {r.err ? <Text style={st.err} accessibilityLiveRegion="polite">{r.err}</Text> : null}
     </View>
@@ -664,6 +689,11 @@ const st = StyleSheet.create({
   line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 6 },
   small: { marginTop: 8 },
   btn: { marginTop: 12, marginBottom: 0 },
+  strip: { height: 52, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 4, borderWidth: 1.5 },
+  stripIn: { borderColor: C.blue, backgroundColor: 'rgba(31,195,240,0.08)' },
+  stripOut: { borderColor: C.lineStrong, backgroundColor: 'transparent' },
+  stripText: { fontFamily: F.display, fontSize: 24, lineHeight: 28, textTransform: 'uppercase', paddingRight: 3, flexShrink: 1 },
+  stripX: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   btnMain: { flex: 62 },
   btnSide: { flex: 38 },
