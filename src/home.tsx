@@ -7,7 +7,7 @@ import { headerMetrics, homeIndicatorInset, tabBarTotal } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
-import { Band, BrushTag, ScrollCtx, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
+import { Band, ScrollCtx, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
@@ -28,12 +28,6 @@ const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
 // Where the tab bar's top is, measured up from the bottom inset: the real glass bar is 49 pt above it (769 on a 393x852 iPhone); the web imitation sits 88 pt above the screen bottom, whatever the inset.
-const TAG_ROW = 35 + 8; // the brush tag and the gap under it
-// The picture frame on Home is always the full content width. 'A': at most 4:5, a flyer shown whole (contain) on a flat lighter
-// navy tile. 'B': at most 1:1, a flyer filling the frame (cover) only when its shape is within 15% of the frame's, else contained
-// on the tile. A photograph or the date print fills the frame edge to edge either way. Change this one word to switch.
-const POSTER_FRAME = 'A' as 'A' | 'B';
-const FRAME_H = POSTER_FRAME === 'A' ? 1.25 : 1; // frame height as a share of its width, at most
 const BUTTON_GAP = 8; // the buttons end this far above the top of the bar
 const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
@@ -203,64 +197,80 @@ function Marker({ index, count, onNext }: { index: number; count: number; onNext
   );
 }
 
-// One event, one flyer: the tag, the picture as the hero, the title, one short line, one button. The poster is sized
-// from the screen width first (at least 62% of it), the page grows taller than the screen if it has to.
+// One event, one ticket: the flyer (or photo) on top as one big card, a dashed tear line, and under it the stub: the day
+// and the big time on the left, the title and who is going on the right, then I'M IN / I'M OUT. The page is exactly `height`
+// tall: the stub takes what it needs and the picture takes everything that is left, so the buttons never move.
+const KICKER_RE = /^(TONIGHT|TODAY|TOMORROW|HAPPENING NOW|STARTING SOON|THIS [A-Z]+|NEXT [A-Z]+)/;
 function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; now: number; width: number; height: number }) {
   const { openEvent, goingCount } = useStore();
   const win = useWindowDimensions();
+  const small = win.height < 740;
   const picture = eventPicture(e);
   const col = width;
   const ratio = useAspect(picture?.source, pictureFallback(picture?.kind));
   const open = () => openEvent(e.id);
-  const typed = (e.time || '').trim();
-  const clock = clockOf(typed);
-  const extraTime = typed && (!clock || prettyTime(typed) !== clockText(clock)) ? typed : ''; // the tag already says a plain start time
-  const line = [e.place, e.price].filter(Boolean).join(' · ');
-  const count = e.showGoing ? goingCount[goingKey(e)] ?? 0 : 0;
-  const manyDays = !!e.end && e.end !== e.start;
-  // one info line: where, how much, who for, anything the tag could not say, and how many are going
-  const lineText = [line || (manyDays ? dateRange(e) : ''), extraTime, audienceLabel(e), count > 0 ? `${count} going` : ''].filter(Boolean).join(' · ');
-  // The title takes one line when it can (the biggest of 34 / 30 / 27 / 26 that fits the column), else two lines at 26.
-  const fit = [30, 28].find((n) => capsWidth(e.title, n, 0.2) <= col - Math.ceil(n * 0.12) - 4);
-  const titleSize = fit ?? 24;
-  const titleStyle = { ...T.hero, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.02), paddingRight: Math.ceil(titleSize * 0.12) };
-  // The page is exactly `height` tall and laid out as a column pinned top and bottom: the tag row, then the picture area (it
-  // takes everything that is left), then the title, the info line and the buttons. The frame is the biggest 2:3 box the
-  // area allows (never wider than the column), centered in it; so there is no pool of empty space anywhere.
   const isPoster = !!picture && showsWhole(picture.kind, ratio);
-  // the tag never takes more than 72% of the column: its size steps down from 22 to 18 for a long label
-  const tagSize = [22, 21, 20, 19, 18].find((n) => capsWidth(tag, n, 0.8 * (n / 22)) + 40 <= col * 0.72) ?? 18;
+  const count = e.showGoing ? goingCount[goingKey(e)] ?? 0 : 0;
+  // the stub's words, all from the same occurrence logic as the rest of Home (the tag comes from whenWords / the spotlight)
+  const d = parseDay(e.start);
+  const dayText = `${['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()]}, ${dateRange(e)}`;
+  const kicker = KICKER_RE.exec(tag.toUpperCase())?.[1] ?? '';
+  const clock = clockOf(e.time);
+  const typed = (e.time || '').trim();
+  let bigTime = '', ampm = '';
+  if (clock) { const t = clockText(clock); bigTime = t.replace(/\s*[AP]M$/, ''); ampm = t.slice(-2); } else if (typed) bigTime = typed.toUpperCase(); else bigTime = dateRange(e).split(' ').slice(0, 2).join(' ');
+  const timeSize = small ? 48 : 64;
   const [area, setArea] = useState({ w: 0, h: 0 });
-  const guessH = Math.max(160, height - (TAG_ROW + 12 + (fit ? 34 : 60) + 26 + 12 + 52));
+  const guessH = Math.max(160, height - (small ? 150 : 176));
   const aw = area.w || col, ah = area.h || guessH;
-  // A poster is drawn at its own shape, as big as the area allows, bare (no panel, no bands), centered across and at the top;
-  // a photograph or the date print fills the area (cover), at most 2:3.
-  const panelW = Math.round(aw), panelH = Math.max(120, Math.floor(Math.min(ah, aw * FRAME_H)));
-  const fillsFrame = POSTER_FRAME === 'B' && Math.abs(ratio / (panelW / panelH) - 1) <= 0.15; // B: cover only a flyer shaped like the frame
+  const tileW = Math.round(aw), tileH = Math.max(120, Math.floor(Math.min(ah, aw * 1.5)));
   return (
     <View style={[st.page, { width, height }]}>
-      <BrushTag label={tag} size={tagSize} style={st.tag} />
       <View style={st.frameArea} onLayout={(ev) => { const { width: w, height: h } = ev.nativeEvent.layout; if (Math.abs(w - area.w) > 0.5 || Math.abs(h - area.h) > 0.5) setArea({ w, h }); }}>
-      <Pressable onPress={open} accessibilityRole="button"
-        accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
-        style={({ pressed }) => [st.panel, isPoster ? st.panelTile : !picture && st.panelType, { width: panelW, height: panelH }, pressed && st.dim]}>
-        {picture ? (
-          <Image source={picture.source} style={st.fill} resizeMode={isPoster && !fillsFrame ? 'contain' : 'cover'} />
-        ) : (
-          <View style={st.typeIn}>
-            <DateBig date={e.start} size={Math.max(110, Math.min(200, Math.round(panelH * 0.5)))} />
-            <View style={st.typeBar} />
-          </View>
-        )}
-        <CountChip n={galleryCount(e)} style={isPoster ? { top: undefined, bottom: 8, right: 8 } : undefined} />
-        {isPoster ? null : <View pointerEvents="none" style={st.panelEdge} />}
-      </Pressable>
+        <Pressable onPress={open} accessibilityRole="button"
+          accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayText}. Opens the event`}
+          style={({ pressed }) => [st.tile, { width: tileW, height: tileH }, pressed && st.dim]}>
+          {picture ? (
+            <Image source={picture.source} style={st.fill} resizeMode={isPoster ? 'contain' : 'cover'} />
+          ) : (
+            <View style={st.typeIn}>
+              <DateBig date={e.start} size={Math.max(110, Math.min(200, Math.round(tileH * 0.5)))} />
+              <View style={st.typeBar} />
+            </View>
+          )}
+          <CountChip n={galleryCount(e)} style={{ top: undefined, bottom: 8, right: 8 }} />
+        </Pressable>
       </View>
-      <Pressable onPress={open} accessible={false} style={({ pressed }) => pressed && st.dim}>
-        <Text style={[titleStyle, st.title]} numberOfLines={fit ? 1 : 2} accessibilityRole="button" accessibilityLabel={`${e.title}. ${tag.toLowerCase()}.`} accessibilityHint="Opens the event">{e.title}</Text>
-        {lineText ? <Text style={st.line} numberOfLines={1}>{lineText}</Text> : null}
-      </Pressable>
-      <Action e={e} />
+      <Perforation width={tileW} />
+      <View style={[st.stub, { width: tileW }]}>
+        <Pressable onPress={open} accessible={false} style={({ pressed }) => [st.stubRow, pressed && st.dim]}>
+          <View accessible accessibilityLabel={`${kicker ? kicker.toLowerCase() + ', ' : ''}${dayText}, ${clock ? clockText(clock) : typed}`}>
+            <Text style={st.stubKicker} numberOfLines={1}>{[kicker, dayText].filter(Boolean).join(' · ')}</Text>
+            <View style={st.timeRow}>
+              <Text style={[st.stubTime, { fontSize: timeSize, lineHeight: Math.ceil(timeSize * 0.93) }]} numberOfLines={1}>{bigTime}</Text>
+              {ampm ? <Text style={st.stubAmpm}>{ampm}</Text> : null}
+            </View>
+          </View>
+          <View style={st.stubRight}>
+            <Text style={st.stubTitle} numberOfLines={2} accessibilityRole="button" accessibilityHint="Opens the event">{e.title}</Text>
+            {count > 0 ? <Text style={st.stubGoing}>{count} going</Text> : null}
+          </View>
+        </Pressable>
+        <Action e={e} />
+      </View>
+    </View>
+  );
+}
+
+// The tear line between the picture and the stub: dashes in the page colour across a strip of the card colour, with a notch
+// bitten out of each end.
+function Perforation({ width }: { width: number }) {
+  const n = Math.max(4, Math.floor((width - 28) / 16));
+  return (
+    <View style={[st.perf, { width }]} pointerEvents="none">
+      <View style={st.perfDashes}>{Array.from({ length: n }, (_, i) => <View key={i} style={st.perfDash} />)}</View>
+      <View style={[st.notch, { left: -7 }]} />
+      <View style={[st.notch, { right: -7 }]} />
     </View>
   );
 }
@@ -631,8 +641,21 @@ const st = StyleSheet.create({
   barOn: { width: 18, backgroundColor: C.sub },
   markNum: { fontFamily: F.bold, fontSize: 11, lineHeight: 14, letterSpacing: 1.8, color: C.faint, textAlign: 'right', marginRight: -1.8 },
   // a flyer
-  page: { paddingTop: 12, overflow: 'hidden' }, // (room for the tag's tilt: its right end rises about 10 pt above its box)
-  tag: { alignSelf: 'flex-start', marginBottom: 8 },
+  page: { paddingTop: 4, overflow: 'hidden' },
+  tile: { borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  perf: { height: 14, backgroundColor: C.card, alignSelf: 'center', justifyContent: 'center' },
+  perfDashes: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  perfDash: { width: 10, height: 2, borderRadius: 1, backgroundColor: C.bg },
+  notch: { position: 'absolute', top: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: C.bg },
+  stub: { alignSelf: 'center', backgroundColor: C.card, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, paddingHorizontal: 14, paddingBottom: 14 },
+  stubRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  stubKicker: { fontFamily: F.bold, fontSize: 13, lineHeight: 16, letterSpacing: 1.4, color: C.orangeText, textTransform: 'uppercase' },
+  timeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  stubTime: { fontFamily: F.num, color: C.ink, paddingRight: 6 },
+  stubAmpm: { fontFamily: F.display, fontSize: 24, lineHeight: 28, color: C.orangeText, paddingRight: 4, paddingBottom: 2 },
+  stubRight: { flex: 1, minWidth: 0, alignItems: 'flex-end', paddingTop: 20 },
+  stubTitle: { fontFamily: F.display, fontSize: 20, lineHeight: 22, color: C.ink, textTransform: 'uppercase', textAlign: 'right', paddingRight: 3 },
+  stubGoing: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 4 },
   frameArea: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-start' },
   title: { marginTop: 12 },
   line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 6 },
