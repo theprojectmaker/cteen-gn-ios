@@ -3,7 +3,6 @@ import { everyWhileActive } from './ticker';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { headerMetrics } from './insets';
-import { Pill } from './glass';
 import { C, F, PREFS, numeral } from './theme';
 import Svg, { Path } from 'react-native-svg';
 import { Icon } from './icons';
@@ -63,10 +62,10 @@ export function ShabbatButton() {
   return (
     <Pressable onPress={() => setShabbatOpen(!shabbatOpen)} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 0, bottom: 0, left: 2, right: 2 }}
       accessibilityRole="button" accessibilityLabel="Shabbat times" accessibilityState={{ expanded: shabbatOpen }} accessibilityHint="Opens the candle lighting time">
-      <Pill style={st.btn} interactive>
+      <View style={st.btn}>
       <Animated.View pointerEvents="none" style={[st.glow, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.1, 0.38] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.3] }) }] }]} />
       <Candle size={28} />
-      </Pill>
+      </View>
     </Pressable>
   );
 }

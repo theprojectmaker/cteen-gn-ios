@@ -11,7 +11,6 @@ import { C, F, PREFS, R, SP, T, numeral } from './theme';
 import { Icon, challengeIcon } from './icons';
 import { wrapWindow } from './zmanim';
 import { WrapBanner, useWrapStatus } from './wrap';
-import { Pill, PillGroup } from './glass';
 import { ShabbatButton, ShabbatTab, useShabbatDay } from './shabbatTab';
 import { Avatar, Backdrop, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
 import { CHAPTER, challengeFits, doneThisPeriod, open, streak, useShabbat, useStore, type Alert } from './store';
@@ -90,7 +89,7 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       <Animated.ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
         style={st.fill}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingTop: barBottom + 16, paddingBottom: homeIndicatorInset(insets) + (Platform.OS === 'web' ? 122 : 49 + 32) }}
+        contentContainerStyle={{ paddingTop: barBottom + 16, paddingBottom: homeIndicatorInset(insets) + 49 + 32 }}
         scrollIndicatorInsets={{ top: barBottom }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -106,13 +105,8 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       </Animated.ScrollView>
       {/* pinned: once the page has scrolled, a soft fade to the page color under the status bar
           (at rest it is clear, so the glow of the backdrop shows whole), then the glass bar */}
-      <TopFade solid={barBottom - 6} height={barBottom - 6 + 24} scrollY={scrollY} />
-      {/* the real glass tab bar floats over content that scrolls under it; only the web imitation gets a very light fade */}
-      {Platform.OS === 'web' ? <BottomFade solid={0} height={homeIndicatorInset(insets) + 56 + 24} /> : null}
-      <View style={[st.pinned, { paddingTop: hm.shapeTop }]} pointerEvents="box-none">
-        <View style={st.barCol} pointerEvents="box-none">
-          <Header />
-        </View>
+      <View style={st.pinned} pointerEvents="box-none">
+        <Header top={insets.top} />
       </View>
       <ShabbatTab />
     </View>
@@ -157,23 +151,20 @@ function BottomFade({ solid, height }: { solid: number; height: number }) {
   );
 }
 
-// The top bar: separate floating pieces on one 44 pt row (flat translucent fills, no blur): the mark and name on the
-// left; the streak, the inbox bell, the Friday candle and your profile on the right.
-function Header() {
-  const win = useWindowDimensions();
-  const { show: candle } = useShabbatDay();
-  // on a narrow phone on Fridays the name makes way for the candle: the mark alone
-  const showName = !(win.width < 390 && candle);
+// The top bar: one solid full-width bar (no glass, no blur) that also covers the status bar area. Under the status bar,
+// one 52 pt row: the mark and the name on the left; the streak, the inbox bell, the Friday candle and your profile on the
+// right as plain buttons.
+function Header({ top }: { top: number }) {
   return (
-    <PillGroup style={st.hRow}>
-      <Pill style={st.pill}>
-      <View style={st.pillIn} accessible accessibilityLabel="CTeen Great Neck">
-        <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
-        {showName ? <Text style={st.topName} numberOfLines={1}>CTeen GN</Text> : null}
+    <View style={[st.solidBar, { paddingTop: top }]}>
+      <View style={st.hRow}>
+        <View style={st.brand} accessible accessibilityLabel="CTeen Great Neck">
+          <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
+          <Text style={st.topName} numberOfLines={1}>CTeen GN</Text>
+        </View>
+        <HeaderButtons />
       </View>
-      </Pill>
-      <HeaderButtons />
-    </PillGroup>
+    </View>
   );
 }
 
@@ -212,18 +203,18 @@ function HeaderButtons() {
               transform: [{ scaleX: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }, { scaleY: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }],
             }]} />
           ) : null}
-          <Pill style={st.chip} interactive>
+          <View style={st.chip}>
             <Icon name={challengeIcon(main)} size={18} color="#FF8D42" stroke={2.1} />
             <Text style={st.chipText}>{mine ? streak(main, checks) : 'Join'}</Text>
-          </Pill>
+          </View>
         </Pressable>
       ) : null}
       <ShabbatButton />
       <Pressable onPress={() => router.push('/inbox')} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 0, bottom: 0, left: 2, right: 2 }} accessibilityRole="button" accessibilityLabel={inboxUnread ? `Inbox, ${inboxUnread} new` : 'Inbox'}>
-        <Pill style={st.bell} interactive>
+        <View style={st.bell}>
           <Icon name="bell" size={22} color={C.ink} stroke={1.9} />
           {inboxUnread ? <View style={st.bellDot} /> : null}
-        </Pill>
+        </View>
       </Pressable>
       <Pressable onPress={() => router.push('/settings')} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 6, bottom: 6, left: 4, right: 6 }} accessibilityRole="button" accessibilityLabel="Profile and settings">
         <Avatar name={name} size={40} ring={2} />
@@ -334,16 +325,16 @@ const st = StyleSheet.create({
   // the header bar
   // No shadow under it: on the mockup the glow of the page carries on, undimmed, right below the bar.
   // floating pieces: flat translucent white, a hairline edge, fully round
-  hRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pill: { height: 44, borderRadius: 22, justifyContent: 'center' },
-  pillIn: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 14 },
-  hLogo: { width: 24, height: 32 },
+  hRow: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  solidBar: { backgroundColor: C.card, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: C.line, paddingHorizontal: 16 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  hLogo: { width: 26, height: 34 },
   logo: { width: 28, height: 36 },
-  bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   bellDot: { position: 'absolute', top: 9, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: C.orange, borderWidth: 2, borderColor: C.bg },
   topName: { fontFamily: F.display, fontSize: 18, lineHeight: 22, letterSpacing: 0.7, color: C.ink, textTransform: 'uppercase', paddingRight: 4 },
-  hBtns: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  chip: { height: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 12, paddingRight: 12 },
+  hBtns: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  chip: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8 },
   chipText: { fontFamily: F.display, fontSize: 20, lineHeight: 22, color: '#FF8D42', textTransform: 'uppercase', paddingRight: 4 },
   ring: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 1.5, borderColor: C.orangeText },
   tip: { position: 'absolute', top: 52, right: 0, backgroundColor: C.paper, borderRadius: R.chip, paddingHorizontal: 12, paddingVertical: 8, minWidth: 150, zIndex: 10 },

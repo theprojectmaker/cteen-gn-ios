@@ -28,7 +28,7 @@ const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
 // Where the tab bar's top is, measured up from the bottom inset: the real glass bar is 49 pt above it (769 on a 393x852 iPhone); the web imitation sits 88 pt above the screen bottom, whatever the inset.
-const barRise = (inset: number) => (Platform.OS === 'web' ? Math.max(40, 88 - inset) : 49);
+const barRise = (_inset: number) => 49; // the solid tab bar's own height; the home-indicator zone is `ind` below it
 const TAG_ROW = 35 + 8; // the brush tag and the gap under it
 const BUTTON_GAP = 10; // the buttons end this far above the top of the bar
 const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it

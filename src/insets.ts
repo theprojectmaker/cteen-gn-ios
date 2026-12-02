@@ -13,8 +13,7 @@ export function homeIndicatorInset(insets: { bottom: number }): number {
   return insets.bottom;
 }
 
-/** The top bar: one 44 pt row of floating pieces, 2 pt under the safe-area top. `bottom` is where the page content may start (before its own gap). */
+/** The top bar: one solid full-width bar. It covers the status bar area (safe-area top) and a 52 pt row under it; `bottom` is where the page content may start (before its own gap). */
 export function headerMetrics(insets: { top: number }): { shapeTop: number; shapeH: number; bottom: number; rowH: number } {
-  const shapeTop = insets.top + 2;
-  return { shapeTop, shapeH: 44, bottom: shapeTop + 44, rowH: 44 };
+  return { shapeTop: 0, shapeH: insets.top + 52, bottom: insets.top + 52, rowH: 52 };
 }

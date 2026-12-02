@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
-import { GlassContainer, GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { C } from './theme';
 
 // True on iOS 26+ where the system Liquid Glass material exists.
@@ -30,21 +30,6 @@ export function Glass({ style, children, interactive, tone = 'glass' }: { style?
   }
   return <View style={[style, tone === 'bar' ? bar : glass]}>{children}</View>;
 }
-
-/**
- * One floating header piece. Real Liquid Glass (interactive when it can be pressed) on iOS 26; anywhere else a flat
- * translucent fill with a hairline edge (no blur). Put several inside <PillGroup> and the system merges neighbours that
- * come within its spacing into one glass shape.
- */
-export function Pill({ style, children, interactive }: { style?: StyleProp<ViewStyle>; children?: React.ReactNode; interactive?: boolean }) {
-  if (LIQUID) return <GlassView glassEffectStyle="regular" colorScheme="dark" isInteractive={interactive} style={style}>{children}</GlassView>;
-  return <View style={[style, flatPill]}>{children}</View>;
-}
-export function PillGroup({ style, children, spacing = 8 }: { style?: StyleProp<ViewStyle>; children?: React.ReactNode; spacing?: number }) {
-  if (LIQUID) return <GlassContainer spacing={spacing} style={style}>{children}</GlassContainer>;
-  return <View style={style}>{children}</View>;
-}
-const flatPill: ViewStyle = { backgroundColor: 'rgba(255,255,255,0.09)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' };
 
 const WEB = Platform.OS === 'web';
 const glass: ViewStyle = {
