@@ -9,6 +9,7 @@ import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
 import { Band, ScrollCtx, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
+import { StreakChip } from './shell';
 import { setHeadline, shortWhen, tagFor } from './headline';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
@@ -24,7 +25,7 @@ import { nyDate, nyTime } from './zmanim';
 // Under the carousel the page carries on downward: your scoreboard, the newest posts, the menu,
 // and this Shabbat. A waiting invitation is a band above the carousel and nothing otherwise.
 const PAGES = 3;
-const DATE_ROW = 22; // the date line and the page marker above the carousel
+const DATE_ROW = 28; // the date line and the page marker above the carousel
 const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
@@ -95,7 +96,10 @@ export function Home() {
       </View>
       <View ref={wrap} style={st.dateRow}>
         <DateLine now={now} />
-        {count > 1 ? <Marker index={index} count={count} onNext={() => goTo((index + 1) % count)} /> : null}
+        <View style={st.dateRight}>
+          <StreakChip />
+          {count > 1 ? <Marker index={index} count={count} onNext={() => goTo((index + 1) % count)} /> : null}
+        </View>
       </View>
       <View onLayout={(ev) => { const w = Math.round(ev.nativeEvent.layout.width); if (w > 0 && w !== cw) setCw(w); }}>
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
@@ -630,6 +634,7 @@ const st = StyleSheet.create({
   shabTeenTime: { ...display(24, C.blue) },
   invites: { marginTop: 0, marginBottom: 12 },
   dateRow: { height: DATE_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dateRight: { flexDirection: 'row', alignItems: 'center', gap: 12, zIndex: 5 },
   dateLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   carousel: { overflow: 'hidden' },
   pagerScroll: { overflow: 'hidden' },

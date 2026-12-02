@@ -12,7 +12,7 @@ import { Icon, challengeIcon } from './icons';
 import { wrapWindow } from './zmanim';
 import { WrapBanner, useWrapStatus } from './wrap';
 import { ShabbatButton, ShabbatTab, useShabbatDay } from './shabbatTab';
-import { Avatar, Backdrop, hebrewDate, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
+import { Avatar, Backdrop, capsWidth, hebrewDate, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
 import { CHAPTER, challengeFits, doneThisPeriod, streak, upcoming, useShabbat, useStore, type Alert } from './store';
 import { shortWhen, tagFor, useHeadline } from './headline';
 import { spotlight } from './when';
@@ -174,13 +174,15 @@ function Header({ top }: { top: number }) {
   const dayLine = [d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }), hebrewDate(d)].filter(Boolean).join(' · ');
   const line1 = shown ? shown.line : 'TODAY';
   const line2 = shown ? shown.title : dayLine;
-  const narrow = win.width < 390;
+  // the title takes the biggest size (20 down to 15) at which the whole name fits the room the bar leaves it
+  const [tw, setTw] = useState(0);
+  const size = tw ? ([20, 19, 18, 17, 16, 15].find((n) => capsWidth(line2, n, 0.2) + Math.ceil(n * 0.12) + 2 <= tw) ?? 15) : 18;
   const body = (
     <>
       <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
-      <View style={st.hText}>
+      <View style={st.hText} onLayout={(ev) => { const w = Math.floor(ev.nativeEvent.layout.width); if (w !== tw) setTw(w); }}>
         <Text style={st.hKicker} numberOfLines={1}>{line1}</Text>
-        <Text style={[st.hTitle, narrow && { fontSize: 17, lineHeight: 20 }]} numberOfLines={1}>{line2}</Text>
+        <Text style={[st.hTitle, { fontSize: size, lineHeight: size + 3 }]} numberOfLines={1}>{line2}</Text>
       </View>
     </>
   );
@@ -198,9 +200,9 @@ function Header({ top }: { top: number }) {
   );
 }
 
-// The streak chip (opens the main challenge, with a one-time tip) and the profile circle (settings).
-function HeaderButtons() {
-  const { content, name, checks, joined, tipSeen, hideTip, gender, inboxUnread } = useStore();
+// The streak chip (opens the main challenge, with a one-time tip). It lives in Home's date row, not in the top bar.
+export function StreakChip() {
+  const { content, checks, joined, tipSeen, hideTip, gender } = useStore();
   const live = content.challenges.filter((c) => c.active && challengeFits(c, gender));
   const main = live.find((c) => c.id === 'tefillin') ?? live[0];
   const mine = !!main && joined.includes(main.id);
@@ -222,23 +224,37 @@ function HeaderButtons() {
     const timer = setTimeout(hideTip, 9000);
     return () => clearTimeout(timer);
   }, [main?.id, tipSeen]);
-  const openIt = () => { hideTip(); if (main) router.push(`/challenge/${main.id}`); };
+  if (!main) return null;
+  const openIt = () => { hideTip(); router.push(`/challenge/${main.id}`); };
   return (
-    <View style={st.hBtns}>
-      {main ? (
-        <Pressable onPress={openIt} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 8, bottom: 8, left: 6, right: 4 }} accessibilityRole="button" accessibilityLabel={mine ? `${main.title}, ${streak(main, checks)} in a row` : `Join ${main.title}`}>
-          {due && !PREFS.reduceMotion ? (
-            <Animated.View pointerEvents="none" style={[st.ring, {
-              opacity: pulse.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.75, 0] }),
-              transform: [{ scaleX: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }, { scaleY: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }],
-            }]} />
-          ) : null}
-          <View style={st.chip}>
-            <Icon name={challengeIcon(main)} size={18} color="#FF8D42" stroke={2.1} />
-            <Text style={st.chipText}>{mine ? streak(main, checks) : 'Join'}</Text>
-          </View>
+    <View style={st.streakWrap}>
+      <Pressable onPress={openIt} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={mine ? `${main.title}, ${streak(main, checks)} in a row` : `Join ${main.title}`}>
+        {due && !PREFS.reduceMotion ? (
+          <Animated.View pointerEvents="none" style={[st.ring, {
+            opacity: pulse.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.75, 0] }),
+            transform: [{ scaleX: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }, { scaleY: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }],
+          }]} />
+        ) : null}
+        <View style={st.chip}>
+          <Icon name={challengeIcon(main)} size={16} color="#FF8D42" stroke={2.1} />
+          <Text style={st.chipText}>{mine ? streak(main, checks) : 'Join'}</Text>
+        </View>
+      </Pressable>
+      {!tipSeen ? (
+        <Pressable onPress={openIt} style={st.tip} accessibilityRole="button" accessibilityLabel={`New: ${main.title}`}>
+          <View style={st.tipArrow} />
+          <Text style={st.tipText}>{main.title}</Text>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+// The right side of the top bar: the Friday candle, the inbox bell and your profile.
+function HeaderButtons() {
+  const { name, inboxUnread } = useStore();
+  return (
+    <View style={st.hBtns}>
       <ShabbatButton />
       <Pressable onPress={() => router.push('/inbox')} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 0, bottom: 0, left: 2, right: 2 }} accessibilityRole="button" accessibilityLabel={inboxUnread ? `Inbox, ${inboxUnread} new` : 'Inbox'}>
         <View style={st.bell}>
@@ -249,12 +265,6 @@ function HeaderButtons() {
       <Pressable onPress={() => router.push('/settings')} style={({ pressed }) => pressed && { opacity: 0.6 }} hitSlop={{ top: 6, bottom: 6, left: 4, right: 6 }} accessibilityRole="button" accessibilityLabel="Profile and settings">
         <Avatar name={name} size={40} ring={2} />
       </Pressable>
-      {main && !tipSeen ? (
-        <Pressable onPress={openIt} style={st.tip} accessibilityRole="button" accessibilityLabel={`New: ${main.title}`}>
-          <View style={st.tipArrow} />
-          <Text style={st.tipText}>{main.title}</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -367,11 +377,12 @@ const st = StyleSheet.create({
   bellDot: { position: 'absolute', top: 9, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: C.orange, borderWidth: 2, borderColor: C.bg },
   topName: { fontFamily: F.display, fontSize: 18, lineHeight: 22, letterSpacing: 0.7, color: C.ink, textTransform: 'uppercase', paddingRight: 4 },
   hBtns: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  chip: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8 },
-  chipText: { fontFamily: F.display, fontSize: 20, lineHeight: 22, color: '#FF8D42', textTransform: 'uppercase', paddingRight: 4 },
-  ring: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 1.5, borderColor: C.orangeText },
-  tip: { position: 'absolute', top: 46, right: 0, backgroundColor: C.paper, borderRadius: R.chip, paddingHorizontal: 12, paddingVertical: 8, minWidth: 150, zIndex: 10 },
-  tipArrow: { position: 'absolute', top: -5, right: 66, width: 12, height: 12, backgroundColor: C.paper, transform: [{ rotate: '45deg' }] },
+  chip: { height: 28, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)' },
+  streakWrap: { alignItems: 'flex-end' },
+  chipText: { fontFamily: F.display, fontSize: 18, lineHeight: 20, color: '#FF8D42', textTransform: 'uppercase', paddingRight: 4 },
+  ring: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 14, borderWidth: 1.5, borderColor: C.orangeText },
+  tip: { position: 'absolute', top: 36, right: 0, backgroundColor: C.paper, borderRadius: R.chip, paddingHorizontal: 12, paddingVertical: 8, minWidth: 150, zIndex: 10 },
+  tipArrow: { position: 'absolute', top: -5, right: 26, width: 12, height: 12, backgroundColor: C.paper, transform: [{ rotate: '45deg' }] },
   tipText: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.night },
   // banners
   banner: { marginBottom: 16 },
