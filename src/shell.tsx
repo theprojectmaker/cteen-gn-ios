@@ -12,8 +12,10 @@ import { Icon, challengeIcon } from './icons';
 import { wrapWindow } from './zmanim';
 import { WrapBanner, useWrapStatus } from './wrap';
 import { ShabbatButton, ShabbatTab, useShabbatDay } from './shabbatTab';
-import { Avatar, Backdrop, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
-import { CHAPTER, challengeFits, doneThisPeriod, open, streak, useShabbat, useStore, type Alert } from './store';
+import { Avatar, Backdrop, hebrewDate, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
+import { CHAPTER, challengeFits, doneThisPeriod, streak, upcoming, useShabbat, useStore, type Alert } from './store';
+import { shortWhen, tagFor, useHeadline } from './headline';
+import { spotlight } from './when';
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -152,16 +154,44 @@ function BottomFade({ solid, height }: { solid: number; height: number }) {
 }
 
 // The top bar: one solid full-width bar (no glass, no blur) that also covers the status bar area. Under the status bar,
-// one 44 pt row: the mark and the name on the left; the streak, the inbox bell, the Friday candle and your profile on the
-// right as plain buttons.
+// one 44 pt row: the mark and the next event (the one on Home's current page, or the next coming up on the other tabs: when
+// it is, over its name; tap it to open the event), then the streak, the inbox bell, the Friday candle and your profile.
 function Header({ top }: { top: number }) {
+  const { content, fits, openEvent } = useStore();
+  const win = useWindowDimensions();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => everyWhileActive(() => setNow(Date.now()), 60000), []);
+  const live = useHeadline();
+  const next = React.useMemo(() => {
+    const list = upcoming(content.events).filter(fits);
+    const spot = spotlight(list, now);
+    const e = spot?.event ?? list[0];
+    if (!e) return null;
+    return { id: e.id, title: e.title, line: shortWhen(spot?.tag ?? tagFor(e, now)) };
+  }, [content.events, fits, now]);
+  const shown = live ?? next;
+  const d = new Date(now);
+  const dayLine = [d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }), hebrewDate(d)].filter(Boolean).join(' · ');
+  const line1 = shown ? shown.line : 'TODAY';
+  const line2 = shown ? shown.title : dayLine;
+  const narrow = win.width < 390;
+  const body = (
+    <>
+      <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
+      <View style={st.hText}>
+        <Text style={st.hKicker} numberOfLines={1}>{line1}</Text>
+        <Text style={[st.hTitle, narrow && { fontSize: 17, lineHeight: 20 }]} numberOfLines={1}>{line2}</Text>
+      </View>
+    </>
+  );
   return (
     <View style={[st.solidBar, { paddingTop: top }]}>
       <View style={st.hRow}>
-        <View style={st.brand} accessible accessibilityLabel="CTeen Great Neck">
-          <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
-          <Text style={st.topName} numberOfLines={1}>CTeen GN</Text>
-        </View>
+        {shown ? (
+          <Pressable onPress={() => openEvent(shown.id)} style={({ pressed }) => [st.brand, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`Next: ${shown.title} ${shown.line.toLowerCase()}`}>{body}</Pressable>
+        ) : (
+          <View style={st.brand} accessible accessibilityLabel={`${line1}. ${line2}`}>{body}</View>
+        )}
         <HeaderButtons />
       </View>
     </View>
@@ -327,7 +357,10 @@ const st = StyleSheet.create({
   // floating pieces: flat translucent white, a hairline edge, fully round
   hRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   solidBar: { backgroundColor: C.card, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: C.line, paddingHorizontal: 16 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brand: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  hText: { flex: 1, minWidth: 0 },
+  hKicker: { fontFamily: F.bold, fontSize: 12, lineHeight: 15, letterSpacing: 2.1, color: C.orangeText, textTransform: 'uppercase' },
+  hTitle: { fontFamily: F.display, fontSize: 20, lineHeight: 23, letterSpacing: 0.2, color: C.ink, textTransform: 'uppercase', paddingRight: 3 },
   hLogo: { width: 26, height: 34 },
   logo: { width: 28, height: 36 },
   bell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

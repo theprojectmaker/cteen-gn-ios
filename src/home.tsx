@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { everyWhileActive } from './ticker';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { AppState, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { headerMetrics, homeIndicatorInset, tabBarTotal } from './insets';
@@ -9,6 +9,7 @@ import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
 import { Band, ScrollCtx, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
+import { setHeadline, shortWhen, tagFor } from './headline';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
 import { audienceLabel } from './ui';
@@ -74,6 +75,15 @@ export function Home() {
   useEffect(() => { if (index > count - 1) { setIndex(0); scroller.current?.scrollTo({ x: 0, animated: false }); } }, [count]);
   // a new first page (the data arrived, or the day turned) starts the carousel afresh, at its first page
   useEffect(() => { setIndex(0); }, [pages[0]?.id]);
+  // tell the top bar which event this page shows (only while Home is the tab on screen)
+  const focused = useIsFocused();
+  useEffect(() => {
+    const e = focused ? pages[Math.min(index, pages.length - 1)] : undefined;
+    if (!e) { setHeadline(null); return; }
+    const tag = index === 0 && e.id === spot?.event.id && spot?.tag ? spot.tag : tagFor(e, now);
+    setHeadline({ id: e.id, title: e.title, line: shortWhen(tag) });
+  }, [focused, pages, index, now, spot?.tag, spot?.event.id]);
+  useEffect(() => () => setHeadline(null), []);
   const goTo = (i: number) => { setIndex(i); scroller.current?.scrollTo({ x: i * cw, animated: !PREFS.reduceMotion }); };
 
   return (
@@ -171,18 +181,6 @@ function Carousel({ pages, spotTag, spotId, now, width, height, scroller, index,
       </ScrollView>
     </View>
   );
-}
-
-// The words on a page's brush tag. A weekly event whose session is over for now (so its next date is a week
-// away) says "NEXT SUNDAY · DEC 6, 10:00 AM" instead of just the date.
-function tagFor(e: EventItem, now: number): string {
-  if (e.repeat === 'weekly' && daysAway(e.start, now) >= 6) {
-    const d = parseDay(e.start);
-    const clock = clockOf(e.time);
-    const day = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][d.getDay()];
-    return `NEXT ${day}${clock ? ' · ' + clockText(clock) : ' · ' + dateRange(e)}`; // (the date is on the date line and the event page)
-  }
-  return whenWords(e, now);
 }
 
 // The page marker: slanted bars (the current one wide and cyan) and "1/3". Tapping it goes to the next page.
