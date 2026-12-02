@@ -91,8 +91,8 @@ export function Home() {
       <View onLayout={(ev) => { const w = Math.round(ev.nativeEvent.layout.width); if (w > 0 && w !== cw) setCw(w); }}>
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
-      {/* Nothing below the page may show behind the glass tab bar at rest: start well below it, then reveal each section as it scrolls up */}
-      <View style={{ height: tabBarTotal(ind) + 24 }} />
+      {/* the next section starts one normal gap after the page; at rest that is still under the solid tab bar, so nothing of it shows */}
+      <View style={{ height: 24 }} />
       {main ? (
         <>
           <Scoreboard ch={main} />
@@ -365,21 +365,8 @@ function Scoreboard({ ch, style }: { ch: Challenge; style?: StyleProp<ViewStyle>
   // today's bar is outlined while today can still be done (or has not opened yet)
   const pending = mine && !done && !complete && (state === 'open' || state === 'before');
   const number = !mine ? ch.goal : Math.min(ch.goal, pending ? count + 1 : count);
-  if (out) {
-    // put out of the challenge (only when the server says so): a big red X where the day count was,
-    // no clock and no SNAP. It sits below the carousel, so it never shows above the tab bar at rest.
-    return (
-      <Band group onPress={card.open} style={[st.status, style]}>
-        <View style={st.outRow} accessible accessibilityRole="button" accessibilityLabel={`${ch.title}. You're out. Back in for the next one.`}>
-          <View style={st.outX}><Icon name="x" size={30} color={C.red} stroke={3.4} /></View>
-          <View style={st.outText}>
-            <Text style={st.outWord}>Out</Text>
-            <Text style={st.outLine}>Back in for the next one.</Text>
-          </View>
-        </View>
-      </Band>
-    );
-  }
+  // put out of the challenge (3 missed days, only when the server says so): no card at all
+  if (out) return null;
   return (
     <Band group onPress={card.open} style={[st.status, style]}>
       <View style={st.scoreTop}>
@@ -629,11 +616,6 @@ const st = StyleSheet.create({
   shabTeen: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line },
   shabTeenLabel: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: C.ink },
   shabTeenTime: { ...display(24, C.blue) },
-  outRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  outX: { width: 56, height: 56, borderRadius: 28, borderWidth: 3, borderColor: C.red, alignItems: 'center', justifyContent: 'center' },
-  outText: { flex: 1, minWidth: 0 },
-  outWord: { ...display(38, C.red) },
-  outLine: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
   invites: { marginTop: 0, marginBottom: 12 },
   dateRow: { height: DATE_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dateLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
