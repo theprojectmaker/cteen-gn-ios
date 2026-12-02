@@ -29,6 +29,11 @@ const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
 // Where the tab bar's top is, measured up from the bottom inset: the real glass bar is 49 pt above it (769 on a 393x852 iPhone); the web imitation sits 88 pt above the screen bottom, whatever the inset.
 const TAG_ROW = 35 + 8; // the brush tag and the gap under it
+// The picture frame on Home is always the full content width. 'A': at most 4:5, a flyer shown whole (contain) on a flat lighter
+// navy tile. 'B': at most 1:1, a flyer filling the frame (cover) only when its shape is within 15% of the frame's, else contained
+// on the tile. A photograph or the date print fills the frame edge to edge either way. Change this one word to switch.
+const POSTER_FRAME = 'A' as 'A' | 'B';
+const FRAME_H = POSTER_FRAME === 'A' ? 1.25 : 1; // frame height as a share of its width, at most
 const BUTTON_GAP = 8; // the buttons end this far above the top of the bar
 const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
@@ -230,18 +235,17 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const aw = area.w || col, ah = area.h || guessH;
   // A poster is drawn at its own shape, as big as the area allows, bare (no panel, no bands), centered across and at the top;
   // a photograph or the date print fills the area (cover), at most 2:3.
-  const posterW = Math.floor(Math.min(aw, ah * ratio)), posterH = Math.floor(posterW / ratio);
-  const panelW = isPoster ? posterW : Math.round(aw), panelH = isPoster ? posterH : Math.max(120, Math.floor(Math.min(ah, aw * 1.5)));
-  const imgW = panelW, imgH = panelH;
+  const panelW = Math.round(aw), panelH = Math.max(120, Math.floor(Math.min(ah, aw * FRAME_H)));
+  const fillsFrame = POSTER_FRAME === 'B' && Math.abs(ratio / (panelW / panelH) - 1) <= 0.15; // B: cover only a flyer shaped like the frame
   return (
     <View style={[st.page, { width, height }]}>
       <BrushTag label={tag} size={tagSize} style={st.tag} />
       <View style={st.frameArea} onLayout={(ev) => { const { width: w, height: h } = ev.nativeEvent.layout; if (Math.abs(w - area.w) > 0.5 || Math.abs(h - area.h) > 0.5) setArea({ w, h }); }}>
       <Pressable onPress={open} accessibilityRole="button"
         accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayAndTime(e, now).day.toLowerCase()}. Opens the event`}
-        style={({ pressed }) => [st.panel, isPoster ? st.panelBare : !picture && st.panelType, { width: panelW, height: panelH }, pressed && st.dim]}>
+        style={({ pressed }) => [st.panel, isPoster ? st.panelTile : !picture && st.panelType, { width: panelW, height: panelH }, pressed && st.dim]}>
         {picture ? (
-          isPoster ? <Image source={picture.source} style={{ width: imgW, height: Math.min(imgH, panelH) }} resizeMode="contain" /> : <Image source={picture.source} style={st.fill} resizeMode="cover" />
+          <Image source={picture.source} style={st.fill} resizeMode={isPoster && !fillsFrame ? 'contain' : 'cover'} />
         ) : (
           <View style={st.typeIn}>
             <DateBig date={e.start} size={Math.max(110, Math.min(200, Math.round(panelH * 0.5)))} />
@@ -643,6 +647,7 @@ const st = StyleSheet.create({
   panelEdge: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: R.photo, borderWidth: 1, borderColor: C.printEdge },
   fill: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   panelBare: { backgroundColor: 'transparent' },
+  panelTile: { backgroundColor: C.card, borderRadius: 12 },
   posterPad: { padding: 12 },
   typeIn: { alignSelf: 'stretch', flex: 1, padding: 16, justifyContent: 'space-between' },
   typeBar: { width: 28, height: 5, borderRadius: 1.5, backgroundColor: C.blue, transform: [{ skewX: '-16deg' }] },
