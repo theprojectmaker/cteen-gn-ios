@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Tabs } from 'expo-router/js-tabs';
 import { C } from './theme';
-import { homeIndicatorInset } from './insets';
+import { TAB_CONTENT, homeIndicatorInset, tabBarPad } from './insets';
 import { useStore } from './store';
 
 const ITEMS: Record<string, { label: string; icon: React.ReactNode }> = {
@@ -16,7 +16,7 @@ const ITEMS: Record<string, { label: string; icon: React.ReactNode }> = {
 };
 
 type BarProps = { state: { index: number; routes: { key: string; name: string }[] }; navigation: { navigate: (name: string) => void } };
-export const TAB_H = 44; // the bar's own height; the home-indicator zone sits under it
+const TAB_H = TAB_CONTENT; // the tabs' own area; only a small strip (tabBarPad) sits under it
 
 function TabIcon({ children, color }: { children: React.ReactNode; color: string }) {
   return (
@@ -35,7 +35,7 @@ function SolidBar({ state, navigation }: BarProps) {
   const ind = homeIndicatorInset(insets);
   const routes = state.routes.filter((r) => ITEMS[r.name]);
   return (
-    <View style={[st.bar, { height: TAB_H + ind, paddingBottom: ind }]}>
+    <View style={[st.bar, { height: TAB_H + tabBarPad(ind), paddingBottom: tabBarPad(ind) }]}>
       <View style={st.row}>
         {routes.map((r, i) => {
           const item = ITEMS[r.name];

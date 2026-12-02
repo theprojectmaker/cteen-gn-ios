@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { everyWhileActive } from './ticker';
 import { Animated, AppState, Easing, Image, Platform, Pressable, RefreshControl, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { headerMetrics, homeIndicatorInset } from './insets';
+import { headerMetrics, homeIndicatorInset, tabBarTotal } from './insets';
 import { router, useFocusEffect } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
@@ -89,7 +89,7 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       <Animated.ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
         style={st.fill}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingTop: barBottom + 8, paddingBottom: homeIndicatorInset(insets) + 44 + 16 }}
+        contentContainerStyle={{ paddingTop: barBottom + 8, paddingBottom: tabBarTotal(homeIndicatorInset(insets)) + 16 }}
         scrollIndicatorInsets={{ top: barBottom }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}

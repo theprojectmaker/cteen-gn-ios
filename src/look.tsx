@@ -164,7 +164,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type AccessibilityState, type ImageSourcePropType, type ScrollViewProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { homeIndicatorInset } from './insets';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { C, F, PREFS, R, SH, SP, T, display, numeral, upright } from './theme';
 import { brushPath } from './brush';

@@ -3,7 +3,7 @@ import { everyWhileActive } from './ticker';
 import { router } from 'expo-router';
 import { AppState, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { headerMetrics, homeIndicatorInset } from './insets';
+import { headerMetrics, homeIndicatorInset, tabBarTotal } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
 import { challengeFits, goingKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
@@ -28,7 +28,6 @@ const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
 // Where the tab bar's top is, measured up from the bottom inset: the real glass bar is 49 pt above it (769 on a 393x852 iPhone); the web imitation sits 88 pt above the screen bottom, whatever the inset.
-const barRise = (_inset: number) => 44; // the solid tab bar's own height; the home-indicator zone is `ind` below it
 const TAG_ROW = 35 + 8; // the brush tag and the gap under it
 const BUTTON_GAP = 8; // the buttons end this far above the top of the bar
 const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it
@@ -67,7 +66,7 @@ export function Home() {
   useEffect(() => { const t = setTimeout(measure, 150); return () => clearTimeout(t); }, [liveAlert, now, bandH, win.height]);
   const baseTop = headerMetrics(insets).bottom + 8; // the date row's place with no banner above it: the page can never start higher than this
   const top = Math.max(baseTop, startY); // a banner above (live alert, Shabbat) legitimately pushes it lower; the first frame uses the base
-  const visible = Math.max(340, win.height - top - ind - barRise(ind) - BUTTON_GAP - (invites.length ? bandH : 0));
+  const visible = Math.max(340, win.height - top - tabBarTotal(ind) - BUTTON_GAP - (invites.length ? bandH : 0));
   const pageH = visible - DATE_ROW - HINT_ROW;
   // which page the carousel is on (the marker beside the date changes it too)
   const scroller = useRef<ScrollView>(null);
@@ -93,7 +92,7 @@ export function Home() {
         <Carousel pages={pages} spotTag={spot?.tag} spotId={spot?.event.id} now={now} width={cw} height={pageH} scroller={scroller} index={index} onIndex={setIndex} />
       </View>
       {/* Nothing below the page may show behind the glass tab bar at rest: start well below it, then reveal each section as it scrolls up */}
-      <View style={{ height: ind + barRise(ind) + 24 }} />
+      <View style={{ height: tabBarTotal(ind) + 24 }} />
       {main ? (
         <>
           <Scoreboard ch={main} />

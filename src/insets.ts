@@ -23,3 +23,12 @@ export function headerMetrics(insets: { top: number }): { shapeTop: number; shap
   const topPad = insets.top >= 47 ? insets.top - 10 : insets.top;
   return { shapeTop: 0, shapeH: topPad + 44, bottom: topPad + 44, rowH: 44, topPad };
 }
+
+/**
+ * The solid tab bar: its tabs sit in a 50 pt area, with only a small strip under them (about a third of the home-indicator
+ * zone, never under 8 pt), so the icons and labels sit near the bottom edge while the bar's fill still runs to the very
+ * bottom. The indicator itself (about 5 pt tall, 8 pt up from the edge) stays clear of the labels.
+ */
+export const TAB_CONTENT = 50;
+export const tabBarPad = (inset: number): number => Math.max(Math.round(inset * 0.35), 8);
+export const tabBarTotal = (inset: number): number => TAB_CONTENT + tabBarPad(inset);
