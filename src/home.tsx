@@ -28,9 +28,9 @@ const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
 // Where the tab bar's top is, measured up from the bottom inset: the real glass bar is 49 pt above it (769 on a 393x852 iPhone); the web imitation sits 88 pt above the screen bottom, whatever the inset.
-const barRise = (_inset: number) => 49; // the solid tab bar's own height; the home-indicator zone is `ind` below it
+const barRise = (_inset: number) => 44; // the solid tab bar's own height; the home-indicator zone is `ind` below it
 const TAG_ROW = 35 + 8; // the brush tag and the gap under it
-const BUTTON_GAP = 10; // the buttons end this far above the top of the bar
+const BUTTON_GAP = 8; // the buttons end this far above the top of the bar
 const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
@@ -65,7 +65,7 @@ export function Home() {
   const scrollAt = React.useContext(ScrollCtx)?.at;
   const measure = () => wrap.current?.measureInWindow((_x, y) => { const at = Math.round(y + (scrollAt?.current ?? 0) - bandH); if (Number.isFinite(at) && Math.abs(at - startY) > 3) setStartY(at); });
   useEffect(() => { const t = setTimeout(measure, 150); return () => clearTimeout(t); }, [liveAlert, now, bandH, win.height]);
-  const baseTop = headerMetrics(insets).bottom + 16; // the date row's place with no banner above it: the page can never start higher than this
+  const baseTop = headerMetrics(insets).bottom + 8; // the date row's place with no banner above it: the page can never start higher than this
   const top = Math.max(baseTop, startY); // a banner above (live alert, Shabbat) legitimately pushes it lower; the first frame uses the base
   const visible = Math.max(340, win.height - top - ind - barRise(ind) - BUTTON_GAP - (invites.length ? bandH : 0));
   const pageH = visible - DATE_ROW - HINT_ROW;

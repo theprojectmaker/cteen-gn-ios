@@ -89,7 +89,7 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       <Animated.ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
         style={st.fill}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingTop: barBottom + 16, paddingBottom: homeIndicatorInset(insets) + 49 + 32 }}
+        contentContainerStyle={{ paddingTop: barBottom + 8, paddingBottom: homeIndicatorInset(insets) + 44 + 16 }}
         scrollIndicatorInsets={{ top: barBottom }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -106,7 +106,7 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       {/* pinned: once the page has scrolled, a soft fade to the page color under the status bar
           (at rest it is clear, so the glow of the backdrop shows whole), then the glass bar */}
       <View style={st.pinned} pointerEvents="box-none">
-        <Header top={insets.top} />
+        <Header top={hm.topPad} />
       </View>
       <ShabbatTab />
     </View>
@@ -152,7 +152,7 @@ function BottomFade({ solid, height }: { solid: number; height: number }) {
 }
 
 // The top bar: one solid full-width bar (no glass, no blur) that also covers the status bar area. Under the status bar,
-// one 52 pt row: the mark and the name on the left; the streak, the inbox bell, the Friday candle and your profile on the
+// one 44 pt row: the mark and the name on the left; the streak, the inbox bell, the Friday candle and your profile on the
 // right as plain buttons.
 function Header({ top }: { top: number }) {
   return (
@@ -325,7 +325,7 @@ const st = StyleSheet.create({
   // the header bar
   // No shadow under it: on the mockup the glow of the page carries on, undimmed, right below the bar.
   // floating pieces: flat translucent white, a hairline edge, fully round
-  hRow: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  hRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   solidBar: { backgroundColor: C.card, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: C.line, paddingHorizontal: 16 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   hLogo: { width: 26, height: 34 },
@@ -337,7 +337,7 @@ const st = StyleSheet.create({
   chip: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8 },
   chipText: { fontFamily: F.display, fontSize: 20, lineHeight: 22, color: '#FF8D42', textTransform: 'uppercase', paddingRight: 4 },
   ring: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 1.5, borderColor: C.orangeText },
-  tip: { position: 'absolute', top: 52, right: 0, backgroundColor: C.paper, borderRadius: R.chip, paddingHorizontal: 12, paddingVertical: 8, minWidth: 150, zIndex: 10 },
+  tip: { position: 'absolute', top: 46, right: 0, backgroundColor: C.paper, borderRadius: R.chip, paddingHorizontal: 12, paddingVertical: 8, minWidth: 150, zIndex: 10 },
   tipArrow: { position: 'absolute', top: -5, right: 66, width: 12, height: 12, backgroundColor: C.paper, transform: [{ rotate: '45deg' }] },
   tipText: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.night },
   // banners

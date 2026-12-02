@@ -16,7 +16,7 @@ const ITEMS: Record<string, { label: string; icon: React.ReactNode }> = {
 };
 
 type BarProps = { state: { index: number; routes: { key: string; name: string }[] }; navigation: { navigate: (name: string) => void } };
-export const TAB_H = 49; // the bar's own height; the home-indicator zone sits under it
+export const TAB_H = 44; // the bar's own height; the home-indicator zone sits under it
 
 function TabIcon({ children, color }: { children: React.ReactNode; color: string }) {
   return (
@@ -44,7 +44,7 @@ function SolidBar({ state, navigation }: BarProps) {
           const tint = on ? C.blue : C.tabIcon;
           return (
             <Pressable key={r.key} onPress={() => navigation.navigate(r.name)} style={st.tab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={badge ? `${item.label}, ${badge} new` : item.label}>
-              <View style={{ alignItems: 'center', gap: 3 }}>
+              <View style={{ alignItems: 'center', gap: 2 }}>
                 <View>
                   <TabIcon color={tint}>{item.icon}</TabIcon>
                   {badge ? <View style={st.badge}><Text style={st.badgeText}>{badge > 9 ? '9+' : badge}</Text></View> : null}
