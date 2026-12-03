@@ -228,14 +228,12 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const tileRef = useRef<View>(null);
   const stubRef = useRef<View>(null);
   const [rip, setRip] = useState<Ticket | null>(null);
-  const { signup, setOut } = useStore();
   const startRip = () => {
     if (!tileRef.current || !stubRef.current) return;
     tileRef.current.measureInWindow((tx, ty, tw, th) => stubRef.current?.measureInWindow((sx, sy, sw, sh) => {
-      setRip({ tile: { x: tx, y: ty, w: tw, h: th }, stub: { x: sx, y: sy, w: sw, h: sh }, source: picture ? picture.source : null, whole: isPoster, kicker, dayText, bigTime, ampm, title: e.title, place: (e.place || '').trim(), going: count });
+      setRip({ event: e, tile: { x: tx, y: ty, w: tw, h: th }, stub: { x: sx, y: sy, w: sw, h: sh }, source: picture ? picture.source : null, whole: isPoster, kicker, dayText, bigTime, ampm, title: e.title, place: (e.place || '').trim(), going: count });
     }));
   };
-  const cancelIn = async () => { const k = occurrenceKey(e); await signup(e.id, false, e.repeat === 'weekly' ? k.split('@')[1] : undefined); setOut(k, false); };
   const [area, setArea] = useState({ w: 0, h: 0 });
   const guessH = Math.max(160, height - (small ? 150 : 176));
   const aw = area.w || col, ah = area.h || guessH;
@@ -276,7 +274,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
         </Pressable>
         <Action e={e} onRip={startRip} onRipFail={() => setRip(null)} timeText={clock ? clockText(clock) : typed} />
       </View>
-      {rip ? <RipOverlay ticket={rip} onClose={() => setRip(null)} onCancel={() => { setRip(null); cancelIn(); }} /> : null}
+      {rip ? <RipOverlay ticket={rip} onClose={() => setRip(null)} /> : null}
     </View>
   );
 }

@@ -1,18 +1,21 @@
-// The tear-off: tapping I'M IN on a Home ticket rips the stub off along the perforation and the torn pieces settle into a
-// full-screen confirmation ticket. Presentation only: the sign-up itself is the same call the button always made.
-//   <RipOverlay ticket={...} onClose onCancel />   a full-screen Modal; it clones the two pieces where they are on the page
-//                                                  (so the swap is invisible), tears them, then moves them to the centre.
+// The tear-off: tapping I'M IN on a Home ticket rips the stub off along the perforation, and the torn stub grows to fill the
+// screen and becomes the event's own page (shown signed in). Presentation only: the sign-up itself is the same call the button
+// always made.
+//   <RipOverlay ticket={...} onClose />   a full-screen Modal; it clones the two pieces where they are on the page (so the
+//                                         swap is invisible), tears them, then grows the stub over the whole screen.
 // Reduce motion: a plain cross-fade. Web preview: add ?rip=0.4 to the address and the sequence stops at that point (0..1).
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, Image, Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, PREFS } from './theme';
-import { Icon } from './icons';
-import { tap } from './store';
+import { tap, type EventItem } from './store';
+import { Backdrop, CloseButton } from './look';
+import { EventDetails } from './events';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Ticket = {
+  event: EventItem;
   tile: Rect; stub: Rect;
   source: ImageSourcePropType | null; whole: boolean;
   kicker: string; dayText: string; bigTime: string; ampm: string; title: string; place: string; going: number;
@@ -47,7 +50,7 @@ function Torn({ width, edge, seed }: { width: number; edge: 'top' | 'bottom'; se
 }
 const ts = StyleSheet.create({ torn: { position: 'absolute', left: 0 } });
 
-export function RipOverlay({ ticket, onClose, onCancel }: { ticket: Ticket; onClose: () => void; onCancel: () => void }) {
+export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) {
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const p = useRef(new Animated.Value(0)).current;
@@ -66,70 +69,59 @@ export function RipOverlay({ ticket, onClose, onCancel }: { ticket: Ticket; onCl
   };
 
   const { tile, stub } = ticket;
-  // where the two pieces end up: centred, narrower, a little apart and tilted
-  const W2 = Math.min(win.width - 56, 320);
-  const H2 = Math.round(Math.min(210, W2 * 0.62));
-  const S2 = 214;
-  const gap = 12;
-  const total = H2 + gap + S2;
-  const ty = Math.max(insets.top + 56, Math.round((win.height - total) / 2) - 24);
-  const tx = Math.round((win.width - W2) / 2);
   const lerp = (a: number, b: number) => p.interpolate({ inputRange: [0, 0.38, 1], outputRange: [a, a, b], extrapolate: 'clamp' });
   const tearY = p.interpolate({ inputRange: [0, 0.38, 1], outputRange: [0, 22, 0], extrapolate: 'clamp' });
-  const tileTop = Animated.add(lerp(tile.y, ty), p.interpolate({ inputRange: [0, 0.38, 1], outputRange: [0, -6, 0], extrapolate: 'clamp' }));
-  const stubTop = Animated.add(lerp(stub.y, ty + H2 + gap), tearY);
-  const stubRot = p.interpolate({ inputRange: [0, 0.38, 1], outputRange: ['0deg', '5deg', '-2deg'], extrapolate: 'clamp' });
-  const tileRot = p.interpolate({ inputRange: [0, 0.38, 1], outputRange: ['0deg', '-1deg', '1.5deg'], extrapolate: 'clamp' });
-  const backdrop = p.interpolate({ inputRange: [0, 0.3, 0.75], outputRange: [0, 0, 1], extrapolate: 'clamp' });
-  const edge = p.interpolate({ inputRange: [0, 0.12], outputRange: [0, 1], extrapolate: 'clamp' });
-  const extra = p.interpolate({ inputRange: [0.72, 1], outputRange: [0, 1], extrapolate: 'clamp' });
+  const tileTop = Animated.add(lerp(tile.y, tile.y - 140), p.interpolate({ inputRange: [0, 0.38, 1], outputRange: [0, -6, 0], extrapolate: 'clamp' }));
+  const stubTop = Animated.add(lerp(stub.y, 0), tearY);
+  const stubRot = p.interpolate({ inputRange: [0, 0.38, 0.85], outputRange: ['0deg', '5deg', '0deg'], extrapolate: 'clamp' });
+  const tileRot = p.interpolate({ inputRange: [0, 0.38, 1], outputRange: ['0deg', '-1deg', '-2deg'], extrapolate: 'clamp' });
+  const tileFade = p.interpolate({ inputRange: [0, 0.4, 0.75], outputRange: [1, 1, 0], extrapolate: 'clamp' });
+  const radius = p.interpolate({ inputRange: [0, 0.38, 1], outputRange: [14, 14, 0], extrapolate: 'clamp' });
+  const edge = p.interpolate({ inputRange: [0, 0.12, 0.5, 0.8], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
   const fakeBtns = p.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: 'clamp' });
-  const titleIn = p.interpolate({ inputRange: [0.25, 0.6], outputRange: [0, 1], extrapolate: 'clamp' });
-  const bigSize = Math.round(Math.min(64, 48 + (W2 - 250) * 0.2));
+  const titleIn = p.interpolate({ inputRange: [0.25, 0.5], outputRange: [0, 1], extrapolate: 'clamp' });
+  const contentOut = p.interpolate({ inputRange: [0.4, 0.62], outputRange: [1, 0], extrapolate: 'clamp' });
+  const sheetIn = p.interpolate({ inputRange: [0.7, 1], outputRange: [0, 1], extrapolate: 'clamp' });
+  const sheetY = p.interpolate({ inputRange: [0.7, 1], outputRange: [28, 0], extrapolate: 'clamp' });
+  const backdrop = p.interpolate({ inputRange: [0.3, 0.7], outputRange: [0, 1], extrapolate: 'clamp' });
+  const bigSize = 56;
 
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => close(onClose)}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: out }]}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, opacity: backdrop }]} />
-        {/* the picture piece */}
-        <Animated.View style={[rs.piece, rs.tile, { left: lerp(tile.x, tx), top: tileTop, width: lerp(tile.w, W2), height: lerp(tile.h, H2), transform: [{ rotate: tileRot }] }]}>
+        {/* the picture piece: it lifts away as the stub grows */}
+        <Animated.View style={[rs.piece, rs.tile, { left: tile.x, top: tileTop, width: tile.w, height: tile.h, opacity: tileFade, transform: [{ rotate: tileRot }] }]}>
           {ticket.source ? <Image source={ticket.source} style={StyleSheet.absoluteFill} resizeMode={ticket.whole ? 'contain' : 'cover'} /> : null}
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: edge }]} pointerEvents="none"><Torn width={640} edge="bottom" seed={3} /></Animated.View>
         </Animated.View>
-        {/* the stub piece */}
-        <Animated.View style={[rs.piece, rs.stub, { left: lerp(stub.x, tx), top: stubTop, width: lerp(stub.w, W2), height: lerp(stub.h, S2), transform: [{ rotate: stubRot }] }]}>
-          <Text style={rs.kicker} numberOfLines={1}>{[ticket.kicker, ticket.dayText].filter(Boolean).join(' · ')}</Text>
-          <View style={rs.timeRow}>
-            <Text style={[rs.time, { fontSize: bigSize, lineHeight: Math.ceil(bigSize * 0.93) }]} numberOfLines={1}>{ticket.bigTime}</Text>
-            {ticket.ampm ? <Text style={rs.ampm}>{ticket.ampm}</Text> : null}
-          </View>
-          <Animated.Text style={[rs.title, { opacity: titleIn }]} numberOfLines={2}>{ticket.title}</Animated.Text>
-          <Animated.View style={[rs.startRight, { opacity: fakeBtns }]} pointerEvents="none">
-            <Text style={rs.startTitle} numberOfLines={2}>{ticket.title}</Text>
-            {ticket.going > 0 ? <Text style={rs.startGoing}>{ticket.going} going</Text> : null}
-          </Animated.View>
-          <Animated.View style={[rs.fakeBtns, { opacity: fakeBtns }]} pointerEvents="none">
-            <View style={rs.fakeIn}><Text style={rs.fakeInText}>I'm in</Text></View>
-            <View style={rs.fakeOut}><Text style={rs.fakeOutText}>I'm out</Text></View>
-          </Animated.View>
-          <Animated.View style={[rs.more, { opacity: extra }]}>
-            {ticket.place ? <Text style={rs.place} numberOfLines={1}>{ticket.place}</Text> : null}
-            <View style={rs.goingRow}>
-              <Icon name="tick" size={18} color={C.blue} stroke={2.8} />
-              <Text style={rs.going}>You're going</Text>
-              {ticket.going > 0 ? <Text style={rs.count}>· {ticket.going} going</Text> : null}
+        {/* the stub: tears off, then its surface grows to fill the screen */}
+        <Animated.View style={[rs.piece, rs.stub, { left: lerp(stub.x, 0), top: stubTop, width: lerp(stub.w, win.width), height: lerp(stub.h, win.height), borderBottomLeftRadius: radius, borderBottomRightRadius: radius, transform: [{ rotate: stubRot }] }]}>
+          <Animated.View style={[StyleSheet.absoluteFill, rs.stubPad, { opacity: contentOut }]} pointerEvents="none">
+            <Text style={rs.kicker} numberOfLines={1}>{[ticket.kicker, ticket.dayText].filter(Boolean).join(' · ')}</Text>
+            <View style={rs.timeRow}>
+              <Text style={[rs.time, { fontSize: bigSize, lineHeight: Math.ceil(bigSize * 0.93) }]} numberOfLines={1}>{ticket.bigTime}</Text>
+              {ticket.ampm ? <Text style={rs.ampm}>{ticket.ampm}</Text> : null}
             </View>
+            <Animated.Text style={[rs.title, { opacity: titleIn }]} numberOfLines={2}>{ticket.title}</Animated.Text>
+            <Animated.View style={[rs.startRight, { opacity: fakeBtns }]}>
+              <Text style={rs.startTitle} numberOfLines={2}>{ticket.title}</Text>
+              {ticket.going > 0 ? <Text style={rs.startGoing}>{ticket.going} going</Text> : null}
+            </Animated.View>
+            <Animated.View style={[rs.fakeBtns, { opacity: fakeBtns }]}>
+              <View style={rs.fakeIn}><Text style={rs.fakeInText}>I'm in</Text></View>
+              <View style={rs.fakeOut}><Text style={rs.fakeOutText}>I'm out</Text></View>
+            </Animated.View>
           </Animated.View>
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: edge }]} pointerEvents="none"><Torn width={640} edge="top" seed={11} /></Animated.View>
         </Animated.View>
-        {/* close, and the way out */}
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: extra }]} pointerEvents="box-none">
-          <Pressable onPress={() => close(onClose)} hitSlop={8} style={[rs.x, { top: insets.top + 8 }]} accessibilityRole="button" accessibilityLabel="Close">
-            <Icon name="x" size={22} color={C.ink} stroke={2.4} />
-          </Pressable>
-          <Pressable onPress={() => close(() => { onCancel(); })} style={[rs.cant, { top: ty + total + 28 }]} accessibilityRole="button" accessibilityLabel="Can't make it: cancel my sign-up">
-            <Text style={rs.cantText}>Can't make it</Text>
-          </Pressable>
+        {/* the event's own page, over the grown stub */}
+        <Animated.View style={[StyleSheet.absoluteFill, rs.sheet, { opacity: sheetIn, transform: [{ translateY: sheetY }] }]} pointerEvents="box-none">
+          <Backdrop />
+          <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+            <View style={rs.col}><EventDetails e={ticket.event} /></View>
+          </ScrollView>
+          <CloseButton onPress={() => close(onClose)} style={[rs.x, { top: insets.top + 8 }]} />
         </Animated.View>
       </Animated.View>
     </Modal>
@@ -139,7 +131,10 @@ export function RipOverlay({ ticket, onClose, onCancel }: { ticket: Ticket; onCl
 const rs = StyleSheet.create({
   piece: { position: 'absolute', overflow: 'hidden' },
   tile: { backgroundColor: C.card, borderTopLeftRadius: 14, borderTopRightRadius: 14 },
-  stub: { backgroundColor: C.card, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, paddingHorizontal: 14, paddingTop: 12 },
+  stub: { backgroundColor: C.card },
+  stubPad: { paddingHorizontal: 14, paddingTop: 12 },
+  sheet: { backgroundColor: C.bg },
+  col: { width: '100%', maxWidth: 600, alignSelf: 'center' },
   kicker: { fontFamily: F.bold, fontSize: 13, lineHeight: 16, letterSpacing: 1.4, color: C.orangeText, textTransform: 'uppercase' },
   timeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   time: { fontFamily: F.num, color: C.ink, paddingRight: 6 },
@@ -153,12 +148,5 @@ const rs = StyleSheet.create({
   fakeInText: { fontSize: 19, fontWeight: '700', color: C.onBlue },
   fakeOut: { flex: 38, borderRadius: 12, borderWidth: 1, borderColor: C.lineStrong, alignItems: 'center', justifyContent: 'center' },
   fakeOutText: { fontSize: 19, fontWeight: '700', color: C.ink },
-  more: { position: 'absolute', left: 14, right: 14, bottom: 14 },
-  place: { fontSize: 15, lineHeight: 20, color: C.sub },
-  goingRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
-  going: { fontFamily: F.display, fontSize: 24, lineHeight: 28, color: C.blue, textTransform: 'uppercase', paddingRight: 3 },
-  count: { fontSize: 15, lineHeight: 20, color: C.sub },
-  x: { position: 'absolute', right: 12, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
-  cant: { position: 'absolute', alignSelf: 'center', left: 0, right: 0, height: 44, alignItems: 'center', justifyContent: 'center' },
-  cantText: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: C.sub, textDecorationLine: 'underline' },
+  x: { position: 'absolute', right: 14 },
 });
