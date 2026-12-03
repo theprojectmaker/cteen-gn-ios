@@ -4,6 +4,7 @@
 //   <RipOverlay ticket={...} onClose />   a full-screen Modal; it clones the two pieces where they are on the page (so the
 //                                         swap is invisible), tears them, then grows the stub over the whole screen.
 // Reduce motion: a plain cross-fade. Web preview: add ?rip=0.4 to the address and the sequence stops at that point (0..1).
+import { FitImage } from './trim';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -124,7 +125,7 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
         </Animated.View>
         {/* the picture piece: tears off, then travels into the event page's picture slot and hands over to the real picture */}
         <Animated.View style={[rs.piece, rs.tile, { left: land(tile.x, to.x), top: tileTop, width: land(tile.w, to.w), height: land(tile.h, to.h), opacity: tileFade, transform: [{ rotate: tileRot }] }]}>
-          {ticket.source ? <Image source={ticket.source} style={rs.fill} resizeMode={ticket.whole ? 'contain' : 'cover'} /> : null}
+          {ticket.source ? <FitImage source={ticket.source} style={rs.fill} resizeMode={ticket.whole ? 'contain' : 'cover'} /> : null}
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: edge }]} pointerEvents="none"><Torn width={640} edge="bottom" seed={3} /></Animated.View>
         </Animated.View>
       </Animated.View>

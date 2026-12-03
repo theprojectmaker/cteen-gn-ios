@@ -7,6 +7,7 @@ import { headerMetrics, homeIndicatorInset, tabBarTotal } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
 import { challengeFits, goingKey, occurrenceKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
+import { FitImage } from './trim';
 import { Band, ScrollCtx, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
 import { StreakChip } from './shell';
@@ -239,15 +240,20 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const aw = area.w || col, ah = area.h || guessH;
   // photo tool only: an address with ?rip=0.4 starts the tear on the first page by itself and freezes it there
   useEffect(() => { if (forcedProgress() !== null && !autoRipped && area.h > 0 && tileRef.current) { autoRipped = true; setTimeout(startRip, 500); } }, [area.h]);
-  const tileW = Math.round(aw), tileH = Math.max(120, Math.floor(Math.min(ah, aw * 1.5)));
+  // a flyer is shown whole at its own shape: the card is exactly the flyer, no panel or bands around it. When the flyer is
+  // narrower than the ticket (a small screen), the card is centered above a stub of its own.
+  const flyerW = isPoster ? Math.min(Math.round(aw), Math.floor(ah * ratio)) : 0;
+  const narrow = isPoster && flyerW < Math.round(aw) - 1;
+  const tileW = isPoster ? flyerW : Math.round(aw), tileH = isPoster ? Math.floor(flyerW / ratio) : Math.max(120, Math.floor(Math.min(ah, aw * 1.5)));
+  const stubW = Math.round(aw);
   return (
     <View style={[st.page, { width, height }]}>
       <View style={st.frameArea} onLayout={(ev) => { const { width: w, height: h } = ev.nativeEvent.layout; if (Math.abs(w - area.w) > 0.5 || Math.abs(h - area.h) > 0.5) setArea({ w, h }); }}>
         <Pressable ref={tileRef} collapsable={false} onPress={open} accessibilityRole="button"
           accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayText}. Opens the event`}
-          style={({ pressed }) => [st.tile, { width: tileW, height: tileH }, pressed && st.dim]}>
+          style={({ pressed }) => [st.tile, isPoster && st.tileBare, narrow && st.tileNarrow, { width: tileW, height: tileH }, pressed && st.dim]}>
           {picture ? (
-            <Image source={picture.source} style={st.fill} resizeMode={isPoster ? 'contain' : 'cover'} />
+            <FitImage source={picture.source} style={st.fill} resizeMode={isPoster ? 'contain' : 'cover'} />
           ) : (
             <View style={st.typeIn}>
               <DateBig date={e.start} size={Math.max(110, Math.min(200, Math.round(tileH * 0.5)))} />
@@ -257,8 +263,8 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
           <CountChip n={galleryCount(e)} style={{ top: undefined, bottom: 8, right: 8 }} />
         </Pressable>
       </View>
-      <Perforation width={tileW} />
-      <View ref={stubRef} collapsable={false} style={[st.stub, { width: tileW }]}>
+      {narrow ? <View style={{ height: 10 }} /> : <Perforation width={tileW} />}
+      <View ref={stubRef} collapsable={false} style={[st.stub, narrow && st.stubSolo, { width: stubW }]}>
         <Pressable onPress={open} accessible={false} style={({ pressed }) => [st.stubRow, pressed && st.dim]}>
           <View accessible accessibilityLabel={`${kicker ? kicker.toLowerCase() + ', ' : ''}${dayText}, ${clock ? clockText(clock) : typed}`}>
             <Text style={st.stubKicker} numberOfLines={1}>{[kicker, dayText].filter(Boolean).join(' · ')}</Text>
@@ -682,7 +688,10 @@ const st = StyleSheet.create({
   stubRight: { flex: 1, minWidth: 0, alignItems: 'flex-end', paddingTop: 20 },
   stubTitle: { fontFamily: F.display, fontSize: 20, lineHeight: 22, color: C.ink, textTransform: 'uppercase', textAlign: 'right', paddingRight: 3 },
   stubGoing: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 4 },
-  frameArea: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-start' },
+  frameArea: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-end' },
+  tileBare: { backgroundColor: 'transparent' },
+  tileNarrow: { borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 12 },
+  stubSolo: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
   title: { marginTop: 12 },
   line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 6 },
   small: { marginTop: 8 },

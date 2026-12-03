@@ -6,6 +6,7 @@ import { Icon } from './icons';
 import { calendarUrl, challengeFits, countdown, dateLabel, eventState, goingKey, open, repeatLabel, upcoming, useRsvp, useStore, type EventItem } from './store';
 import { parseDay } from './when';
 import { audienceLabel, Card, Chips, Empty, EventCard, SaveHeart } from './ui';
+import { FitImage } from './trim';
 import { BrushTag, ErrorState, GalleryBars, SkeletonList, StatusChip, Hairline, Label, Photo, Slab, eventPicture, pictureFallback, showsWhole, useAspect, whenTag } from './look';
 import { NameGate } from './rewards';
 import { InviteCards } from './invites';
@@ -125,20 +126,17 @@ function EventPicture({ e }: { e: EventItem }) {
   // the height of every page: what the main picture needs
   let h = 0;
   let main: React.ReactNode;
+  let mainW = col;
   if (picture && !whole) {
     h = Math.round(col / 1.6);
     main = <Image source={picture.source} style={{ width: col, height: h, borderRadius: R.photo }} resizeMode="cover" accessibilityLabel={e.title} />;
   } else if (picture) {
-    const maxH = Math.round(win.height * 0.62); // a flyer is shown whole: as tall as 62% of the screen, no more
-    const w = Math.min(col - 32, (maxH - 32) * ratio);
-    const bare = w > col * 0.9;
-    const pw = bare ? col : Math.round(w), ph = Math.round(pw / ratio);
-    h = ph + (bare ? 0 : 32);
-    main = (
-      <View style={[st.panel, bare ? st.panelBare : null, { width: col, height: h }]}>
-        <Image source={picture.source} style={{ width: pw, height: ph }} resizeMode="contain" accessibilityLabel={e.title} />
-      </View>
-    );
+    // a flyer is shown whole at its own shape (no panel, no bands): as wide as the column allows, as tall as 62% of the screen
+    const maxH = Math.round(win.height * 0.62);
+    const pw = Math.round(Math.min(col, maxH * ratio)), ph = Math.round(pw / ratio);
+    h = ph;
+    mainW = pw;
+    main = <FitImage source={picture.source} style={{ width: pw, height: ph, borderRadius: R.photo, overflow: 'hidden' }} resizeMode="contain" accessibilityLabel={e.title} />;
   } else if (!extra.length) {
     const d = parseDay(e.start);
     return (
@@ -152,7 +150,7 @@ function EventPicture({ e }: { e: EventItem }) {
   }
   // report where the first picture sits in the window (the tear-off lands its picture piece exactly there)
   const slot = React.useRef<View>(null);
-  const placed = main ? <View ref={slot} collapsable={false} onLayout={() => slot.current?.measureInWindow((x, y, w, h) => pictureSlot.report?.({ x, y, w, h }))}>{main}</View> : main;
+  const placed = main ? <View style={{ width: col, alignItems: 'center' }}><View ref={slot} collapsable={false} style={{ width: mainW }} onLayout={() => slot.current?.measureInWindow((x, y, w, h) => pictureSlot.report?.({ x, y, w, h }))}>{main}</View></View> : main;
   if (!extra.length) return <View>{placed}</View>;
   const pages = [...(placed ? [placed] : []), ...extra.map((uri, i) => (
     <View key={uri + i} style={[st.panel, { width: col, height: h }]}>

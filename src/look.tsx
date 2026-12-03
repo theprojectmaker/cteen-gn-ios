@@ -172,6 +172,7 @@ import { Glass } from './glass';
 import { IMAGES, daysUntil, goingKey, withNextDate, type EventItem } from './store';
 import { nyDate, sunTimes } from './zmanim';
 import { dayAndTime, daysAway, parseDay, prettyTime, whenWords } from './when';
+import { FitImage, trimOf, trimmedRatio } from './trim';
 
 export { dateRange, prettyTime, startsAt } from './when';
 
@@ -584,7 +585,7 @@ export function Thumb({ source, size = 56, radius = R.print, style }: { source: 
   const ratio = useAspect(source, 1); // a portrait flyer is shown whole in its square, a landscape photograph fills it
   return (
     <View style={[{ width: size, height: size, borderRadius: radius, overflow: 'hidden', backgroundColor: C.card }, style]}>
-      <Image source={toSource(source)} style={pic.fill} resizeMode={ratio < 0.95 ? 'contain' : 'cover'} />
+      <FitImage source={toSource(source)} style={pic.fill} resizeMode={ratio < 0.95 ? 'contain' : 'cover'} />
     </View>
   );
 }
@@ -666,6 +667,9 @@ function knownAspect(p: Pic): number | null {
 const uriOf = (p: Pic | null | undefined) => (typeof p === 'string' ? p : p && typeof p === 'object' && !Array.isArray(p) ? (p as { uri?: string }).uri : undefined);
 
 export function useAspect(source: Pic | null | undefined, fallback = 0.8): number {
+  return trimmedRatio(useRawAspect(source, fallback), trimOf(source)); // a flyer with a baked-in border reports its shape without it
+}
+function useRawAspect(source: Pic | null | undefined, fallback: number): number {
   const uri = uriOf(source);
   const key = typeof source === 'number' ? source : uri;
   const [ratio, setRatio] = useState<number | null>(() => (source != null ? knownAspect(source) : null));
@@ -753,7 +757,7 @@ export function Print({ source, width, height, crop, ratio, tilt = -3.4, onPress
   const inside = (
     <>
       <View style={pr.clip}>
-        <Image source={toSource(source)} style={pic.fill} resizeMode="cover" accessibilityLabel={onPress ? undefined : accessibilityLabel} />
+        <FitImage source={toSource(source)} style={pic.fill} resizeMode="cover" accessibilityLabel={onPress ? undefined : accessibilityLabel} />
       </View>
       <View pointerEvents="none" style={pr.edge} />
     </>
@@ -897,7 +901,7 @@ export function PosterStage({ source, maxHeight = 300, radius = R.photo, onPress
   const src = toSource(source);
   const inside = (
     <>
-      <Image source={src} resizeMode="contain" style={pic.fill} accessibilityLabel={onPress ? undefined : accessibilityLabel} />
+      <FitImage source={src} resizeMode="contain" style={pic.fill} accessibilityLabel={onPress ? undefined : accessibilityLabel} />
       {children}
     </>
   );
