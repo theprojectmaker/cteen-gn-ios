@@ -91,12 +91,12 @@ export function Screen({ children, scoreboard, noShabbat }: { children: React.Re
       <Animated.ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
         style={st.fill}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingTop: barBottom + 8, paddingBottom: tabBarTotal(homeIndicatorInset(insets)) + 16 }}
+        contentContainerStyle={{ paddingTop: barBottom + 14, paddingBottom: tabBarTotal(homeIndicatorInset(insets)) + 16 }}
         scrollIndicatorInsets={{ top: barBottom }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: NATIVE_DRIVER, listener: (e: { nativeEvent: { contentOffset: { y: number } } }) => { scrollAt.current = e.nativeEvent.contentOffset.y; } })}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.blue} colors={[C.blue]} progressViewOffset={barBottom + 8} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.blue} colors={[C.blue]} progressViewOffset={barBottom + 14} />}>
         <View style={st.col}>
           {/* at most one banner at a time, the most urgent one */}
           {wrapBanner ? <WrapBanner /> : liveAlert ? <TopAlert alert={liveAlert} /> : noShabbat ? null : <ShabbatBanner />}

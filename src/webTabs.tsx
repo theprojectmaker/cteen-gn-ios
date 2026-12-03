@@ -20,7 +20,7 @@ const TAB_H = TAB_CONTENT; // the tabs' own area; only a small strip (tabBarPad)
 
 function TabIcon({ children, color }: { children: React.ReactNode; color: string }) {
   return (
-    <Svg width={27} height={27} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
       {children}
     </Svg>
   );
@@ -43,7 +43,7 @@ function SolidBar({ state, navigation }: BarProps) {
           const badge = r.name === 'feed' ? unreadFeed : r.name === 'events' ? newEvents : 0;
           const tint = on ? C.blue : C.tabIcon;
           return (
-            <Pressable key={r.key} onPress={() => navigation.navigate(r.name)} style={st.tab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={badge ? `${item.label}, ${badge} new` : item.label}>
+            <Pressable key={r.key} onPress={() => navigation.navigate(r.name)} style={({ pressed }) => [st.tab, pressed && { opacity: 0.6 }]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={badge ? `${item.label}, ${badge} new` : item.label}>
               <View style={{ alignItems: 'center', gap: 2 }}>
                 <View style={[st.iconPill, on && st.iconPillOn]}>
                   <TabIcon color={tint}>{item.icon}</TabIcon>
@@ -76,7 +76,7 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', height: TAB_H, alignItems: 'center' },
   tab: { flex: 1, height: TAB_H, alignItems: 'center', justifyContent: 'center' },
   text: { fontSize: 12, lineHeight: 14, fontWeight: '700' },
-  iconPill: { width: 60, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  iconPill: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   iconPillOn: { backgroundColor: 'rgba(31,195,240,0.18)' },
   badge: { position: 'absolute', top: 0, right: 6, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.orange, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: C.card },
   badgeText: { color: C.onOrange, fontSize: 12, lineHeight: 14, fontWeight: '800' },

@@ -18,7 +18,7 @@ export type Rect = { x: number; y: number; w: number; h: number };
 export type Ticket = {
   event: EventItem;
   tile: Rect; stub: Rect;
-  source: ImageSourcePropType | null; whole: boolean;
+  source: ImageSourcePropType | null; whole: boolean; pad?: number;
   kicker: string; dayText: string; bigTime: string; ampm: string; title: string; place: string; going: number;
 };
 
@@ -125,7 +125,11 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
         </Animated.View>
         {/* the picture piece: tears off, then travels into the event page's picture slot and hands over to the real picture */}
         <Animated.View style={[rs.piece, rs.tile, { left: land(tile.x, to.x), top: tileTop, width: land(tile.w, to.w), height: land(tile.h, to.h), opacity: tileFade, transform: [{ rotate: tileRot }] }]}>
-          {ticket.source ? <FitImage source={ticket.source} style={rs.fill} resizeMode={ticket.whole ? 'contain' : 'cover'} /> : null}
+          {ticket.source ? (
+            <Animated.View style={[rs.fill, { padding: p.interpolate({ inputRange: [0, 0.38, 0.85, 1], outputRange: [ticket.pad || 0, ticket.pad || 0, 0, 0], extrapolate: 'clamp' }) }]}>
+              <FitImage source={ticket.source} style={rs.flex} resizeMode={ticket.whole ? 'contain' : 'cover'} />
+            </Animated.View>
+          ) : null}
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: edge }]} pointerEvents="none"><Torn width={640} edge="bottom" seed={3} /></Animated.View>
         </Animated.View>
       </Animated.View>
@@ -136,6 +140,7 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
 const rs = StyleSheet.create({
   piece: { position: 'absolute', overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
+  flex: { flex: 1 },
   tile: { backgroundColor: C.card, borderTopLeftRadius: 14, borderTopRightRadius: 14 },
   stub: { backgroundColor: C.card },
   stubPad: { paddingHorizontal: 14, paddingTop: 12 },

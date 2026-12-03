@@ -28,12 +28,12 @@ import { nyDate, nyTime } from './zmanim';
 // and this Shabbat. A waiting invitation is a band above the carousel and nothing otherwise.
 let autoRipped = false;
 const PAGES = 3;
-const DATE_ROW = 28; // the date line and the page marker above the carousel
+const DATE_ROW = 32; // the date line and the page marker above the carousel
 const TAB_BAR = 56; // the floating tab bar, with its own margin
 // The Screen fades content out behind the tab bar over (inset + 56 + 8) solid + 28 fading; the page must end 24 above that.
 // The real glass bar's top is 48 pt above the bottom inset (82 pt from the bottom on an iPhone 16); the web imitation is 60.
 // Where the tab bar's top is, measured up from the bottom inset: the real glass bar is 49 pt above it (769 on a 393x852 iPhone); the web imitation sits 88 pt above the screen bottom, whatever the inset.
-const BUTTON_GAP = 8; // the buttons end this far above the top of the bar
+const BUTTON_GAP = 18; // the buttons end this far above the top of the bar
 const HINT_ROW = 0; // no scroll chevron: the next section simply starts below the fold // "more below" under it
 
 export function Home() {
@@ -68,7 +68,7 @@ export function Home() {
   const scrollAt = React.useContext(ScrollCtx)?.at;
   const measure = () => wrap.current?.measureInWindow((_x, y) => { const at = Math.round(y + (scrollAt?.current ?? 0) - bandH); if (Number.isFinite(at) && Math.abs(at - startY) > 3) setStartY(at); });
   useEffect(() => { const t = setTimeout(measure, 150); return () => clearTimeout(t); }, [liveAlert, now, bandH, win.height]);
-  const baseTop = headerMetrics(insets).bottom + 8; // the date row's place with no banner above it: the page can never start higher than this
+  const baseTop = headerMetrics(insets).bottom + 14; // the date row's place with no banner above it: the page can never start higher than this
   const top = Math.max(baseTop, startY); // a banner above (live alert, Shabbat) legitimately pushes it lower; the first frame uses the base
   const visible = Math.max(340, win.height - top - tabBarTotal(ind) - BUTTON_GAP - (invites.length ? bandH : 0));
   const pageH = visible - DATE_ROW - HINT_ROW;
@@ -232,7 +232,7 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const startRip = () => {
     if (!tileRef.current || !stubRef.current) return;
     tileRef.current.measureInWindow((tx, ty, tw, th) => stubRef.current?.measureInWindow((sx, sy, sw, sh) => {
-      setRip({ event: e, tile: { x: tx, y: ty, w: tw, h: th }, stub: { x: sx, y: sy, w: sw, h: sh }, source: picture ? picture.source : null, whole: isPoster, kicker, dayText, bigTime, ampm, title: e.title, place: (e.place || '').trim(), going: count });
+      setRip({ event: e, tile: { x: tx, y: ty, w: tw, h: th }, stub: { x: sx, y: sy, w: sw, h: sh }, source: picture ? picture.source : null, whole: isPoster, pad, kicker, dayText, bigTime, ampm, title: e.title, place: (e.place || '').trim(), going: count });
     }));
   };
   const [area, setArea] = useState({ w: 0, h: 0 });
@@ -240,20 +240,24 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
   const aw = area.w || col, ah = area.h || guessH;
   // photo tool only: an address with ?rip=0.4 starts the tear on the first page by itself and freezes it there
   useEffect(() => { if (forcedProgress() !== null && !autoRipped && area.h > 0 && tileRef.current) { autoRipped = true; setTimeout(startRip, 500); } }, [area.h]);
-  // a flyer is shown whole at its own shape: the card is exactly the flyer, no panel or bands around it. When the flyer is
-  // narrower than the ticket (a small screen), the card is centered above a stub of its own.
-  const flyerW = isPoster ? Math.min(Math.round(aw), Math.floor(ah * ratio)) : 0;
-  const narrow = isPoster && flyerW < Math.round(aw) - 1;
-  const tileW = isPoster ? flyerW : Math.round(aw), tileH = isPoster ? Math.floor(flyerW / ratio) : Math.max(120, Math.floor(Math.min(ah, aw * 1.5)));
-  const stubW = Math.round(aw);
+  // One ticket, always the full width of the page. A flyer is shown whole: when it is as wide as the ticket it bleeds to the
+  // edges, otherwise it sits on the ticket's own paper (same colour as the stub, so no bands) with an even margin all round.
+  const stubW = Math.round(aw), tileW = stubW;
+  const PAD = 10;
+  const fullH = isPoster ? Math.floor(tileW / ratio) : 0;
+  const bleed = isPoster && fullH <= ah;
+  const flyerW = isPoster ? (bleed ? tileW : Math.min(tileW - 2 * PAD, Math.floor((ah - 2 * PAD) * ratio))) : 0;
+  const pad = isPoster && !bleed ? PAD : 0;
+  const tileH = isPoster ? Math.floor(flyerW / ratio) + 2 * pad : Math.max(120, Math.floor(Math.min(ah, aw * 1.5)));
   return (
     <View style={[st.page, { width, height }]}>
       <View style={st.frameArea} onLayout={(ev) => { const { width: w, height: h } = ev.nativeEvent.layout; if (Math.abs(w - area.w) > 0.5 || Math.abs(h - area.h) > 0.5) setArea({ w, h }); }}>
         <Pressable ref={tileRef} collapsable={false} onPress={open} accessibilityRole="button"
           accessibilityLabel={picture ? `${e.title} poster. Opens the event` : `${e.title}, ${dayText}. Opens the event`}
-          style={({ pressed }) => [st.tile, isPoster && st.tileBare, narrow && st.tileNarrow, { width: tileW, height: tileH }, pressed && st.dim]}>
+          style={({ pressed }) => [st.tile, { width: tileW, height: tileH }, pressed && st.dim]}>
           {picture ? (
-            <FitImage source={picture.source} style={st.fill} resizeMode={isPoster ? 'contain' : 'cover'} />
+            pad ? <View style={{ width: flyerW, height: tileH - 2 * pad, borderRadius: 8, overflow: 'hidden' }}><FitImage source={picture.source} style={st.fill} resizeMode="contain" /></View>
+              : <FitImage source={picture.source} style={st.fill} resizeMode={isPoster ? 'contain' : 'cover'} />
           ) : (
             <View style={st.typeIn}>
               <DateBig date={e.start} size={Math.max(110, Math.min(200, Math.round(tileH * 0.5)))} />
@@ -263,8 +267,8 @@ function EventPage({ e, tag, now, width, height }: { e: EventItem; tag: string; 
           <CountChip n={galleryCount(e)} style={{ top: undefined, bottom: 8, right: 8 }} />
         </Pressable>
       </View>
-      {narrow ? <View style={{ height: 10 }} /> : <Perforation width={tileW} />}
-      <View ref={stubRef} collapsable={false} style={[st.stub, narrow && st.stubSolo, { width: stubW }]}>
+      <Perforation width={tileW} />
+      <View ref={stubRef} collapsable={false} style={[st.stub, { width: stubW }]}>
         <Pressable onPress={open} accessible={false} style={({ pressed }) => [st.stubRow, pressed && st.dim]}>
           <View accessible accessibilityLabel={`${kicker ? kicker.toLowerCase() + ', ' : ''}${dayText}, ${clock ? clockText(clock) : typed}`}>
             <Text style={st.stubKicker} numberOfLines={1}>{[kicker, dayText].filter(Boolean).join(' · ')}</Text>
@@ -292,8 +296,8 @@ function Perforation({ width }: { width: number }) {
   return (
     <View style={[st.perf, { width }]} pointerEvents="none">
       <View style={st.perfDashes}>{Array.from({ length: n }, (_, i) => <View key={i} style={st.perfDash} />)}</View>
-      <View style={[st.notch, { left: -7 }]} />
-      <View style={[st.notch, { right: -7 }]} />
+      <View style={[st.notch, { left: -9 }]} />
+      <View style={[st.notch, { right: -9 }]} />
     </View>
   );
 }
@@ -675,10 +679,10 @@ const st = StyleSheet.create({
   // a flyer
   page: { paddingTop: 4, overflow: 'hidden' },
   tile: { borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  perf: { height: 14, backgroundColor: C.card, alignSelf: 'center', justifyContent: 'center' },
+  perf: { height: 18, backgroundColor: C.card, alignSelf: 'center', justifyContent: 'center' },
   perfDashes: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   perfDash: { width: 10, height: 2, borderRadius: 1, backgroundColor: C.bg },
-  notch: { position: 'absolute', top: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: C.bg },
+  notch: { position: 'absolute', top: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: C.bg },
   stub: { alignSelf: 'center', backgroundColor: C.card, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, paddingHorizontal: 14, paddingBottom: 14 },
   stubRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   stubKicker: { fontFamily: F.bold, fontSize: 13, lineHeight: 16, letterSpacing: 1.4, color: C.orangeText, textTransform: 'uppercase' },
@@ -689,9 +693,6 @@ const st = StyleSheet.create({
   stubTitle: { fontFamily: F.display, fontSize: 20, lineHeight: 22, color: C.ink, textTransform: 'uppercase', textAlign: 'right', paddingRight: 3 },
   stubGoing: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 4 },
   frameArea: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-end' },
-  tileBare: { backgroundColor: 'transparent' },
-  tileNarrow: { borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 12 },
-  stubSolo: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
   title: { marginTop: 12 },
   line: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.sub, marginTop: 6 },
   small: { marginTop: 8 },

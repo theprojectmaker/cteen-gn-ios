@@ -29,6 +29,6 @@ export function headerMetrics(insets: { top: number }): { shapeTop: number; shap
  * zone, never under 8 pt), so the icons and labels sit near the bottom edge while the bar's fill still runs to the very
  * bottom. The indicator itself (about 5 pt tall, 8 pt up from the edge) stays clear of the labels.
  */
-export const TAB_CONTENT = 68;
+export const TAB_CONTENT = 64;
 export const tabBarPad = (inset: number): number => Math.max(Math.round(inset * 0.35), 8);
 export const tabBarTotal = (inset: number): number => TAB_CONTENT + tabBarPad(inset);
