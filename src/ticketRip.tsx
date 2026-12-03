@@ -4,14 +4,14 @@
 //   <RipOverlay ticket={...} onClose />   a full-screen Modal; it clones the two pieces where they are on the page (so the
 //                                         swap is invisible), tears them, then grows the stub over the whole screen.
 // Reduce motion: a plain cross-fade. Web preview: add ?rip=0.4 to the address and the sequence stops at that point (0..1).
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, PREFS } from './theme';
 import { tap, type EventItem } from './store';
 import { Backdrop, CloseButton } from './look';
-import { EventDetails } from './events';
+import { EventDetails, pictureSlot } from './events';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Ticket = {
@@ -69,20 +69,24 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
   };
 
   const { tile, stub } = ticket;
+  // where the event page draws its picture: reported by the page (laid out invisibly under the pieces from the first frame)
+  const [dest, setDest] = useState<Rect | null>(null);
+  useEffect(() => { pictureSlot.report = (r) => setDest((d) => (d && Math.abs(d.x - r.x) < 0.5 && Math.abs(d.y - r.y) < 0.5 && Math.abs(d.w - r.w) < 0.5 && Math.abs(d.h - r.h) < 0.5 ? d : r)); return () => { pictureSlot.report = null; }; }, []);
+  const to = dest ?? tile;
+  const land = (a: number, b: number) => p.interpolate({ inputRange: [0, 0.38, 0.85, 1], outputRange: [a, a, b, b], extrapolate: 'clamp' });
   const lerp = (a: number, b: number) => p.interpolate({ inputRange: [0, 0.38, 1], outputRange: [a, a, b], extrapolate: 'clamp' });
   const tearY = p.interpolate({ inputRange: [0, 0.38, 1], outputRange: [0, 22, 0], extrapolate: 'clamp' });
-  const tileTop = Animated.add(lerp(tile.y, tile.y - 140), p.interpolate({ inputRange: [0, 0.38, 1], outputRange: [0, -6, 0], extrapolate: 'clamp' }));
+  const tileTop = Animated.add(land(tile.y, to.y), p.interpolate({ inputRange: [0, 0.38, 0.85], outputRange: [0, -6, 0], extrapolate: 'clamp' }));
   const stubTop = Animated.add(lerp(stub.y, 0), tearY);
   const stubRot = p.interpolate({ inputRange: [0, 0.38, 0.85], outputRange: ['0deg', '5deg', '0deg'], extrapolate: 'clamp' });
-  const tileRot = p.interpolate({ inputRange: [0, 0.38, 1], outputRange: ['0deg', '-1deg', '-2deg'], extrapolate: 'clamp' });
-  const tileFade = p.interpolate({ inputRange: [0, 0.4, 0.75], outputRange: [1, 1, 0], extrapolate: 'clamp' });
+  const tileRot = p.interpolate({ inputRange: [0, 0.38, 0.85], outputRange: ['0deg', '-1deg', '0deg'], extrapolate: 'clamp' });
+  const tileFade = p.interpolate({ inputRange: [0.96, 1], outputRange: [1, 0], extrapolate: 'clamp' });
   const radius = p.interpolate({ inputRange: [0, 0.38, 1], outputRange: [14, 14, 0], extrapolate: 'clamp' });
-  const edge = p.interpolate({ inputRange: [0, 0.12, 0.5, 0.8], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
+  const edge = p.interpolate({ inputRange: [0, 0.12, 0.45, 0.7], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
   const fakeBtns = p.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: 'clamp' });
   const titleIn = p.interpolate({ inputRange: [0.25, 0.5], outputRange: [0, 1], extrapolate: 'clamp' });
   const contentOut = p.interpolate({ inputRange: [0.4, 0.62], outputRange: [1, 0], extrapolate: 'clamp' });
   const sheetIn = p.interpolate({ inputRange: [0.7, 1], outputRange: [0, 1], extrapolate: 'clamp' });
-  const sheetY = p.interpolate({ inputRange: [0.7, 1], outputRange: [28, 0], extrapolate: 'clamp' });
   const backdrop = p.interpolate({ inputRange: [0.3, 0.7], outputRange: [0, 1], extrapolate: 'clamp' });
   const bigSize = 56;
 
@@ -90,11 +94,6 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => close(onClose)}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: out }]}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, opacity: backdrop }]} />
-        {/* the picture piece: it lifts away as the stub grows */}
-        <Animated.View style={[rs.piece, rs.tile, { left: tile.x, top: tileTop, width: tile.w, height: tile.h, opacity: tileFade, transform: [{ rotate: tileRot }] }]}>
-          {ticket.source ? <Image source={ticket.source} style={StyleSheet.absoluteFill} resizeMode={ticket.whole ? 'contain' : 'cover'} /> : null}
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: edge }]} pointerEvents="none"><Torn width={640} edge="bottom" seed={3} /></Animated.View>
-        </Animated.View>
         {/* the stub: tears off, then its surface grows to fill the screen */}
         <Animated.View style={[rs.piece, rs.stub, { left: lerp(stub.x, 0), top: stubTop, width: lerp(stub.w, win.width), height: lerp(stub.h, win.height), borderBottomLeftRadius: radius, borderBottomRightRadius: radius, transform: [{ rotate: stubRot }] }]}>
           <Animated.View style={[StyleSheet.absoluteFill, rs.stubPad, { opacity: contentOut }]} pointerEvents="none">
@@ -116,12 +115,17 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: edge }]} pointerEvents="none"><Torn width={640} edge="top" seed={11} /></Animated.View>
         </Animated.View>
         {/* the event's own page, over the grown stub */}
-        <Animated.View style={[StyleSheet.absoluteFill, rs.sheet, { opacity: sheetIn, transform: [{ translateY: sheetY }] }]} pointerEvents="box-none">
+        <Animated.View style={[StyleSheet.absoluteFill, rs.sheet, { opacity: sheetIn, }]} pointerEvents="box-none">
           <Backdrop />
           <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
             <View style={rs.col}><EventDetails e={ticket.event} /></View>
           </ScrollView>
           <CloseButton onPress={() => close(onClose)} style={[rs.x, { top: insets.top + 8 }]} />
+        </Animated.View>
+        {/* the picture piece: tears off, then travels into the event page's picture slot and hands over to the real picture */}
+        <Animated.View style={[rs.piece, rs.tile, { left: land(tile.x, to.x), top: tileTop, width: land(tile.w, to.w), height: land(tile.h, to.h), opacity: tileFade, transform: [{ rotate: tileRot }] }]}>
+          {ticket.source ? <Image source={ticket.source} style={rs.fill} resizeMode={ticket.whole ? 'contain' : 'cover'} /> : null}
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: edge }]} pointerEvents="none"><Torn width={640} edge="bottom" seed={3} /></Animated.View>
         </Animated.View>
       </Animated.View>
     </Modal>
@@ -130,6 +134,7 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
 
 const rs = StyleSheet.create({
   piece: { position: 'absolute', overflow: 'hidden' },
+  fill: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   tile: { backgroundColor: C.card, borderTopLeftRadius: 14, borderTopRightRadius: 14 },
   stub: { backgroundColor: C.card },
   stubPad: { paddingHorizontal: 14, paddingTop: 12 },

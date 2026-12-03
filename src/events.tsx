@@ -111,6 +111,9 @@ export function EventDetails({ e }: { e: EventItem }) {
 // The picture area: one picture shown whole (a poster at its own shape on a flat panel, a photograph
 // full width, or the date), or, when the event has more photos, a gallery you swipe through with the
 // cover or poster first and slanted bars under it.
+// The tear-off overlay (ticketRip.tsx) listens here for the rectangle of the picture on the event page.
+export const pictureSlot: { report: ((r: { x: number; y: number; w: number; h: number }) => void) | null } = { report: null };
+
 function EventPicture({ e }: { e: EventItem }) {
   const win = useWindowDimensions();
   const picture = eventPicture(e);
@@ -147,8 +150,11 @@ function EventPicture({ e }: { e: EventItem }) {
   } else {
     h = Math.round(col / 1.6);
   }
-  if (!extra.length) return <View>{main}</View>;
-  const pages = [...(main ? [main] : []), ...extra.map((uri, i) => (
+  // report where the first picture sits in the window (the tear-off lands its picture piece exactly there)
+  const slot = React.useRef<View>(null);
+  const placed = main ? <View ref={slot} collapsable={false} onLayout={() => slot.current?.measureInWindow((x, y, w, h) => pictureSlot.report?.({ x, y, w, h }))}>{main}</View> : main;
+  if (!extra.length) return <View>{placed}</View>;
+  const pages = [...(placed ? [placed] : []), ...extra.map((uri, i) => (
     <View key={uri + i} style={[st.panel, { width: col, height: h }]}>
       <Image source={{ uri }} style={{ width: col, height: h }} resizeMode="contain" accessibilityLabel={`${e.title}, photo ${(main ? 2 : 1) + i}`} />
     </View>
