@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { everyWhileActive } from './ticker';
 import { router, useIsFocused } from 'expo-router';
-import { AppState, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { AppState, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { headerMetrics, homeIndicatorInset, tabBarTotal } from './insets';
 import { C, F, PREFS, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
-import { challengeFits, goingKey, occurrenceKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
+import { tap, challengeFits, goingKey, occurrenceKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
 import { FitImage } from './trim';
 import { Band, ScrollCtx, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
 import { useChallengeCard } from './rewards';
@@ -18,6 +18,7 @@ import { MINYAN_FALLBACK, minyanTime } from './minyan';
 import { audienceLabel } from './ui';
 import { clockOf, clockText, prettyTime, dateRange, dayAndTime, daysAway, isOver, parseDay, spotlight, startsAt, whenWords } from './when';
 import { nyDate, nyTime } from './zmanim';
+import { SHARE_LIGHT_UNTIL, SHARE_LIGHT_URL } from './config';
 
 // ───────────────────────── Home ─────────────────────────
 // The first screen is a full-screen carousel: one event per page, a flyer each, swiped sideways.
@@ -115,6 +116,7 @@ export function Home() {
           {others.map((c, i) => <ChallengeRow key={c.id} ch={c} last={i === others.length - 1} />)}
         </>
       ) : null}
+      <ShareLight />
       <WeeklyEvents />
       <OnTheMenu />
       <FromRabbi />
@@ -553,6 +555,27 @@ function Line({ lead, title, line, lines = 1, thumb, right, onPress, last, label
   );
 }
 
+
+// CTeen's national Chanukah contest lives on their portal: a card that opens it in the in-app browser.
+const ShareLight = React.memo(function ShareLight() {
+  if (nyDate(new Date()) > SHARE_LIGHT_UNTIL) return null;
+  const go = async () => {
+    tap();
+    try { const WB = await import('expo-web-browser'); await WB.openBrowserAsync(SHARE_LIGHT_URL, { toolbarColor: '#0B1220', controlsColor: '#1FC3F0' }); }
+    catch { Linking.openURL(SHARE_LIGHT_URL).catch(() => {}); }
+  };
+  return (
+    <Band group onPress={go} style={[st.status, st.shareLight]}>
+      <View accessible accessibilityRole="button" accessibilityLabel="Share the Light contest. Light your menorah, give menorahs, and win prizes this Chanukah.">
+        <Label numberOfLines={1} style={st.scoreLabel}>Chanukah contest</Label>
+        <Text style={st.shareTitle}>Share the Light</Text>
+        <Text style={st.shareSub}>Light your menorah, give menorahs, and win prizes this Chanukah.</Text>
+        <View style={st.shareBtn}><Text style={st.shareBtnText}>Join the contest</Text></View>
+      </View>
+    </Band>
+  );
+});
+
 // The food post, while it is fresh (4 days).
 const OnTheMenu = React.memo(function OnTheMenu() {
   const { content } = useStore();
@@ -655,6 +678,11 @@ const st = StyleSheet.create({
   thumb: { width: 56, height: 56, borderRadius: R.print, backgroundColor: C.card },
   status: { paddingTop: 16, paddingBottom: 16 },
   shabbat: { marginTop: GAP },
+  shareLight: { marginTop: GAP },
+  shareTitle: { ...display(30, C.ink), marginTop: 6 },
+  shareSub: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 6 },
+  shareBtn: { alignSelf: 'flex-start', marginTop: 14, backgroundColor: C.orange, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 20, minHeight: 44, justifyContent: 'center' },
+  shareBtnText: { fontFamily: F.bold, fontSize: 16, color: C.onOrange },
   shabHead: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.sub },
   shabTimes: { flexDirection: 'row', alignItems: 'stretch', marginTop: 12 },
   shabCol: { flex: 1 },

@@ -2,3 +2,7 @@
 // leave LIVE empty to use a local copy (npm run dev in server/).
 const LIVE = 'https://cteen-gn.pages.dev';
 export const API = (LIVE || 'http://localhost:8789') + '/api';
+
+// The national CTeen "Share the Light" Chanukah contest, for this chapter. Shown on Home through the end of 2026.
+export const SHARE_LIGHT_URL = 'https://myportal.cteen.com/contest?chapter=97ff22c9-e354-4a0e-8d95-0e98c2e14f26';
+export const SHARE_LIGHT_UNTIL = '2026-12-31';
