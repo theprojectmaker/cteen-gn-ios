@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from './theme';
+import { C, F } from './theme';
 import { SHARE_LIGHT_URL } from './config';
 
 // The CTeen portal in a mini browser inside the app. The WebView keeps its cookies and storage on the
@@ -124,8 +124,8 @@ const st = StyleSheet.create({
   nav: { width: 36, height: 32, alignItems: 'center', justifyContent: 'center' },
   navText: { color: C.blue, fontSize: 30, lineHeight: 32 },
   dim: { opacity: 0.3 },
-  title: { flex: 1, textAlign: 'center', color: C.ink, fontSize: 17, fontWeight: '600' },
-  close: { color: C.blue, fontSize: 17, fontWeight: '600' },
+  title: { flex: 1, textAlign: 'center', fontFamily: F.display, color: C.ink, fontSize: 21, lineHeight: 26, textTransform: 'uppercase', letterSpacing: 0.4, paddingRight: 3 },
+  close: { fontFamily: F.bold, color: C.blue, fontSize: 19, letterSpacing: 0.6, textTransform: 'uppercase' },
   barTrack: { height: 2, backgroundColor: HEADER },
   bar: { height: 2, width: '40%', backgroundColor: C.blue },
   spin: { position: 'absolute', right: 12, top: 6 },

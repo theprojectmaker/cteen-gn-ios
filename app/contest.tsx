@@ -3,7 +3,7 @@ import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-nati
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from '../src/theme';
+import { C, F } from '../src/theme';
 import { SHARE_LIGHT_URL } from '../src/config';
 import { Slab } from '../src/look';
 import { PortalSheet } from '../src/portalSheet';
@@ -82,8 +82,8 @@ export default function Contest() {
 const st = StyleSheet.create({
   header: { backgroundColor: HEADER, paddingBottom: 10, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center' },
   side: { width: 84, flexDirection: 'row', alignItems: 'center' },
-  title: { textAlign: 'center', color: C.ink, fontSize: 17, fontWeight: '600' },
-  link: { color: C.blue, fontSize: 17, fontWeight: '600' },
+  title: { textAlign: 'center', fontFamily: F.display, color: C.ink, fontSize: 21, lineHeight: 26, textTransform: 'uppercase', letterSpacing: 0.4, paddingRight: 3 },
+  link: { fontFamily: F.bold, color: C.blue, fontSize: 19, letterSpacing: 0.6, textTransform: 'uppercase' },
   web: { flex: 1, backgroundColor: C.bg, alignItems: 'center', padding: 24 },
   webTitle: { color: C.ink, fontSize: 24, fontWeight: '700' },
   webSub: { color: C.sub, fontSize: 16, marginTop: 8, textAlign: 'center' },
