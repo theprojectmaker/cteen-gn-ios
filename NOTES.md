@@ -12,6 +12,7 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-06 Solomon: contest sign-in. Email/Chabad.org sign-in in the app feeds the native contest screens; Google attempted in the sheet by presenting as mobile Safari (unverified on device; Google may still refuse); "Use the website" opens Safari as fallback; Apple button hidden.
 - 2026-12-01 · Solomon · Cleanup and safety pass. Requests time out (reads 8s, writes 30s; a read timeout sets online=false so Feed/Events show the offline state with retry) which fixes a Feed spinner that never stopped; portrait flyers shown whole in Thumb and leader previews; memoized Events/Feed/Calendar/Home lists and cards; clocks and countdowns pause in the background (src/ticker.ts); dropped unused Barlow weights (600 and 800 upright) and their files; font wait 1.2s; Chapter address on its own line; removed dead code (Reveal, MoreBelow, MinyanCard, Footer, ...). A 75-place useStoreSlice refactor was tried and undone (no measurable gain). The designed-poster concept was dropped. Speed was not measurably better in the web tour. OTA only, no server change.
 
 - 2026-12-01 · Solomon · Bare posters. Home carousel draws a poster at its own aspect ratio, as big as the area allows, no panel or outline; photos and the date print fill the area (cover, at most 2:3); the 1/N photo-count chip sits on the poster corner; PosterStage (look.tsx) no longer blurs a copy behind the poster (also used by the invite page, not photographed). Events list card: poster bare too. OTA only.

@@ -8,12 +8,15 @@ import { SHARE_LIGHT_URL } from './config';
 // phone (the system's own cookie jar), so the teen logs in once and stays logged in.
 const HEADER = '#111B30';
 
-// Google and Apple sign-in do not work inside an embedded browser, so hide those buttons (best effort; the page keeps changing).
+// Apple sign-in does not work inside an embedded browser, so hide that button. Google is kept: the WebView claims to be Safari (SAFARI_UA) so Google may accept it (best effort; the page keeps changing).
 const HIDE_BROKEN_LOGINS = `(function(){function hide(){try{
-var els=document.querySelectorAll('button,a,[role=button],iframe,div[id*=google i],div[class*=google i],div[id*=apple i],div[class*=apple i]');
+var els=document.querySelectorAll('button,a,[role=button],div[id*=apple i],div[class*=apple i]');
 els.forEach(function(e){var t=((e.textContent||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('title')||'')+' '+(e.getAttribute('src')||'')).toLowerCase();
-if(t.length<120&&/google|accounts\.google|sign in with apple|continue with apple|apple id/.test(t)&&!/chabad/.test(t)){e.style.setProperty('display','none','important');}});}catch(x){}}
+if(t.length<120&&/sign in with apple|continue with apple|apple id/.test(t)&&!/chabad/.test(t)){e.style.setProperty('display','none','important');}});}catch(x){}}
 hide();new MutationObserver(hide).observe(document.documentElement,{childList:true,subtree:true});})();true;`;
+
+// Google refuses sign-in from embedded browsers it recognises by the user agent (no "Safari" token). Present as mobile Safari.
+const SAFARI_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
 
 function isPortal(url: string) {
   // any https page stays in the sheet: the sign-in may bounce through Chabad.org, Google or Apple and back
@@ -59,6 +62,7 @@ export function PortalSheet({ onClose, closeLabel = 'Close' }: { onClose: () => 
           ref={ref}
           source={{ uri: SHARE_LIGHT_URL }}
           style={[{ flex: 1, backgroundColor: C.bg }, failed ? { opacity: 0, position: 'absolute', width: 1, height: 1 } : null]}
+          userAgent={SAFARI_UA}
           javaScriptEnabled
           domStorageEnabled
           sharedCookiesEnabled
