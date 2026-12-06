@@ -66,6 +66,7 @@ function Root() {
         <Stack.Screen name="post/[id]" options={{ presentation: 'modal', headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
         <Stack.Screen name="challenge-rules/[id]" options={{ presentation: 'modal', headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
         <Stack.Screen name="invite/[id]" options={{ presentation: 'modal', headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
+        <Stack.Screen name="contest" options={{ presentation: "modal", headerShown: false, contentStyle: { backgroundColor: C.bg }, gestureEnabled: false }} />
         <Stack.Screen name="challenges" options={page} />
         <Stack.Screen name="account" options={page} />
         <Stack.Screen name="settings" options={page} />

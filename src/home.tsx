@@ -559,11 +559,7 @@ function Line({ lead, title, line, lines = 1, thumb, right, onPress, last, label
 // CTeen's national Chanukah contest lives on their portal: a card that opens it in the in-app browser.
 const ShareLight = React.memo(function ShareLight() {
   if (nyDate(new Date()) > SHARE_LIGHT_UNTIL) return null;
-  const go = async () => {
-    tap();
-    try { const WB = await import('expo-web-browser'); await WB.openBrowserAsync(SHARE_LIGHT_URL, { toolbarColor: '#0B1220', controlsColor: '#1FC3F0' }); }
-    catch { Linking.openURL(SHARE_LIGHT_URL).catch(() => {}); }
-  };
+  const go = () => { tap(); router.push('/contest'); };
   return (
     <Band group onPress={go} style={[st.status, st.shareLight]}>
       <View accessible accessibilityRole="button" accessibilityLabel="Share the Light contest. Light your menorah, give menorahs, and win prizes this Chanukah.">
