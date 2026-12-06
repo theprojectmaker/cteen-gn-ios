@@ -64,15 +64,14 @@ function Centered({ title, body, children }: { title: string; body?: string; chi
   );
 }
 
-export function SignedOut({ onSignIn, onSystem, onContinue, note, working, onPortal }: { onSignIn: () => void; onSystem: () => void; onContinue: () => void; note?: string; working?: boolean; onPortal: () => void }) {
+export function SignedOut({ onSignIn, onSystem, onPortal }: { onSignIn: () => void; onSystem: () => void; onPortal: () => void }) {
   return (
-    <Centered title="Share the Light" body="Sign in with your CTeen portal account to see your points, the leaderboard and add your photos here.">
-      <Slab label={working ? 'Signing in...' : 'Sign in with Google or Chabad.org'} onPress={onSystem} disabled={working} />
-      <Slab label="Sign in with email" kind="outline" onPress={onSignIn} />
-      {note ? <Text style={[st.fine, { color: C.orangeText }]}>{note}</Text> : null}
-      {note ? <Slab label="I'm signed in, continue" kind="ghost" size="md" onPress={onContinue} /> : null}
+    <Centered title="Share the Light" body="Pick how you sign in to your CTeen portal account.">
+      <Slab label="Sign in with email or Chabad.org" onPress={onSignIn} />
+      <Text style={st.fine}>Email or Chabad.org: you stay in the app and get the native screens (your points, leaderboard, photos).</Text>
+      <Slab label="Use the website (Google works here)" kind="outline" onPress={onSystem} />
+      <Text style={st.fine}>Google: opens the real contest website in Safari, because Google does not allow sign-in inside apps. The app screens are not available this way.</Text>
       <Slab label="Open the full portal" kind="ghost" size="md" onPress={onPortal} />
-      <Text style={st.fine}>You sign in on the portal's own page. The app never sees your password.</Text>
     </Centered>
   );
 }
@@ -214,11 +213,11 @@ function AddTab({ c, onDone, onPortal }: { c: Contest; onDone: () => void; onPor
   );
 }
 
-export function NativeContest({ phase, contest, data, message, busy, reload, retry, onSignIn, onSystem, onContinue, note, working, onPortal }: ReturnType<typeof useContest> & { onSignIn: () => void; onSystem: () => void; onContinue: () => void; note?: string; working?: boolean; onPortal: () => void }) {
+export function NativeContest({ phase, contest, data, message, busy, reload, retry, onSignIn, onSystem, onPortal }: ReturnType<typeof useContest> & { onSignIn: () => void; onSystem: () => void; onPortal: () => void }) {
   const [tab, setTab] = useState<Tab>('You');
   const scroll = useRef<ScrollView>(null);
   if (phase === 'loading') return <View style={st.center}><ActivityIndicator color={C.blue} size="large" /><Text style={[st.fine, { marginTop: 12 }]}>Loading the contest...</Text></View>;
-  if (phase === 'signedOut') return <SignedOut onSignIn={onSignIn} onSystem={onSystem} onContinue={onContinue} note={note} working={working} onPortal={onPortal} />;
+  if (phase === 'signedOut') return <SignedOut onSignIn={onSignIn} onSystem={onSystem} onPortal={onPortal} />;
   if (phase === 'noContest') return <Centered title="No contest found" body="The portal did not list an active contest for this chapter."><Slab label="Try again" onPress={retry} /><Slab label="Open the full portal" kind="ghost" onPress={onPortal} /></Centered>;
   if (phase === 'error' || !contest) return <Centered title="Could not load" body={message || 'Check your connection and try again.'}><Slab label="Try again" onPress={retry} /><Slab label="Open the full portal" kind="ghost" onPress={onPortal} /></Centered>;
   return (

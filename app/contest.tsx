@@ -8,7 +8,7 @@ import { SHARE_LIGHT_URL } from '../src/config';
 import { Slab } from '../src/look';
 import { PortalSheet } from '../src/portalSheet';
 import { PortalBridge } from '../src/portalBridge';
-import { APP_REDIRECT, ContestError, api, applySsoToken, findContest, ssoSignInUrl, tokenFromReturnUrl } from '../src/contestApi';
+import { ContestError, api, findContest } from '../src/contestApi';
 import { Diagnostics, NativeContest, useContest } from '../src/contestNative';
 
 // Share the Light: native screens over the portal's own contest API. Sign-in happens on the portal's page (PortalSheet),
@@ -22,21 +22,9 @@ export default function Contest() {
   const [showDiag, setShowDiag] = useState(false);
   const [key, setKey] = useState(0);
   const c = useContest(key);
-  const [working, setWorking] = useState(false);
-  const [note, setNote] = useState('');
-  // Google blocks sign-in inside an embedded WebView, so sign in in the system browser and hand the token back to the app.
-  const systemSignIn = async () => {
-    setWorking(true); setNote('');
-    try {
-      const r = await WebBrowser.openAuthSessionAsync(ssoSignInUrl(), APP_REDIRECT);
-      if (r.type === 'success') {
-        const token = tokenFromReturnUrl(r.url);
-        if (!token) { setNote('The sign-in page came back without a login. Try again, or use email.'); }
-        else { await applySsoToken(token); setKey((k) => k + 1); }
-      } else setNote('Sign-in was not completed. If you did sign in, tap continue below; otherwise use email sign-in.');
-    } catch (e: any) { setNote('Could not finish sign-in: ' + String(e?.message || e)); }
-    setWorking(false);
-  };
+  // Google refuses to sign in inside an app's embedded browser, and the SSO host only accepts https://myportal.cteen.com/... as a
+  // return address (not our app scheme). So the Google route is the real website in a Safari sheet (SFSafariViewController).
+  const openWebsite = () => { WebBrowser.openBrowserAsync(SHARE_LIGHT_URL).catch(() => Linking.openURL(SHARE_LIGHT_URL)); };
   const known = useRef<string | null>(null);
   useEffect(() => { if (c.contest) known.current = c.contest.itemId; }, [c.contest]);
 
@@ -83,7 +71,7 @@ export default function Contest() {
               <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={8}><Text style={st.link}>Close</Text></Pressable>
             </View>
           </View>
-          <NativeContest {...c} onSignIn={() => setPortal(true)} onSystem={systemSignIn} onContinue={() => setKey((k) => k + 1)} note={note} working={working} onPortal={() => setPortal(true)} />
+          <NativeContest {...c} onSignIn={() => setPortal(true)} onSystem={openWebsite} onPortal={() => setPortal(true)} />
           {showDiag ? <Diagnostics onClose={() => setShowDiag(false)} /> : null}
         </>
       )}

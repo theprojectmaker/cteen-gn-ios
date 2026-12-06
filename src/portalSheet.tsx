@@ -8,6 +8,13 @@ import { SHARE_LIGHT_URL } from './config';
 // phone (the system's own cookie jar), so the teen logs in once and stays logged in.
 const HEADER = '#111B30';
 
+// Google and Apple sign-in do not work inside an embedded browser, so hide those buttons (best effort; the page keeps changing).
+const HIDE_BROKEN_LOGINS = `(function(){function hide(){try{
+var els=document.querySelectorAll('button,a,[role=button],iframe,div[id*=google i],div[class*=google i],div[id*=apple i],div[class*=apple i]');
+els.forEach(function(e){var t=((e.textContent||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('title')||'')+' '+(e.getAttribute('src')||'')).toLowerCase();
+if(t.length<120&&/google|accounts\.google|sign in with apple|continue with apple|apple id/.test(t)&&!/chabad/.test(t)){e.style.setProperty('display','none','important');}});}catch(x){}}
+hide();new MutationObserver(hide).observe(document.documentElement,{childList:true,subtree:true});})();true;`;
+
 function isPortal(url: string) {
   // any https page stays in the sheet: the sign-in may bounce through Chabad.org, Google or Apple and back
   try { return new URL(url).protocol === 'https:'; }
@@ -63,6 +70,7 @@ export function PortalSheet({ onClose, closeLabel = 'Close' }: { onClose: () => 
           setSupportMultipleWindows={false}
           startInLoadingState={false}
           onLoadStart={() => { setLoading(true); setFailed(false); }}
+          injectedJavaScript={HIDE_BROKEN_LOGINS}
           onLoadEnd={() => setLoading(false)}
           onError={() => { setFailed(true); setLoading(false); }}
           onHttpError={(e: { nativeEvent: { statusCode: number } }) => { if (e.nativeEvent.statusCode >= 500) { setFailed(true); setLoading(false); } }}
