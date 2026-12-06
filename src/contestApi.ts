@@ -216,3 +216,32 @@ export async function submitPhoto(contestId: string, uri: string, caption: strin
   }
   throw last;
 }
+
+// ───────── sign-in through the system browser ─────────
+// READ FROM THE BUNDLE (the portal's own native-app sign-in): open `${sso}/apiv4/users/sso/xp` with redirectUrl=`<appId>://auth`,
+// apiBase=`<sso origin>/apiv4`, prompt=select_account. The app watches for a return URL whose scheme+host match the redirectUrl
+// and takes `?token=` (or `?code=`) from it. It then POSTs {token} to /apiv4/users/sso/remote/status on the portal origin
+// with credentials, which answers {status:'success', user, uat} and sets the session cookie.
+// GUESSED: that the SSO host accepts our redirectUrl (cteengn://auth) the same way it accepts the portal app's own scheme.
+export const SSO_BASE = 'https://id.merkos302.com';
+export const APP_REDIRECT = 'cteengn://auth'; // scheme "cteengn" is already in app.json (so already in the installed build)
+export function ssoSignInUrl(redirectUrl: string = APP_REDIRECT): string {
+  const u = new URL(`${SSO_BASE}/apiv4/users/sso/xp`);
+  u.searchParams.set('redirectUrl', redirectUrl);
+  u.searchParams.set('apiBase', `${SSO_BASE}/apiv4`);
+  u.searchParams.set('prompt', 'select_account');
+  u.searchParams.set('google_priority', '1');
+  return u.toString();
+}
+export function tokenFromReturnUrl(url: string, redirectUrl: string = APP_REDIRECT): string | null {
+  try {
+    const a = new URL(url), b = new URL(redirectUrl);
+    if (a.protocol !== b.protocol || a.host !== b.host) return null;
+    return a.searchParams.get('token') || a.searchParams.get('code') || null;
+  } catch { return null; }
+}
+// Runs inside the hidden portal WebView (via the bridge), so the session cookie lands in that WebView's cookie store.
+export async function applySsoToken(token: string): Promise<void> {
+  const j: any = await request('POST', '/apiv4/users/sso/remote/status', { body: { token } });
+  if (!j || j.status !== 'success') throw new ContestError('http', `Sign-in was not accepted${j?.message ? ': ' + j.message : ''}`);
+}
