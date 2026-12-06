@@ -18,6 +18,12 @@ hide();new MutationObserver(hide).observe(document.documentElement,{childList:tr
 // Google refuses sign-in from embedded browsers it recognises by the user agent (no "Safari" token). Present as mobile Safari.
 const SAFARI_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
 
+// The portal opens its sign-in in a pop-up window (window.open) and shows 'allow pop-ups' when that returns nothing; an iPhone WebView
+// has no pop-up windows. So open the page in this same window instead and hand back a stub, so the portal does not complain.
+// Coming back to the portal afterwards signs in with the session the sign-in page just set.
+const OPEN_IN_SAME_WINDOW = `(function(){try{window.open=function(u){try{if(u){window.location.href=String(u);}}catch(e){}
+return {closed:false,close:function(){},focus:function(){},blur:function(){},postMessage:function(){},location:{href:''}};};}catch(e){}})();true;`;
+
 function isPortal(url: string) {
   // any https page stays in the sheet: the sign-in may bounce through Chabad.org, Google or Apple and back
   try { return new URL(url).protocol === 'https:'; }
@@ -74,6 +80,7 @@ export function PortalSheet({ onClose, closeLabel = 'Close' }: { onClose: () => 
           setSupportMultipleWindows={false}
           startInLoadingState={false}
           onLoadStart={() => { setLoading(true); setFailed(false); }}
+          injectedJavaScriptBeforeContentLoaded={OPEN_IN_SAME_WINDOW}
           injectedJavaScript={HIDE_BROKEN_LOGINS}
           onLoadEnd={() => setLoading(false)}
           onError={() => { setFailed(true); setLoading(false); }}
