@@ -7,11 +7,11 @@ import { SHARE_LIGHT_URL } from '../src/config';
 
 // The CTeen portal in a mini browser inside the app. The WebView keeps its cookies and storage on the
 // phone (the system's own cookie jar), so the teen logs in once and stays logged in.
-const HOST = 'myportal.cteen.com';
 const HEADER = '#111B30';
 
 function isPortal(url: string) {
-  try { const u = new URL(url); return u.protocol === 'https:' && (u.hostname === HOST || u.hostname.endsWith('.' + HOST)); }
+  // any https page stays in the sheet: the sign-in may bounce through Chabad.org, Google or Apple and back
+  try { return new URL(url).protocol === 'https:'; }
   catch { return false; }
 }
 
@@ -69,7 +69,7 @@ export default function Contest() {
           onNavigationStateChange={(s: { canGoBack: boolean; canGoForward: boolean }) => { setCanBack(s.canGoBack); setCanFwd(s.canGoForward); }}
           onShouldStartLoadWithRequest={(r: { url: string }) => {
             if (r.url === 'about:blank' || isPortal(r.url)) return true;
-            // Anything that is not the portal over https (other sites, mailto:, tel:, app links) opens outside the app.
+            // Only non-https links (mailto:, tel:, app links) open outside the app.
             Linking.openURL(r.url).catch(() => {});
             return false;
           }}
