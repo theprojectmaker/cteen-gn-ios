@@ -1,3 +1,5 @@
+// The portal signs API calls with a Bearer token its own page keeps in localStorage ("merkos-sdk-session"), not just a cookie,
+// so the bridge reads that token and sends it too.
 // A hidden WebView parked on myportal.cteen.com. API calls run INSIDE it (same-origin fetch with the page's cookies),
 // and the result comes back through postMessage. That way the native screens use exactly the session the sign-in
 // WebView created, with no cookie-jar syncing to get wrong. Native only: on the web preview this renders nothing.
@@ -31,7 +33,11 @@ function Bridge() {
       const run = () => {
         const payload = JSON.stringify({ id, method, path, body: body === undefined ? null : JSON.stringify(body) }).replace(/\u2028/g, '\u2028').replace(/\u2029/g, '\u2029');
         ref.current?.injectJavaScript(`(function(){var P=${payload};var t0=Date.now();function out(o){window.ReactNativeWebView.postMessage(JSON.stringify(o));}
-fetch(P.path,{method:P.method,credentials:'include',headers:{'content-type':'application/json'},body:P.body===null?undefined:P.body})
+var H={'content-type':'application/json'};try{var tok=null;function jwt(v){try{var o=JSON.parse(v);return o&&typeof o.token==='string'&&o.token.split(".").length===3?o.token:null;}catch(e){return null;}}
+tok=jwt(localStorage.getItem('merkos-sdk-session'));if(!tok){for(var i=0;i<localStorage.length&&!tok;i++){tok=jwt(localStorage.getItem(localStorage.key(i)));}}
+if(!tok){for(var j=0;j<sessionStorage.length&&!tok;j++){tok=jwt(sessionStorage.getItem(sessionStorage.key(j)));}}
+if(tok){H.authorization='Bearer '+tok;}}catch(e){}
+fetch(P.path,{method:P.method,credentials:'include',headers:H,body:P.body===null?undefined:P.body})
 .then(function(r){return r.text().then(function(t){out({id:P.id,status:r.status,text:t,ms:Date.now()-t0});});})
 .catch(function(e){out({id:P.id,error:String(e&&e.message||e)});});})();true;`);
       };
