@@ -62,7 +62,7 @@ export default function Contest() {
         <>
           <View style={[st.header, { paddingTop: Platform.OS === 'ios' ? 14 : insets.top + 8 }]}>
             <View style={st.side}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open the full portal" onPress={() => setPortal(true)} hitSlop={8}><Text style={st.link}>Portal</Text></Pressable>
+              {c.phase === 'signedOut' ? null : <Pressable accessibilityRole="button" accessibilityLabel="Open the full portal" onPress={() => setPortal(true)} hitSlop={8}><Text style={st.link}>Portal</Text></Pressable>}
             </View>
             <Pressable style={{ flex: 1 }} onLongPress={() => setShowDiag((v) => !v)} delayLongPress={600} accessibilityRole="header">
               <Text style={st.title} numberOfLines={1}>Share the Light</Text>

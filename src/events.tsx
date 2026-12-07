@@ -66,7 +66,8 @@ export function Events() {
 
 // Event details, shown in a slide-up sheet (app/event/[id].tsx). One column on the 18 pt gutter:
 // the picture whole, when it is, what it is, the facts, how to join, about, and the extras.
-export function EventDetails({ e }: { e: EventItem }) {
+// `onSite` shows a website inside the pop-up this page is already in, so booking never opens a second window.
+export function EventDetails({ e, onSite }: { e: EventItem; onSite?: (url: string) => void }) {
   const when = (repeatLabel(e) || dateLabel(e)) + (e.time ? ` · ${e.time}` : '');
   const facts: { label: string; value: string }[] = [
     { label: 'When', value: when },
@@ -95,7 +96,7 @@ export function EventDetails({ e }: { e: EventItem }) {
         ))}
       </View>
 
-      <View style={st.block}>{e.signup === 'app' ? <InAppSignup e={e} /> : <WebsiteSignup e={e} />}</View>
+      <View style={st.block}>{e.signup === 'app' ? <InAppSignup e={e} /> : <WebsiteSignup e={e} onSite={onSite} />}</View>
 
       {e.who ? <Para title="Who it's for" body={e.who} /> : null}
       {e.about ? <Para title="About" body={e.about} /> : null}
@@ -103,7 +104,7 @@ export function EventDetails({ e }: { e: EventItem }) {
       <View style={st.block}>
         <Action icon="calendar" label="Add to Apple Calendar" onPress={() => open(calendarUrl(e))} />
         {e.place ? <Action icon="pin" label="Get directions" onPress={() => open('https://maps.apple.com/?q=' + encodeURIComponent(e.place!))} last={!(e.signup === 'app' && e.payUrl)} /> : null}
-        {e.signup === 'app' && e.payUrl ? <TicketAction e={e} /> : null}
+        {e.signup === 'app' && e.payUrl ? <TicketAction e={e} onSite={onSite} /> : null}
       </View>
     </View>
   );
@@ -224,10 +225,10 @@ function InAppSignup({ e }: { e: EventItem }) {
 }
 
 // International events: registration happens on the CTeen website.
-function WebsiteSignup({ e }: { e: EventItem }) {
+function WebsiteSignup({ e, onSite }: { e: EventItem; onSite?: (url: string) => void }) {
   return (
     <View>
-      {e.url ? <Slab label="Register on the CTeen website" icon="external" height={56} onPress={() => open(e.url!)} accessibilityLabel="Register on the CTeen website" /> : null}
+      {e.url ? <Slab label="Register on the CTeen website" icon="external" height={56} onPress={() => (onSite ?? open)(e.url!)} accessibilityLabel="Register on the CTeen website" /> : null}
       <Text style={st.note}>This is an international CTeen event. Registration happens on the CTeen website.</Text>
     </View>
   );
@@ -244,9 +245,9 @@ function Action({ icon, label, onPress, last }: { icon: string; label: string; o
   );
 }
 
-function TicketAction({ e }: { e: EventItem }) {
+function TicketAction({ e, onSite }: { e: EventItem; onSite?: (url: string) => void }) {
   const { going } = useStore();
-  return <Action icon="ticket" label={going.includes(goingKey(e)) ? 'Next: get your ticket' : 'Ticket info'} onPress={() => open(e.payUrl!)} last />;
+  return <Action icon="ticket" label={going.includes(goingKey(e)) ? 'Next: get your ticket' : 'Ticket info'} onPress={() => (onSite ?? open)(e.payUrl!)} last />;
 }
 
 function Para({ title, body }: { title: string; body: string }) {

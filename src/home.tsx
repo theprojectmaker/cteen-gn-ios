@@ -325,7 +325,7 @@ function Action({ e, onRip, onRipFail, timeText }: { e: EventItem; onRip?: () =>
   const invite = useMyInvites(true).find((v) => v.eventId === e.id);
   const r = useRsvp(e);
   if (e.signup === 'app' && r.blocked) return <Slab kind="ghost" label={r.state === 'cancelled' ? 'Cancelled' : r.state === 'past' ? 'Past' : r.state === 'soldout' ? 'Sold out' : 'Full'} disabled onPress={() => openEvent(e.id)} height={52} font={19} style={st.btn} accessibilityLabel={`${e.title}: ${r.state}`} />;
-  if (e.signup !== 'app') return <Slab label="Details" onPress={() => openEvent(e.id)} height={52} font={19} style={st.btn} accessibilityLabel={`Details: ${e.title}`} />;
+  if (e.signup !== 'app') return <Slab label={e.url ? 'Register' : 'Details'} onPress={() => { if (e.url) { tap(); router.push(`/event/${e.id}?web=1`); } else openEvent(e.id); }} height={52} font={19} style={st.btn} accessibilityLabel={`${e.url ? 'Register' : 'Details'}: ${e.title}`} />;
   const join = async () => {
     // I'M IN is also the answer to an invitation to this event that is still waiting; the ticket tears off at once
     onRip?.();

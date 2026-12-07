@@ -31,7 +31,7 @@ function isPortal(url: string) {
 }
 
 // The portal itself, in a mini browser. Used to sign in, and as the fallback for anything the native screens cannot do.
-export function PortalSheet({ onClose, closeLabel = 'Close' }: { onClose: () => void; closeLabel?: string }) {
+export function PortalSheet({ onClose, closeLabel = 'Close', url = SHARE_LIGHT_URL, title = 'Share the Light', topPad }: { onClose: () => void; closeLabel?: string; url?: string; title?: string; topPad?: number }) {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(Platform.OS !== 'web');
   const [failed, setFailed] = useState(false);
@@ -45,8 +45,8 @@ export function PortalSheet({ onClose, closeLabel = 'Close' }: { onClose: () => 
     // react-native-webview has no browser build: show the page in a frame, with a link out for sites that refuse framing.
     body = (
       <View style={{ flex: 1 }}>
-        {React.createElement('iframe', { src: SHARE_LIGHT_URL, title: 'Share the Light', style: { flex: 1, border: 0, width: '100%', height: '100%', background: '#fff' } })}
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(SHARE_LIGHT_URL)} style={st.webLink}>
+        {React.createElement('iframe', { src: url, title, style: { flex: 1, border: 0, width: '100%', height: '100%', background: '#fff' } })}
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url)} style={st.webLink}>
           <Text style={st.webLinkText}>Open in browser</Text>
         </Pressable>
       </View>
@@ -66,7 +66,7 @@ export function PortalSheet({ onClose, closeLabel = 'Close' }: { onClose: () => 
         ) : null}
         <WebView
           ref={ref}
-          source={{ uri: SHARE_LIGHT_URL }}
+          source={{ uri: url }}
           style={[{ flex: 1, backgroundColor: C.bg }, failed ? { opacity: 0, position: 'absolute', width: 1, height: 1 } : null]}
           userAgent={SAFARI_UA}
           javaScriptEnabled
@@ -99,7 +99,7 @@ export function PortalSheet({ onClose, closeLabel = 'Close' }: { onClose: () => 
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={[st.header, { paddingTop: Platform.OS === 'ios' ? 14 : insets.top + 8 }]}>
+      <View style={[st.header, { paddingTop: topPad ?? (Platform.OS === 'ios' ? 14 : insets.top + 8) }]}>
         <View style={st.side}>
           {Platform.OS !== 'web' ? (
             <>
@@ -112,7 +112,7 @@ export function PortalSheet({ onClose, closeLabel = 'Close' }: { onClose: () => 
             </>
           ) : null}
         </View>
-        <Text style={st.title} numberOfLines={1}>Share the Light</Text>
+        <Text style={st.title} numberOfLines={1}>{title}</Text>
         <View style={[st.side, { justifyContent: 'flex-end' }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} hitSlop={8}>
             <Text style={st.close}>{closeLabel}</Text>
@@ -121,6 +121,12 @@ export function PortalSheet({ onClose, closeLabel = 'Close' }: { onClose: () => 
       </View>
       <View style={st.barTrack}>{loading ? <ActivityIndicator size="small" color={C.blue} style={st.spin} /> : null}{loading ? <View style={st.bar} /> : null}</View>
       {body}
+      {Platform.OS !== 'web' ? (
+        // Google refuses to sign in inside an app, so there is always a way out to Safari
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url)} style={[st.safari, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+          <Text style={st.safariText}>Signing in with Google? Open in Safari</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -141,6 +147,8 @@ const st = StyleSheet.create({
   failSub: { color: C.sub, fontSize: 15, marginTop: 8, textAlign: 'center' },
   retry: { marginTop: 24, backgroundColor: C.blue, borderRadius: 14, paddingHorizontal: 28, paddingVertical: 12 },
   retryText: { color: C.onBlue, fontSize: 17, fontWeight: '700' },
+  safari: { backgroundColor: HEADER, paddingTop: 10, alignItems: 'center' },
+  safariText: { color: C.blue, fontSize: 14, fontWeight: '600' },
   webLink: { position: 'absolute', bottom: 16, alignSelf: 'center', backgroundColor: HEADER, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 10 },
   webLinkText: { color: C.blue, fontSize: 15, fontWeight: '600' },
 });

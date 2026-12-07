@@ -71,7 +71,6 @@ export function SignedOut({ onSignIn, onSystem, onPortal }: { onSignIn: () => vo
       <Text style={st.fine}>Email or Chabad.org: you stay in the app and get the native screens (your points, leaderboard, photos).</Text>
       <Slab label="Use the website (Google works here)" kind="outline" onPress={onSystem} />
       <Text style={st.fine}>Google: opens the real contest website in Safari, because Google does not allow sign-in inside apps. The app screens are not available this way.</Text>
-      <Slab label="Open the full portal" kind="ghost" size="md" onPress={onPortal} />
     </Centered>
   );
 }

@@ -13,6 +13,7 @@ import { C, F, PREFS } from './theme';
 import { tap, type EventItem } from './store';
 import { Backdrop, CloseButton } from './look';
 import { EventDetails, pictureSlot } from './events';
+import { PortalSheet } from './portalSheet';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Ticket = {
@@ -58,6 +59,7 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
   const out = useRef(new Animated.Value(1)).current;
   const forced = useRef(forcedProgress()).current;
   const reduce = PREFS.reduceMotion;
+  const [site, setSite] = useState<string | null>(null);
   useEffect(() => {
     if (forced !== null) { p.setValue(forced); return; }
     if (reduce) { p.setValue(0.35); Animated.timing(p, { toValue: 1, duration: 220, useNativeDriver: NATIVE }).start(); return; }
@@ -119,7 +121,7 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
         <Animated.View style={[StyleSheet.absoluteFill, rs.sheet, { opacity: sheetIn, }]} pointerEvents="box-none">
           <Backdrop />
           <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
-            <View style={rs.col}><EventDetails e={ticket.event} /></View>
+            <View style={rs.col}><EventDetails e={ticket.event} onSite={setSite} /></View>
           </ScrollView>
           <CloseButton onPress={() => close(onClose)} style={[rs.x, { top: insets.top + 8 }]} />
         </Animated.View>
@@ -132,6 +134,7 @@ export function RipOverlay({ ticket, onClose }: { ticket: Ticket; onClose: () =>
           ) : null}
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: edge }]} pointerEvents="none"><Torn width={640} edge="bottom" seed={3} /></Animated.View>
         </Animated.View>
+        {site ? <View style={StyleSheet.absoluteFill}><PortalSheet url={site} title={ticket.event.title} closeLabel="Back" topPad={insets.top + 8} onClose={() => setSite(null)} /></View> : null}
       </Animated.View>
     </Modal>
   );
