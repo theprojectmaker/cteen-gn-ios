@@ -1,10 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { C, R, T, display, eventTitle } from './theme';
+import { C, F, R, T, display, eventTitle } from './theme';
 import { Icon } from './icons';
 import { Glass } from './glass';
 import { BrushTag, TimeBlock } from './look';
-import { countdown, occurrencesInRange, tap, useStore, type EventItem } from './store';
+import { CHAPTER, countdown, occurrencesInRange, tap, useStore, type EventItem } from './store';
+import { useJewishMonth } from './jewishDates';
 
 // A live month calendar of everything the chapter has coming up. The rabbi posts events from the
 // leader panel (or the dashboard); they show here the moment they save. The day picker is a glass
@@ -18,6 +19,9 @@ const ymd = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const parse = (s: string) => { const [y, m, d] = s.split('-').map(Number); return { y, m: m - 1, d }; };
 const todayNY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const CELL_H = 50;
+const weekday = (s: string) => { const p = parse(s); return WEEKDAYS[new Date(p.y, p.m, p.d).getDay()]; };
+const short = (s: string) => { const p = parse(s); return `${MONTHS[p.m].slice(0, 3)} ${p.d}`; };
+const dates = (a: string, b: string) => (a === b ? short(a) : `${short(a)} – ${parse(a).m === parse(b).m ? parse(b).d : short(b)}`);
 
 export function CalendarScreen() {
   const { content, openEvent, fits, gender, age } = useStore();
@@ -36,6 +40,8 @@ export function CalendarScreen() {
     for (const e of events) for (const d of occurrencesInRange(e, from, to)) (map[d] ??= []).push(e);
     return map;
   }, [events, cursor.y, cursor.m]);
+
+  const jewish = useJewishMonth(CHAPTER.zip, cursor.y, cursor.m);
 
   const firstDow = new Date(cursor.y, cursor.m, 1).getDay();
   const daysInMonth = new Date(cursor.y, cursor.m + 1, 0).getDate();
@@ -86,13 +92,17 @@ export function CalendarScreen() {
   const selLabel = new Date(selDate.y, selDate.m, selDate.d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const key = selected;
   const monthHasToday = t0.y === cursor.y && t0.m === cursor.m;
+  const selTimes = jewish.days[selected] || [];
+  // this month's Shabbatot and holidays; in the current month only what has not ended yet
+  const monthFrom = ymd(cursor.y, cursor.m, 1), monthTo = ymd(cursor.y, cursor.m, daysInMonth);
+  const spans = jewish.spans.filter((x) => x.to >= (monthHasToday ? today : monthFrom) && x.startDay <= monthTo);
 
   return (
     <>
       <View style={st.head}>
         <View style={{ flex: 1 }}>
           <Text style={T.h1}>Calendar</Text>
-          <Text style={st.sub}>Everything coming up at CTeen Great Neck</Text>
+          <Text style={st.sub}>Events, holidays and Shabbat times in Great Neck</Text>
         </View>
       </View>
 
@@ -134,7 +144,8 @@ export function CalendarScreen() {
                     <Text style={[st.dayNum, isSel && { color: C.onBlue, fontWeight: '800' }, isToday && !isSel && { color: C.orangeText, fontWeight: '800' }]}>{day}</Text>
                   </View>
                   <View style={st.dots}>
-                    {(evs || []).slice(0, 3).map((e, n) => <View key={n} style={[st.dot, { backgroundColor: isToday ? C.orange : C.blue }]} />)}
+                    {(evs || []).slice(0, 3).map((e, n) => <View key={n} style={[st.dot, { backgroundColor: C.blue }]} />)}
+                    {jewish.holidayDays[key] ? <View style={[st.dot, { backgroundColor: C.orange }]} /> : null}
                   </View>
                 </Pressable>
               );
@@ -147,6 +158,17 @@ export function CalendarScreen() {
         {key === today ? <BrushTag label="TODAY" style={st.todayTag} /> : null}
         <Text style={st.dayHeadText} accessibilityRole="header">{selLabel}</Text>
       </View>
+
+      {selTimes.length ? (
+        <View style={st.times}>
+          {selTimes.map((x) => (
+            <View key={x.label + x.time} style={st.timeRow}>
+              <Text style={st.timeLabel}>{x.label}</Text>
+              {x.time ? <Text style={st.timeValue}>{x.time}</Text> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       {selEvents.length ? (
         <View>
@@ -164,12 +186,28 @@ export function CalendarScreen() {
             );
           })}
         </View>
-      ) : (
+      ) : selTimes.length ? null : (
         <View style={st.empty}>
           <Text style={[T.h2, { color: C.sub }]}>Nothing on this day</Text>
           <Text style={st.emptyText}>Tap a day with a dot to see what's on.</Text>
         </View>
       )}
+
+      {spans.length ? (
+        <View style={{ marginTop: 32 }}>
+          <Text style={st.dayHeadText} accessibilityRole="header">Shabbat and holidays</Text>
+          {spans.map((x, i) => (
+            <Pressable key={x.name + x.from} onPress={() => { tap(); setSelected(x.from); const p = parse(x.from); if (p.y !== cursor.y || p.m !== cursor.m) goMonth(p.y * 12 + p.m - (cursor.y * 12 + cursor.m)); }}
+              style={[st.span, i < spans.length - 1 && st.evRule]} accessibilityRole="button">
+              <View style={st.spanTop}>
+                <Text style={[st.spanName, !x.shabbat && { color: C.orangeText }]}>{x.name}</Text>
+                <Text style={st.spanDates}>{dates(x.from, x.to)}</Text>
+              </View>
+              <Text style={st.evLine}>{[x.starts && `Starts ${weekday(x.startDay)} ${x.starts}`, x.ends && `Ends ${weekday(x.to)} ${x.ends}`].filter(Boolean).join('  ·  ')}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </>
   );
 }
@@ -201,6 +239,14 @@ const st = StyleSheet.create({
   evRule: { borderBottomWidth: 1, borderBottomColor: C.line },
   evTitle: { ...eventTitle(24) },
   evLine: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 4 },
+  times: { backgroundColor: C.card, borderRadius: R.input, paddingHorizontal: 16, paddingVertical: 6, marginBottom: 8 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 40 },
+  timeLabel: { flex: 1, fontSize: 15, lineHeight: 21, fontWeight: '600', color: C.ink },
+  timeValue: { fontFamily: F.num, fontSize: 24, lineHeight: 28, color: C.blue, paddingRight: 4 },
+  span: { paddingVertical: 14 },
+  spanTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+  spanName: { ...eventTitle(22), flexShrink: 1 },
+  spanDates: { fontSize: 14, fontWeight: '600', color: C.sub },
   empty: { paddingTop: 12 },
   emptyText: { fontSize: 15, lineHeight: 21, color: C.sub, marginTop: 8 },
 });
