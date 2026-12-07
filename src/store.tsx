@@ -114,7 +114,7 @@ export const IMAGES: Record<string, ImageSourcePropType> = {
 // ───────── device-local state ─────────
 type Local = {
   device: string; name: string; grade: string; age: number | null; gender: Gender; school: string;
-  account: Account | null; onboarded: boolean; inboxSeen?: string; tourSeen?: boolean; invites?: Record<string, 'yes' | 'no'>;
+  account: Account | null; hidden?: string[]; onboarded: boolean; inboxSeen?: string; tourSeen?: boolean; invites?: Record<string, 'yes' | 'no'>;
   seenPosts: string[]; seenInit: boolean; seenEvents: string[]; tipSeen: boolean;
   saved: string[]; liked: string[]; going: string[]; joined: string[]; dismissed: string[];
   /** RSVPs the teen answered "I'm out" (same keys as `going`): kept on this phone only */
@@ -138,6 +138,9 @@ type Ctx = Local & {
   saveProfile: (p: Partial<Profile>) => Promise<string | null>;
   finishOnboarding: () => void; restartOnboarding: () => void;
   googleReady: boolean; linkGoogle: () => Promise<string | null>; signOut: () => void;
+  deleteAccount: () => Promise<string | null>;
+  report: (what: { kind: 'comment' | 'photo' | 'photo-comment'; name: string; text?: string; ref: string; target: string }) => Promise<boolean>;
+  hidePerson: (name: string) => void; showHidden: () => void;
   unreadFeed: number; markFeedSeen: () => void;
   newEvents: number; markEventsSeen: () => void; hideTip: () => void;
   appleReady: boolean; signInWithApple: () => Promise<string | null>;
@@ -484,6 +487,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ref.current = { ...ref.current, account: null };
       patch((s) => ({ ...s, account: null }));
     },
+    deleteAccount: async () => {
+      const me = ref.current;
+      try {
+        await api('/account/delete', { method: 'POST', body: { id: me.account?.id, token: me.account?.token, device: me.device } });
+      } catch (e) { return msg(e); }
+      const fresh: Local = { ...blank, device: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12), hidden: me.hidden };
+      ref.current = fresh;
+      patch(() => fresh);
+      AsyncStorage.removeItem('cteengn.avatar').catch(() => {});
+      return null;
+    },
+    report: (what) => api('/report', { method: 'POST', body: { ...what, device: ref.current.device } }).then(() => true).catch(() => false),
+    hidePerson: (n) => patch((s) => ({ ...s, hidden: [...new Set([...(s.hidden || []), n])] })),
+    showHidden: () => patch((s) => ({ ...s, hidden: [] })),
     go: (t) => { tap(); router.navigate(TAB_PATH[t]); },
     toggleSaved: (id) => flip('saved', id),
     toggleLiked: (id) => flip('liked', id),
@@ -577,7 +594,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       try {
         const q = `id=${encodeURIComponent(me.account.id)}&token=${encodeURIComponent(me.account.token)}${day ? '&day=' + day : ''}`;
         const w = await api<Wall>(`/challenges/${id}/wall?${q}`);
-        return { ...w, waiting: w.waiting ?? [], me: w.me ?? null };
+        const hide = ref.current.hidden || [];
+        return { ...w, posts: w.posts.filter((p) => p.mine || !hide.includes(p.name)), waiting: w.waiting ?? [], me: w.me ?? null };
       } catch (e) {
         return { error: msg(e) };
       }

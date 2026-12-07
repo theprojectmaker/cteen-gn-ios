@@ -12,6 +12,7 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-07 Solomon: App Store pass (branch store-ready). Delete account in Settings, report/hide on comments and photos, word filter, privacy + support pages, a few cut-off labels fixed. NEEDS SERVER DEPLOY BEFORE the app ships.
 - 2026-12-06 Solomon: one pop-up for booking. Event websites (Register, tickets) now show inside the event pop-up with Back, not a new Safari tab; Home Register goes straight there; duplicate portal buttons removed from the contest sign-in screen. Checked in web preview only.
 - 2026-12-06 Solomon: contest sign-in sheet turns the portal's window.open pop-up into a same-window page (iPhone WebViews have no pop-ups, so it showed "allow pop-ups"). Unverified on device.
 - 2026-12-06 Solomon: contest screens and sign-in sheet use the flyer type (Barlow Condensed: names, rank rows, labels, header titles) instead of plain system font. Not seen on device.

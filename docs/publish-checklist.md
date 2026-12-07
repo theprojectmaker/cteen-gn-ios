@@ -7,6 +7,9 @@ Steps to take it from TestFlight to a public App Store release. The ones only So
 - [x] Icon set (`assets/icon.png`), opaque, 1024×1024.
 - [x] `ITSAppUsesNonExemptEncryption: false` set, so no export-compliance prompt each build.
 - [x] Store listing copy drafted — `docs/app-store-listing.md`.
+- [x] Account deletion in Settings; report and hide on comments and photos; word filter on the server.
+- [x] Privacy and support pages: https://cteen-gn.pages.dev/privacy and /support (live after a server deploy).
+- [ ] A CTeen portal demo login for App Review (the Share the Light contest needs one).
 - [ ] Final once-over of each tab on a real phone in light and dark mode.
 
 ## In App Store Connect **(you)**
@@ -22,8 +25,6 @@ Steps to take it from TestFlight to a public App Store release. The ones only So
 10. **Submit for review.**
 
 ## Things to decide before submitting
-- **Privacy policy page** — the one hard requirement that doesn't exist yet. A short page stating the privacy summary is enough.
-- **Support contact** — an email or page for the Support URL.
 - **Screenshots** — need a set; can be generated from the app.
 
 ## After approval

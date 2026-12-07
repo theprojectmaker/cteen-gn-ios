@@ -3,6 +3,7 @@ import { Alert, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Te
 import { router, useFocusEffect } from 'expo-router';
 import { C, F, R, T, display } from './theme';
 import { Icon } from './icons';
+import { moderate } from './moderation';
 import { CHAPTER, countdown, daysUntil, goingKey, open, sortPosts, tap, upcoming, useStore, withNextDate, type Post, type PostComment } from './store';
 import { ErrorState, Hairline, Label, Slab, SkeletonList } from './look';
 import { Button, Cover, Empty, EventMeta, s as u } from './ui';
@@ -163,8 +164,8 @@ export const PostCard = React.memo(function PostCard({ post, full, compact, isNe
       <View style={st.head}>
         <View style={st.avatarRing}><Image source={require('../assets/mark.png')} style={st.avatar} resizeMode="contain" /></View>
         <View style={{ flex: 1 }}>
-          <Text style={st.author} numberOfLines={1}>{CHAPTER.name} <Text style={st.ago}>· {timeAgo(post.at)}</Text></Text>
-          <View style={st.kindRow}>{isNew ? <Text style={st.newTag}>NEW</Text> : null}<Text style={st.kind}>{post.kind}</Text></View>
+          <Text style={st.author} numberOfLines={1}>{CHAPTER.name}</Text>
+          <View style={st.kindRow}>{isNew ? <Text style={st.newTag}>NEW</Text> : null}<Text style={st.kind}>{post.kind} · {timeAgo(post.at)}</Text></View>
         </View>
         {leader && !full && !compact ? (
           <Pressable onPress={removePost} disabled={pinBusy} hitSlop={8} style={({ pressed }) => [st.delBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`Delete post: ${post.title}`}>
@@ -271,12 +272,13 @@ export const PostCard = React.memo(function PostCard({ post, full, compact, isNe
 // Comments under a post (on the post's own page): the initial, the comment, a box to reply.
 
 export function PostComments({ postId }: { postId: string }) {
-  const { loadComments, addComment, deletePostComment, leader, name } = useStore();
+  const { loadComments, addComment, deletePostComment, leader, name, report, hidePerson, hidden } = useStore();
   const [list, setList] = useState<PostComment[] | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { loadComments(postId).then((c) => setList(c ?? [])); }, [postId]);
+  const shown = list?.filter((c) => !(hidden || []).includes(c.name)) ?? null;
   const send = async () => {
     const v = text.trim();
     if (!v) return;
@@ -292,16 +294,16 @@ export function PostComments({ postId }: { postId: string }) {
     <View style={st.comments}>
       <View style={st.commentsHead}>
         <Text style={T.h2}>Comments</Text>
-        {list && list.length ? <Text style={st.commentsCount}>{list.length}</Text> : null}
+        {shown && shown.length ? <Text style={st.commentsCount}>{shown.length}</Text> : null}
       </View>
-      {list === null ? <Text style={[T.small, { paddingVertical: 8 }]}>Loading…</Text> : list.length === 0 ? (
+      {shown === null ? <Text style={[T.small, { paddingVertical: 8 }]}>Loading…</Text> : shown.length === 0 ? (
         <View style={st.noComments}>
           <Icon name="chat" size={26} color={C.faint} stroke={1.8} />
           <Text style={st.noCommentsText}>No comments yet. Be the first.</Text>
         </View>
       ) : (
         <View style={{ gap: 12 }}>
-          {list.map((c) => (
+          {shown.map((c) => (
             <View key={c.at + c.name} style={st.comment}>
               <View style={st.cAvatar}><Text style={st.cInitial}>{c.name[0]?.toUpperCase()}</Text></View>
               <View style={{ flex: 1 }}>
@@ -311,6 +313,11 @@ export function PostComments({ postId }: { postId: string }) {
                 </View>
                 <View style={st.cMeta}>
                   <Text style={st.cAgo}>{timeAgo(c.at)}</Text>
+                  {c.name !== name ? (
+                    <Pressable onPress={() => moderate(c.name, () => report({ kind: 'comment', name: c.name, text: c.text, ref: c.at, target: postId }), () => hidePerson(c.name))} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Report or hide ${c.name}`}>
+                      <Text style={st.cAgo}>Report</Text>
+                    </Pressable>
+                  ) : null}
                   {leader ? (
                     <Pressable onPress={async () => { if (await deletePostComment(postId, c.at)) setList((l) => (l || []).filter((x) => x.at !== c.at)); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Delete comment">
                       <Text style={st.cDelete}>Delete</Text>

@@ -1,18 +1,32 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { C, PREFS, T, display } from '../src/theme';
 import { Icon } from '../src/icons';
 import { writePrefs } from '../src/prefs';
-import { useStore } from '../src/store';
+import { open, useStore } from '../src/store';
+import { PRIVACY_URL, SUPPORT_URL } from '../src/config';
 import { Card, Toggle } from '../src/ui';
 import { Avatar, Page } from '../src/look';
 
 // Profile picture -> Settings: your profile, how the app feels, notifications, about.
 // (The Flyer look is dark only, so there is no Appearance choice here.)
 export default function SettingsRoute() {
-  const { name, grade, age, account, push, turnOnPush, setAdminOpen, leader, signOut, appleReady, signInWithApple, setPhotoAlerts, inboxUnread, shabbatOff, setShabbatReminders } = useStore();
+  const { name, grade, age, account, push, turnOnPush, setAdminOpen, leader, signOut, deleteAccount, hidden, showHidden, appleReady, signInWithApple, setPhotoAlerts, inboxUnread, shabbatOff, setShabbatReminders } = useStore();
+  const [deleting, setDeleting] = useState(false);
+  const erase = async () => {
+    setDeleting(true);
+    const err = await deleteAccount();
+    setDeleting(false);
+    if (err && Platform.OS !== 'web') Alert.alert("Couldn't delete your account", err);
+    else if (!err) router.replace('/');
+  };
+  const confirmDelete = () => {
+    const warn = 'This removes your name, RSVPs, challenge streak, photos and comments. It cannot be undone.';
+    if (Platform.OS === 'web') { if (window.confirm(warn)) erase(); return; }
+    Alert.alert('Delete your account?', warn, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: erase }]);
+  };
   const [appleErr, setAppleErr] = React.useState<string | null>(null);
   const [prefs, setPrefs] = useState({ ...PREFS });
 
@@ -71,11 +85,21 @@ export default function SettingsRoute() {
         {leader ? <Row icon="lock" title="Leader panel" sub="Post, run challenges, send notifications" onPress={() => setAdminOpen(true)} chevron rule /> : null}
       </Card>
 
+      <Text style={st.section}>Help and privacy</Text>
+      <Card style={st.group}>
+        <Row icon="chat" title="Help and contact" sub="Questions, problems, reporting" onPress={() => open(SUPPORT_URL)} chevron />
+        <Row icon="lock" title="Privacy policy" sub="What the app saves, and why" onPress={() => open(PRIVACY_URL)} chevron rule />
+        {hidden?.length ? <Row icon="user" title="Hidden people" sub={`${hidden.length} hidden. Tap to show them again.`} onPress={showHidden} rule /> : null}
+      </Card>
+
       {account ? (
         <Pressable onPress={signOut} style={st.signOut} accessibilityRole="button">
           <Text style={st.signOutText}>Sign out on this phone</Text>
         </Pressable>
       ) : null}
+      <Pressable onPress={confirmDelete} disabled={deleting} style={st.signOut} accessibilityRole="button">
+        <Text style={[st.signOutText, { color: C.red }]}>{deleting ? 'Deleting...' : 'Delete my account'}</Text>
+      </Pressable>
       <Text style={st.version}>CTeen GN {Constants.expoConfig?.version ?? ''} · Chabad of Great Neck</Text>
     </Page>
   );

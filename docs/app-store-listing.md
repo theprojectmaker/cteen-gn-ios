@@ -45,13 +45,13 @@ cteen,chabad,great neck,jewish,teen,youth,events,tefillin,shabbat,chapter,calend
 • A cleaner Home, Events and Feed, and a fresh app icon.
 
 ## Support URL
-TODO — a page teens/parents can reach you at (e.g. the Chabad of Great Neck site, or a mailto page).
+https://cteen-gn.pages.dev/support
 
 ## Marketing URL (optional)
 TODO — chapter website, if you want one shown.
 
 ## Privacy policy URL
-TODO — required. A short privacy page (see the privacy summary below for what to state).
+https://cteen-gn.pages.dev/privacy
 
 ## Age rating
 4+ (no objectionable content). The questionnaire: no violence, no mature themes. Note it is a user-generated-content app (feed photos/comments posted by chapter leaders and teens) — answer the UGC questions honestly; moderation is done by chapter leaders in the app.

@@ -14,6 +14,7 @@ import { challengeFits, doneThisPeriod, hourLabel, periodKey, streak, tap, useSt
 import { Button, Card, Chips, Field, IconTile, s as u } from './ui';
 import { Ticks } from './look';
 import { snapPhoto } from './photo';
+import { moderate } from './moderation';
 
 const doneLabel = (ch: Challenge) => (ch.every === 'day' ? 'Done for today' : 'Done this week');
 const unit = (ch: Challenge, n: number) => (ch.every === 'day' ? `day${n === 1 ? '' : 's'}` : `week${n === 1 ? '' : 's'}`);
@@ -77,7 +78,7 @@ export function ChallengeBanner({ ch }: { ch: Challenge }) {
           <Ticks total={ch.goal} done={count} pending={!done} height={10} />
           <View style={st.bannerFootRow}>
             <Text style={st.bannerFootText}>{count} of {ch.goal} {unit(ch, ch.goal)}</Text>
-            {ch.rewards.length ? <Text style={st.bannerFootText} numberOfLines={1}>{ch.rewards[ch.rewards.length - 1].prize}</Text> : null}
+            {ch.rewards.length ? <Text style={st.bannerFootText} numberOfLines={2}>{ch.rewards[ch.rewards.length - 1].prize}</Text> : null}
           </View>
         </View>
       ) : null}
@@ -521,7 +522,7 @@ function Celebrate({ ch, count, streak: days, onClose }: { ch: Challenge; count:
 // Tapping a photo opens it full screen on black: swipe left and right through today's photos,
 // swipe down to close. Reactions, caption and comments sit under the photo.
 function PhotoViewer({ ch, posts, start, onClose, onChanged }: { ch: Challenge; posts: WallPost[]; start: number | null; onClose: () => void; onChanged: () => void }) {
-  const { comment, react, name } = useStore();
+  const { comment, react, name, report, hidePerson, hidden } = useStore();
   const insets = useSafeAreaInsets();
   const [w, setW] = useState(0);
   const [idx, setIdx] = useState(start ?? 0);
@@ -544,6 +545,7 @@ function PhotoViewer({ ch, posts, start, onClose, onChanged }: { ch: Challenge; 
   if (start === null || !posts.length) return null;
   const post = posts[Math.min(idx, posts.length - 1)];
   const comments = extra[post.key]?.comments ?? post.comments ?? [];
+  const shownComments = comments.filter((c) => c.leader || !(hidden || []).includes(c.name));
   const reactions = extra[post.key]?.reactions ?? post.reactions ?? [];
   const send = async () => {
     if (!text.trim()) return;
@@ -573,6 +575,11 @@ function PhotoViewer({ ch, posts, start, onClose, onChanged }: { ch: Challenge; 
                 <Text style={st.viewerTime}>Wrapped at {timeOf(post.at)}{post.status === 'checked' ? ' · Checked by Rabbi Zevy' : ''}</Text>
               </View>
               <Text style={st.viewerCount}>{idx + 1} / {posts.length}</Text>
+              {!post.mine ? (
+                <Pressable onPress={() => moderate(post.name, () => report({ kind: 'photo', name: post.name, text: post.caption, ref: post.key, target: ch.id }), () => { hidePerson(post.name); onClose(); onChanged(); })} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Report or hide ${post.name}'s photo`}>
+                  <Text style={st.viewerCount}>Report</Text>
+                </Pressable>
+              ) : null}
               <Pressable onPress={onClose} hitSlop={10} style={st.viewerClose} accessibilityRole="button" accessibilityLabel="Close">
                 <Icon name="x" size={18} color={C.white} stroke={2.4} />
               </Pressable>
@@ -600,13 +607,14 @@ function PhotoViewer({ ch, posts, start, onClose, onChanged }: { ch: Challenge; 
                 })}
               </View>
               <Pressable onPress={() => setShowComments((s) => !s)} hitSlop={6} accessibilityRole="button">
-                <Text style={st.viewerComments}>{comments.length ? (showComments ? 'Hide comments' : `View ${comments.length === 1 ? '1 comment' : `all ${comments.length} comments`}`) : 'No comments yet'}</Text>
+                <Text style={st.viewerComments}>{shownComments.length ? (showComments ? 'Hide comments' : `View ${shownComments.length === 1 ? '1 comment' : `all ${shownComments.length} comments`}`) : 'No comments yet'}</Text>
               </Pressable>
               {showComments ? (
                 <ScrollView style={{ maxHeight: 180 }} keyboardShouldPersistTaps="handled">
-                  {comments.map((c, i) => (
-                    <Text key={c.at + i} style={st.viewerComment}><Text style={{ fontWeight: '800', color: c.leader ? C.blueDeep : C.white }}>{c.leader ? 'Rabbi Zevy' : c.name}  </Text>{c.text}</Text>
+                  {shownComments.map((c, i) => (
+                    <Text key={c.at + i} style={st.viewerComment} onLongPress={c.leader || c.name === name ? undefined : () => moderate(c.name, () => report({ kind: 'photo-comment', name: c.name, text: c.text, ref: post.key, target: ch.id }), () => hidePerson(c.name))}><Text style={{ fontWeight: '800', color: c.leader ? C.blueDeep : C.white }}>{c.leader ? 'Rabbi Zevy' : c.name}  </Text>{c.text}</Text>
                   ))}
+                  <Text style={st.viewerTime}>Press and hold a comment to report or hide it.</Text>
                 </ScrollView>
               ) : null}
               <View style={st.viewerInputRow}>
@@ -707,7 +715,7 @@ const st = StyleSheet.create({
   bannerCard: { padding: 20, backgroundColor: C.band, borderWidth: 1, borderColor: C.line, shadowOpacity: 0, elevation: 0, borderRadius: R.btnSm },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   bannerFoot: { marginTop: 12 },
-  bannerFootRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 8 },
+  bannerFootRow: { gap: 2, marginTop: 8 },
   bannerFootText: { fontSize: 14, fontWeight: '600', color: C.sub, flexShrink: 1 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: R.btnSm, paddingHorizontal: 16, minHeight: 36, justifyContent: 'center', backgroundColor: C.orange, borderWidth: 1.5, borderColor: C.orange },
   pillDone: { backgroundColor: 'transparent', borderColor: C.blue },

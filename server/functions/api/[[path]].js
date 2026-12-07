@@ -191,6 +191,45 @@ async function editPhotoEntry(env, key, fn) {
   return true;
 }
 
+// ───────── moderation ─────────
+// Words that are refused in comments and captions before anyone sees them.
+const BANNED = /\b(f+u+c+k\w*|sh[i1]t\w*|b[i1]tch\w*|assholes?|cunt\w*|pussy|n[i1]gg\w*|f[a4]gg?[o0]t\w*|retard\w*|kikes?|whores?|sluts?|kys)\b/i;
+const RUDE = "Keep it kind: that can't be posted.";
+
+// Remove everything a person put on the server (App Store rule: accounts can be deleted in the app).
+async function eraseEverything(env, keys, device) {
+  const mine = (v) => !!v && keys.includes(v);
+  const names = async (prefix) => (await env.CTEEN.list({ prefix })).keys.map((k) => k.name);
+  const rewrite = async (name, fn, opts) => {
+    const val = await env.CTEEN.get(name, 'json');
+    if (!val) return;
+    const next = await fn(val);
+    if (next !== undefined) await env.CTEEN.put(name, JSON.stringify(next), opts);
+  };
+  for (const n of await names('signups:')) await rewrite(n, (rows) => (rows.some((r) => mine(r.device)) ? rows.filter((r) => !mine(r.device)) : undefined));
+  for (const n of await names('inviteans:')) await rewrite(n, (rows) => (rows.some((r) => mine(r.who)) ? rows.filter((r) => !mine(r.who)) : undefined));
+  for (const prefix of ['members:', 'board:']) {
+    for (const n of await names(prefix)) await rewrite(n, (o) => { const hit = keys.filter((k) => o[k]); hit.forEach((k) => delete o[k]); return hit.length ? o : undefined; });
+  }
+  for (const n of await names('pm:')) await rewrite(n, (row) => ({ likes: (row.likes || []).filter((k) => !mine(k)), comments: (row.comments || []).filter((c) => !mine(c.who)) }));
+  for (const n of await names('photos:')) {
+    await rewrite(n, async (list) => {
+      for (const p of list.filter((x) => mine(x.who))) await env.CTEEN.delete(p.key);
+      return list.filter((p) => !mine(p.who)).map((p) => ({
+        ...p,
+        comments: (p.comments || []).filter((c) => !mine(c.who)),
+        reactions: Object.fromEntries(Object.entries(p.reactions || {}).map(([e, ks]) => [e, ks.filter((k) => !mine(k))])),
+      }));
+    }, { expirationTtl: PHOTO_TTL });
+  }
+  if (device) {
+    await rewrite('inbox', (rows) => rows.filter((q) => q.device !== device));
+    await rewrite('push', (all) => { delete all[device]; return all; });
+    await rewrite('pushoff:photos', (all) => { delete all[device]; return all; });
+  }
+  await rewrite('pushwho', (who) => { Object.keys(who).forEach((d) => { if (mine(who[d]) || d === device) delete who[d]; }); return who; });
+}
+
 // ───────── challenge rules ─────────
 // Each missed day (Shabbat never counts) is a strike and resets the streak.
 // Strike 2 also adds one extra day to your goal. Strike 3 and you're out of the challenge.
@@ -515,12 +554,47 @@ export async function onRequest({ request, env, params, waitUntil }) {
         if (who.name.length < 2) return bad('Add your name first.');
         const text = clean(body.text, 300);
         if (!text) return bad('Write something first.');
+        if (BANNED.test(text)) return bad(RUDE);
         row.comments = [...(row.comments || []), { name: who.name, who: who.key, text, at: new Date().toISOString() }].slice(-300);
         await env.CTEEN.put(key, JSON.stringify(row));
         const postTitle = (content.posts.find((p) => p.id === pid) || {}).title || 'a post';
         try { waitUntil(pushLeaders(env, `${who.name} commented on "${postTitle.slice(0, 40)}"`, text, { target: { type: 'post', id: pid } }, clean(body.device, 40))); } catch {}
         return json({ ok: true, comments: row.comments.map((c) => ({ name: c.name, text: c.text, at: c.at })) });
       }
+    }
+
+    // Delete my account and everything attached to it. { id?, token?, device }
+    if (path === 'account/delete' && method === 'POST') {
+      const device = clean(body.device, 40);
+      let acc = null;
+      if (body.id) {
+        acc = await getAccount(env, body.id, body.token);
+        if (!acc) return bad('Please sign in again.', 401);
+      } else if (device.length < 8) return bad('Bad request.');
+      await eraseEverything(env, [acc && acc.id, device].filter(Boolean), device);
+      if (acc) {
+        await env.CTEEN.delete('state:' + acc.id);
+        if (acc.apple?.sub) await env.CTEEN.delete('apple:' + acc.apple.sub);
+        if (acc.google?.sub) await env.CTEEN.delete('google:' + acc.google.sub);
+        await env.CTEEN.delete('account:' + acc.id);
+      }
+      return json({ ok: true });
+    }
+
+    // Report a comment or photo: the leaders get a notification and can remove it from the app.
+    if (path === 'report' && method === 'POST') {
+      const device = clean(body.device, 40);
+      if (device.length < 8) return bad('Bad request.');
+      const list = (await env.CTEEN.get('reports', 'json')) || [];
+      const today = nyDate();
+      if (list.filter((r) => r.device === device && r.day === today).length >= 20) return bad('Too many reports today.', 429);
+      const kind = ['comment', 'photo', 'photo-comment'].includes(body.kind) ? body.kind : 'comment';
+      const item = { id: newId('r'), kind, name: clean(body.name, 40), text: clean(body.text, 300), ref: clean(body.ref, 80), at: new Date().toISOString(), day: today, device };
+      list.unshift(item);
+      await env.CTEEN.put('reports', JSON.stringify(list.slice(0, 200)));
+      const target = idOk(body.target) ? { type: kind === 'comment' ? 'post' : 'challenge', id: body.target } : undefined;
+      try { waitUntil(pushLeaders(env, `Reported: ${kind.replace('-', ' ')} by ${item.name || 'someone'}`, item.text || 'Tap to review it.', target ? { target } : {}, device)); } catch {}
+      return json({ ok: true });
     }
 
     // ── accounts ──
@@ -772,6 +846,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
       if (action === 'comment' && method === 'POST') {
         const text = clean(body.text, 200);
         if (text.length < 1) return bad('Write a comment first.');
+        if (BANNED.test(text)) return bad(RUDE);
         const k = String(body.key || '');
         if (!k.startsWith(`photo:${id}:`)) return bad('Bad request.');
         const cap = 'ccount:' + who.key + ':' + nyDate();
@@ -821,6 +896,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
         if (memberStats(ch, row, membersNow[who.key]?.at).out) return bad("You've missed 3 days, so you're out of this challenge. Talk to Rabbi Zevy.", 409);
         if (id === 'tefillin') { const closed = wrapClosed(); if (closed) return bad(closed, 409); }
         let photoKey = '';
+        if (BANNED.test(clean(body.caption, 140))) return bad(RUDE);
         if (ch.photo) {
           const photo = typeof body.photo === 'string' ? body.photo : '';
           if (!/^[A-Za-z0-9+/=]{2000,}$/.test(photo)) return bad('Take a photo to check in.');

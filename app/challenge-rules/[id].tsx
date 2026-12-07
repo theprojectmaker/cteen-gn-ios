@@ -25,7 +25,7 @@ export default function ChallengeRulesRoute() {
           {ch.image ? <Photo source={ch.image} style={{ marginBottom: 16 }} accessibilityLabel={ch.title} /> : null}
           <Label tone="blue">How it works</Label>
           <Text style={[T.h1, { marginTop: 8 }]}>{ch.title}</Text>
-          {ch.about ? <Text style={[T.body, st.about]} numberOfLines={3}>{ch.about}</Text> : null}
+          {ch.about ? <Text style={[T.body, st.about]}>{ch.about}</Text> : null}
 
           <Text style={[T.h2, { marginTop: SP.section }]}>The rules</Text>
           <View style={{ marginTop: 4 }}>
