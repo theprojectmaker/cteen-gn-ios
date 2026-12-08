@@ -77,13 +77,16 @@ export default function SettingsRoute() {
         </Row>
       </Card>
 
-      <Text style={st.section}>More</Text>
-      <Card style={st.group}>
-        <Row icon="user" title="Edit profile" sub="Name, grade, age, sign-in" onPress={() => router.push('/account')} chevron />
-        {appleReady && !account?.apple ? <Row icon="lock" title="Link Apple account" sub="Keep your streak and RSVPs on a new phone" onPress={async () => { const e = await signInWithApple(); if (e) setAppleErr(e); }} chevron rule /> : null}
-        {appleErr ? <Text style={st.err}>{appleErr}</Text> : null}
-        {leader ? <Row icon="lock" title="Leader panel" sub="Post, run challenges, send notifications" onPress={() => setAdminOpen(true)} chevron rule /> : null}
-      </Card>
+      {(appleReady && !account?.apple) || leader ? (
+        <>
+          <Text style={st.section}>Account</Text>
+          <Card style={st.group}>
+            {appleReady && !account?.apple ? <Row icon="lock" title="Link Apple account" sub="Keep your streak and RSVPs on a new phone" onPress={async () => { const e = await signInWithApple(); if (e) setAppleErr(e); }} chevron /> : null}
+            {appleErr ? <Text style={st.err}>{appleErr}</Text> : null}
+            {leader ? <Row icon="lock" title="Leader panel" sub="Post, run challenges, send notifications" onPress={() => setAdminOpen(true)} chevron rule={appleReady && !account?.apple} /> : null}
+          </Card>
+        </>
+      ) : null}
 
       <Text style={st.section}>Help and privacy</Text>
       <Card style={st.group}>

@@ -50,8 +50,8 @@ export function Feed() {
   const pinned = useMemo(() => sorted.filter((p) => p.pinned), [sorted]);
   const news = useMemo(() => sorted.filter((p) => !p.pinned && fresh.includes(p.id)).sort((a, b) => b.at.localeCompare(a.at)), [sorted, fresh]);
   const list = useMemo(() => sorted.filter((p) => !p.pinned && !fresh.includes(p.id)), [sorted, fresh]);
-  // Events in the next 3 days are pinned to the top of the Feed on their own (weekly ones too).
-  const soon = upcoming(content.events).filter(fits).filter((e) => daysUntil(e.start) <= 3).slice(0, 4);
+  // Events today or tomorrow are pinned to the top of the Feed on their own (weekly ones too).
+  const soon = upcoming(content.events).filter(fits).filter((e) => daysUntil(e.start) <= 1).slice(0, 3);
   return (
     <>
       <View style={st.feedHead}>
@@ -77,7 +77,7 @@ export function Feed() {
                   <Text style={st.soonTitle} numberOfLines={1}>{e.title}</Text>
                   <Text style={st.soonSub} numberOfLines={1}>{countdown(e)}{e.time ? ` · ${e.time}` : ''}{e.place ? ` · ${e.place}` : ''}</Text>
                 </View>
-                <Text style={[st.soonGo, today && { color: C.orangeText }]}>{e.signup === 'app' ? 'RSVP' : 'Details'}</Text>
+                <Text style={[st.soonGo, today && { color: C.orangeText }]}>Details</Text>
               </Pressable>
             );
           })}

@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { C, F, R, SP, T, display, numeral } from './theme';
 import { Icon } from './icons';
-import { CHAPTER, dateLabel, open, upcoming, useShabbat, useStore } from './store';
-import { Card, Cover, Field } from './ui';
+import { CHAPTER, open, useShabbat, useStore } from './store';
+import { Card, Field } from './ui';
 import { Band, Hairline, Label, Slab } from './look';
 import { NameGate } from './rewards';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
@@ -15,7 +15,7 @@ import { MINYAN_FALLBACK, minyanTime } from './minyan';
 const GAP = 40;
 
 export function Chapter() {
-  const { content, leader, setAdminOpen, online, openEvent, fits } = useStore();
+  const { content, leader, setAdminOpen, online } = useStore();
   const sh = useShabbat();
   const shab = sh && sh !== 'error' ? sh : null;
   const [askOpen, setAskOpen] = useState(0);
@@ -24,7 +24,6 @@ export function Chapter() {
   const teen = m.shabbat.find((r) => /teen/i.test(r.label)) ?? m.weekday.find((r) => /teen/i.test(r.label));
   const shul = { weekday: m.weekday.filter((r) => r !== teen), shabbat: m.shabbat.filter((r) => r !== teen) };
   const clock = (ms?: number) => (ms ? new Date(ms).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) : '');
-  const next = upcoming(content.events).filter(fits).find((e) => e.scope === 'gn');
   // days until Shabbat morning (0 on Shabbat). Get the NY weekday by name — parsing a
   // toLocaleString() back into a Date returns Invalid Date on Hermes/JSC (→ "NaN days").
   const dowName = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date());
@@ -36,14 +35,6 @@ export function Chapter() {
   const board = [...shul.weekday.map((r) => ({ ...r, day: 'Weekdays' })), ...shul.shabbat.map((r) => ({ ...r, day: 'Shabbat' }))];
   return (
     <>
-      <View style={st.pageHead}>
-        <Image source={require('../assets/mark.png')} style={st.pageLogo} resizeMode="contain" />
-        <View style={{ flex: 1 }}>
-          <Text style={st.pageTitle} numberOfLines={2}>{CHAPTER.name}</Text>
-          <Text style={st.pageSub}>{CHAPTER.org}{String.fromCharCode(10)}400 East Shore Road</Text>
-        </View>
-      </View>
-
       {/* this Shabbat: the same compact band as Home, with the Teen Minyan under the two times */}
       <Band style={st.shabbat}>
         <View style={st.shabTop}>
@@ -88,20 +79,6 @@ export function Chapter() {
         </View>
       </View>
       <AskRabbi openSignal={askOpen} />
-
-      {next ? (
-        <View style={st.section}>
-          <Head title="Next at the Chabad house" />
-          <Pressable onPress={() => openEvent(next.id)} style={({ pressed }) => [st.next, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={next.title}>
-            <Cover e={next} style={st.nextImg} iconSize={28} />
-            <View style={{ flex: 1 }}>
-              <Text style={st.nextTitle} numberOfLines={2}>{next.title}</Text>
-              <Text style={st.rowSub}>{dateLabel(next)}{next.time ? ` · ${next.time}` : ''}</Text>
-            </View>
-            <Icon name="right" size={16} color={C.faint} stroke={2.4} />
-          </Pressable>
-        </View>
-      ) : null}
 
       <View style={st.section}>
         <Head title="Visit and reach us" />

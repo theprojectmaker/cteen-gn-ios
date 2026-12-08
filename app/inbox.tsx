@@ -22,7 +22,16 @@ export default function InboxRoute() {
   const [items, setItems] = useState<Broadcast[] | null>(null);
   const [seenBefore, setSeenBefore] = useState(inboxSeen);
   const [refreshing, setRefreshing] = useState(false);
-  const load = async () => { const r = await loadBroadcasts(); setItems(r ?? []); };
+  const load = async () => {
+    const r = await loadBroadcasts();
+    const seen = new Map<string, Broadcast>();
+    for (const b of r ?? []) {
+      const k = `${b.title}|${b.text}|${b.at.slice(0, 10)}`.toLowerCase();
+      const had = seen.get(k);
+      if (!had) seen.set(k, b); else if (!had.target && b.target) seen.set(k, { ...had, target: b.target });
+    }
+    setItems([...seen.values()]);
+  };
   useFocusEffect(useCallback(() => {
     setSeenBefore(inboxSeen);
     load().then(() => markInboxSeen());

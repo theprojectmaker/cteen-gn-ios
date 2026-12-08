@@ -149,7 +149,7 @@ function YourCteen() {
       <View>
         {myChallenges.map((c, i) => {
           const s = streak(c, checks), n = counts[c.id] ?? 0;
-          return <ActivityRow key={c.id} first={i === 0} icon={c.id === 'tefillin' ? 'tefillin' : 'trophy'} title={c.title} sub={s > 0 ? `${s} ${c.every === 'week' ? 'week' : 'day'}${s === 1 ? '' : 's'} in a row · ${n} of ${c.goal}` : `${n} of ${c.goal} done — keep it going`} onPress={() => openChallenge(c.id)} />;
+          return <ActivityRow key={c.id} first={i === 0} icon={c.id === 'tefillin' ? 'tefillin' : 'trophy'} title={c.title} sub={s > 0 ? `${s} ${c.every === 'week' ? 'week' : 'day'}${s === 1 ? '' : 's'} in a row · ${n} of ${c.goal}` : `${n} of ${c.goal} done`} onPress={() => openChallenge(c.id)} />;
         })}
         {myEvents.map((e, i) => (
           <ActivityRow key={e.id} first={i === 0 && !myChallenges.length} icon="check" title={e.title} sub={`Going · ${repeatLabel(e) || dateLabel(e)}`} onPress={() => openEvent(e.id)} />

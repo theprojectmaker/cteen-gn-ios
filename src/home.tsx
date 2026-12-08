@@ -9,9 +9,9 @@ import { Icon } from './icons';
 import { tap, challengeFits, goingKey, occurrenceKey, sortPosts, upcoming, useRsvp, useShabbat, useStore, type Challenge, type EventItem } from './store';
 import { FitImage } from './trim';
 import { Band, ScrollCtx, CountChip, DayBlock, Hairline, Label, Row, Slab, Ticks, eventPicture, galleryCount, hebrewDate, heroType, useAspect, capsWidth, pictureFallback, showsWhole } from './look';
-import { useChallengeCard } from './rewards';
+import { useChallengeCard, useIsOut } from './rewards';
 import { StreakChip } from './shell';
-import { setHeadline, shortWhen, tagFor } from './headline';
+import { shortWhen, tagFor } from './headline';
 import { RipOverlay, forcedProgress, type Ticket } from './ticketRip';
 import { InviteCards, useMyInvites } from './invites';
 import { MINYAN_FALLBACK, minyanTime } from './minyan';
@@ -80,15 +80,6 @@ export function Home() {
   useEffect(() => { if (index > count - 1) { setIndex(0); scroller.current?.scrollTo({ x: 0, animated: false }); } }, [count]);
   // a new first page (the data arrived, or the day turned) starts the carousel afresh, at its first page
   useEffect(() => { setIndex(0); }, [pages[0]?.id]);
-  // tell the top bar which event this page shows (only while Home is the tab on screen)
-  const focused = useIsFocused();
-  useEffect(() => {
-    const e = focused ? pages[Math.min(index, pages.length - 1)] : undefined;
-    if (!e) { setHeadline(null); return; }
-    const tag = index === 0 && e.id === spot?.event.id && spot?.tag ? spot.tag : tagFor(e, now);
-    setHeadline({ id: e.id, title: e.title, line: shortWhen(tag) });
-  }, [focused, pages, index, now, spot?.tag, spot?.event.id]);
-  useEffect(() => () => setHeadline(null), []);
   const goTo = (i: number) => { setIndex(i); scroller.current?.scrollTo({ x: i * cw, animated: !PREFS.reduceMotion }); };
 
   return (
@@ -383,28 +374,6 @@ const SHABBAT_ENDS_MS = 50 * 60000;
 // left of today, and the one thing to press. All of its facts come from useChallengeCard
 // (rewards.tsx); SNAP starts the challenge page's own photo check-in.
 // TEST ONLY: forces the "out" face of the scoreboard. Must stay false.
-const FORCE_OUT = false;
-const outCache: Record<string, boolean> = {};
-// Has the server put this teen out of the challenge (3 missed days)? Asked once per day while
-// the teen is in it (no polling); a failed answer counts as "not out".
-function useIsOut(ch: Challenge, mine: boolean) {
-  const { fetchWall } = useStore();
-  const day = nyDate(new Date());
-  const key = `${ch.id}|${day}`;
-  const [out, setOut] = useState(() => !!outCache[key]);
-  useEffect(() => {
-    if (!mine || !ch.photo || key in outCache) return;
-    let alive = true;
-    fetchWall(ch.id, day).then((r) => {
-      if ('error' in r) return;
-      outCache[key] = !!r.me?.out;
-      if (alive) setOut(outCache[key]);
-    });
-    return () => { alive = false; };
-  }, [ch.id, mine, day]);
-  return FORCE_OUT || (mine && out);
-}
-
 function Scoreboard({ ch, style }: { ch: Challenge; style?: StyleProp<ViewStyle> }) {
   const card = useChallengeCard(ch);
   const { mine, done, count, wrap } = card;

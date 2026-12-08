@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { everyWhileActive } from './ticker';
-import { Animated, AppState, Easing, Image, Platform, Pressable, RefreshControl, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, AppState, Easing, Image, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { headerMetrics, homeIndicatorInset, tabBarTotal } from './insets';
 import { router, useFocusEffect } from 'expo-router';
@@ -12,10 +12,8 @@ import { Icon, challengeIcon } from './icons';
 import { wrapWindow } from './zmanim';
 import { WrapBanner, useWrapStatus } from './wrap';
 import { ShabbatButton, ShabbatTab, useShabbatDay } from './shabbatTab';
-import { Avatar, Backdrop, capsWidth, hebrewDate, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
-import { CHAPTER, challengeFits, doneThisPeriod, streak, upcoming, useShabbat, useStore, type Alert } from './store';
-import { shortWhen, tagFor, useHeadline } from './headline';
-import { spotlight } from './when';
+import { Avatar, Backdrop, Band, ScrollCtx, Hairline, Label, LiveDot, Print, Stat, eventPicture } from './look';
+import { CHAPTER, challengeFits, doneThisPeriod, streak, useShabbat, useStore, type Alert } from './store';
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -153,47 +151,20 @@ function BottomFade({ solid, height }: { solid: number; height: number }) {
   );
 }
 
-// The top bar: one solid full-width bar (no glass, no blur) that also covers the status bar area. Under the status bar,
-// one 44 pt row: the mark and the next event (the one on Home's current page, or the next coming up on the other tabs: when
-// it is, over its name; tap it to open the event), then the streak, the inbox bell, the Friday candle and your profile.
+// The top bar: one solid full-width bar that also covers the status bar area. Under the status bar, one 44 pt row:
+// the mark and the chapter's name (the same on every tab), then the Friday candle, the inbox bell and your profile.
+// The next event is not repeated here: Home, Events and the Calendar already show it.
 function Header({ top }: { top: number }) {
-  const { content, fits, openEvent } = useStore();
-  const win = useWindowDimensions();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => everyWhileActive(() => setNow(Date.now()), 60000), []);
-  const live = useHeadline();
-  const next = React.useMemo(() => {
-    const list = upcoming(content.events).filter(fits);
-    const spot = spotlight(list, now);
-    const e = spot?.event ?? list[0];
-    if (!e) return null;
-    return { id: e.id, title: e.title, line: shortWhen(spot?.tag ?? tagFor(e, now)) };
-  }, [content.events, fits, now]);
-  const shown = live ?? next;
-  const d = new Date(now);
-  const dayLine = [d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }), hebrewDate(d)].filter(Boolean).join(' · ');
-  const line1 = shown ? shown.line : 'TODAY';
-  const line2 = shown ? shown.title : dayLine;
-  // the title takes the biggest size (20 down to 15) at which the whole name fits the room the bar leaves it
-  const [tw, setTw] = useState(0);
-  const size = tw ? ([20, 19, 18, 17, 16, 15].find((n) => capsWidth(line2, n, 0.2) + Math.ceil(n * 0.12) + 2 <= tw) ?? 15) : 18;
-  const body = (
-    <>
-      <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
-      <View style={st.hText} onLayout={(ev) => { const w = Math.floor(ev.nativeEvent.layout.width); if (w !== tw) setTw(w); }}>
-        <Text style={st.hKicker} numberOfLines={1}>{line1}</Text>
-        <Text style={[st.hTitle, { fontSize: size, lineHeight: size + 3 }]} numberOfLines={1}>{line2}</Text>
-      </View>
-    </>
-  );
   return (
     <View style={[st.solidBar, { paddingTop: top }]}>
       <View style={st.hRow}>
-        {shown ? (
-          <Pressable onPress={() => openEvent(shown.id)} style={({ pressed }) => [st.brand, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`Next: ${shown.title} ${shown.line.toLowerCase()}`}>{body}</Pressable>
-        ) : (
-          <View style={st.brand} accessible accessibilityLabel={`${line1}. ${line2}`}>{body}</View>
-        )}
+        <View style={st.brand} accessible accessibilityRole="header" accessibilityLabel={`${CHAPTER.name}, ${CHAPTER.org}`}>
+          <Image source={require('../assets/mark.png')} style={st.hLogo} resizeMode="contain" />
+          <View style={st.hText}>
+            <Text style={st.hKicker} numberOfLines={1}>{CHAPTER.org}</Text>
+            <Text style={st.hTitle} numberOfLines={1}>{CHAPTER.name}</Text>
+          </View>
+        </View>
         <HeaderButtons />
       </View>
     </View>

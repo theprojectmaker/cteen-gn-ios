@@ -12,6 +12,7 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-07 · Solomon · Cleanup pass: header shows the chapter (no longer repeats the next event); Chapter tab lost its duplicate title block and the "Next at the Chabad house" card; Feed pins only today/tomorrow events; Events cards use "I'm in" (one tap) like Home; Inbox merges a message sent twice; Settings lost the duplicate "Edit profile" row; someone out of a challenge no longer sees Snap or reminders. No server change. Not tried on a real iPhone.
 - 2026-12-07 Solomon: Calendar shows holidays (orange dot, start and end times) and Shabbat start and end times, from Hebcal for 11024 (src/jewishDates.ts). App Store pass is now on main and the server is deployed.
 - 2026-12-07 Solomon: App Store pass (branch store-ready). Delete account in Settings, report/hide on comments and photos, word filter, privacy + support pages, a few cut-off labels fixed. NEEDS SERVER DEPLOY BEFORE the app ships.
 - 2026-12-06 Solomon: one pop-up for booking. Event websites (Register, tickets) now show inside the event pop-up with Back, not a new Safari tab; Home Register goes straight there; duplicate portal buttons removed from the contest sign-in screen. Checked in web preview only.

@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { C, F, HUES, R, SP, T, display, eventTitle, shadow } from './theme';
 import { Icon, challengeIcon } from './icons';
-import { IMAGES, dateLabel, eventState, goingKey, repeatLabel, useStore, type ColorKey, type EventItem } from './store';
+import { IMAGES, dateLabel, eventState, goingKey, repeatLabel, useRsvp, useStore, type ColorKey, type EventItem } from './store';
 import { CloseButton, CountChip, DayBlock, Label, Photo, PosterStage, Slab, StatusChip, TextTabs, eventPicture, galleryCount, pictureFallback, showsWhole, useAspect, whenTag } from './look';
 
 export { SectionHead } from './look';
@@ -140,14 +140,15 @@ export function EventMeta({ e }: { e: EventItem }) {
 // label, the title, a meta line, who is going, the save heart and the RSVP / IN chip.
 export const EventCard = React.memo(function EventCard({ e, width }: { e: EventItem; width?: number }) {
   const { openEvent, goingCount, going } = useStore();
+  const r = useRsvp(e);
   const winH = useWindowDimensions().height;
   const n = e.signup === 'app' ? goingCount[goingKey(e)] ?? 0 : 0;
   const mine = going.includes(goingKey(e));
   const picture = eventPicture(e);
   const pRatio = useAspect(picture?.source, pictureFallback(picture?.kind));
   const meta = [repeatLabel(e), e.place, e.price, audienceLabel(e)].filter(Boolean).join(' · ');
-  const goingLine = mine ? `You're in${n > 1 ? ` · ${n} going` : ''}` : n > 0 ? `${n} going` : '';
-  const chip = e.signup !== 'app' || (eventState(e) && !mine) ? null : mine ? <Slab size="chip" kind="outline" icon="tick" label="In" /> : <Slab size="chip" kind="paper" label="RSVP" onPress={() => openEvent(e.id)} accessibilityLabel={`RSVP to ${e.title}`} />;
+  const goingLine = r.err ? r.err : mine ? `You're in${n > 1 ? ` · ${n} going` : ''}` : n > 0 ? `${n} going` : '';
+  const chip = e.signup !== 'app' || (eventState(e) && !mine) ? null : mine ? <Slab size="chip" kind="outline" icon="tick" label="In" /> : <Slab size="chip" label="I'm in" disabled={r.busy} onPress={r.imIn} accessibilityLabel={`I'm in: sign up for ${e.title}`} />;
   // A self-contained unit: what and when on top, then its picture, then what you can do about it.
   return (
     <View style={{ width }}>

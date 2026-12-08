@@ -8,7 +8,7 @@ import { Fire, FireBadge } from './fire';
 import Svg, { Circle } from 'react-native-svg';
 import { C, F, HUES, R, T, display, numeral } from './theme';
 import { Icon, challengeIcon } from './icons';
-import { nyTime, untilText, wrapWindow } from './zmanim';
+import { nyDate, nyTime, untilText, wrapWindow } from './zmanim';
 import { leftText, useWrapStatus } from './wrap';
 import { challengeFits, doneThisPeriod, hourLabel, periodKey, streak, tap, useStore, type Challenge, type ChallengeStats, type Wall as WallT, type WallPost } from './store';
 import { Button, Card, Chips, Field, IconTile, s as u } from './ui';
@@ -30,6 +30,27 @@ function takeSnapAsk(id: string) {
   return hit;
 }
 
+// Has the server put this teen out of the challenge (3 missed days)? Asked once per day while
+// the teen is in it (no polling); a failed answer counts as "not out".
+const outCache: Record<string, boolean> = {};
+export function useIsOut(ch: Challenge, mine: boolean) {
+  const { fetchWall } = useStore();
+  const day = nyDate(new Date());
+  const key = `${ch.id}|${day}`;
+  const [out, setOut] = useState(() => !!outCache[key]);
+  useEffect(() => {
+    if (!mine || !ch.photo || key in outCache) return;
+    let alive = true;
+    fetchWall(ch.id, day).then((r) => {
+      if ('error' in r) return;
+      outCache[key] = !!r.me?.out;
+      if (alive) setOut(outCache[key]);
+    });
+    return () => { alive = false; };
+  }, [ch.id, mine, day]);
+  return mine && out;
+}
+
 // Everything a challenge needs to say about itself right now, worked out in one place. The card
 // on the challenges list (ChallengeBanner) and the scoreboard on Home both draw from this.
 export function useChallengeCard(ch: Challenge) {
@@ -41,12 +62,13 @@ export function useChallengeCard(ch: Challenge) {
   const done = doneThisPeriod(ch, checks);
   const fire = streak(ch, checks);
   const count = counts[ch.id] ?? 0;
-  const line = wrapNow && w ? (w.lastHour ? `Only ${leftText(w.left)} left to wrap today` : `${leftText(w.left)} left to wrap today`) : !mine ? 'Tap to join. Win the backpack.' : done ? `${fire} ${unit(ch, fire)} in a row. See you tomorrow.` : fire > 0 ? `${fire} ${unit(ch, fire)} in a row. Keep it alive.` : 'Start your streak today.';
-  const action = !mine ? 'Join' : done ? 'Done' : ch.photo ? 'Snap' : 'Check in';
+  const out = useIsOut(ch, mine);
+  const line = out ? "You're out of this one." : wrapNow && w ? (w.lastHour ? `Only ${leftText(w.left)} left to wrap today` : `${leftText(w.left)} left to wrap today`) : !mine ? 'Tap to join. Win the backpack.' : done ? `${fire} ${unit(ch, fire)} in a row. See you tomorrow.` : fire > 0 ? `${fire} ${unit(ch, fire)} in a row. Keep it alive.` : 'Start your streak today.';
+  const action = !mine ? 'Join' : out ? 'View' : done ? 'Done' : ch.photo ? 'Snap' : 'Check in';
   // Can today's check-in be done this minute? (Joined, not done yet, and inside the wrap window.)
-  const canCheck = mine && !done && (!timed || !w || w.win.state === 'open');
+  const canCheck = mine && !out && !done && (!timed || !w || w.win.state === 'open');
   return {
-    mine, done, fire, count, line, action, timed, wrapNow, canCheck,
+    mine, done, out, fire, count, line, action, timed, wrapNow, canCheck,
     /** the wrap window (only for the Tefillin Challenge): open, before sunrise, after sunset, Shabbat */
     wrap: timed ? w : null,
     /** the last prize on the list: what finishing wins */
@@ -59,7 +81,7 @@ export function useChallengeCard(ch: Challenge) {
 
 // The card for a live challenge on the challenges list: one clear line and one clear button.
 export function ChallengeBanner({ ch }: { ch: Challenge }) {
-  const { mine, done, fire, count, line, action, open } = useChallengeCard(ch);
+  const { mine, done, out, fire, count, line, action, open } = useChallengeCard(ch);
   return (
     <Card style={st.bannerCard} onPress={open} label={`${ch.title}. ${line}`}>
       <View style={st.banner}>
@@ -68,12 +90,12 @@ export function ChallengeBanner({ ch }: { ch: Challenge }) {
         <Text style={T.h3} numberOfLines={2}>{ch.title}</Text>
         <Text style={[T.small, { marginTop: 4 }]} numberOfLines={2}>{line}</Text>
       </View>
-      <View style={[st.pill, done && st.pillDone]}>
-        {done ? <Icon name="tick" size={14} color={C.blue} stroke={2.8} /> : ch.photo && mine ? <Icon name="camera" size={14} color={C.onOrange} stroke={2.4} /> : null}
-        <Text style={[st.pillText, done && { color: C.blue }]}>{action}</Text>
+      <View style={[st.pill, (done || out) && st.pillDone]}>
+        {out ? null : done ? <Icon name="tick" size={14} color={C.blue} stroke={2.8} /> : ch.photo && mine ? <Icon name="camera" size={14} color={C.onOrange} stroke={2.4} /> : null}
+        <Text style={[st.pillText, (done || out) && { color: C.blue }]}>{action}</Text>
       </View>
       </View>
-      {mine ? (
+      {mine && !out ? (
         <View style={st.bannerFoot}>
           <Ticks total={ch.goal} done={count} pending={!done} height={10} />
           <View style={st.bannerFootRow}>
@@ -398,9 +420,11 @@ export function ChallengePage({ ch }: { ch: Challenge }) {
             </View>
           ) : null}
 
-          <View style={{ marginTop: 32 }}>
-            <ReminderPicker value={hour} ch={ch} onChange={(h) => { setHour(h); join(ch.id, h); setNote(h === null ? 'Reminder turned off.' : `Reminder set for ${hourLabel(h)}.`); }} />
-          </View>
+          {me.out ? null : (
+            <View style={{ marginTop: 32 }}>
+              <ReminderPicker value={hour} ch={ch} onChange={(h) => { setHour(h); join(ch.id, h); setNote(h === null ? 'Reminder turned off.' : `Reminder set for ${hourLabel(h)}.`); }} />
+            </View>
+          )}
           <Pressable onPress={() => leave(ch.id)} hitSlop={8} style={{ alignSelf: 'center', marginTop: 24 }} accessibilityRole="button">
             <Text style={[T.small, { textDecorationLine: 'underline' }]}>Leave this challenge</Text>
           </Pressable>
