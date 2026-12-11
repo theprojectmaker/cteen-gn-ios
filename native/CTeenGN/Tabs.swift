@@ -226,9 +226,7 @@ private struct FeedCard: View {
         let urls = (post.photos ?? []).compactMap { URL(string: $0) }
         VStack(alignment: .leading, spacing: 0) {
             if let u = urls.first {
-                Color.clear.frame(height: 230)
-                    .overlay { PostPhoto(url: u) }
-                    .clipped()
+                FitPhoto(url: u)
                     .overlay(alignment: .bottomTrailing) {
                         if urls.count > 1 {
                             Text("\(urls.count) PHOTOS").font(blockFont(13)).foregroundStyle(.white)
@@ -365,6 +363,30 @@ private struct InfoCard: View {
         case "star": "star.fill"
         case "calendar": "calendar"
         default: "info"
+        }
+    }
+}
+
+/// A post's picture shown whole, at its own shape: a tall poster makes a tall card, a wide photo a short one.
+struct FitPhoto: View {
+    let url: URL
+    @State private var image: UIImage?
+    init(url: URL) {
+        self.url = url
+        _image = State(initialValue: Pictures.cached(.remote(url, poster: false)))
+    }
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: .infinity)
+            } else {
+                Brand.panel.brightness(0.04).frame(height: 230)
+            }
+        }
+        .task(id: url) {
+            guard image == nil else { return }
+            let ui = await Pictures.load(.remote(url, poster: false))
+            withAnimation(.easeOut(duration: 0.25)) { image = ui }
         }
     }
 }

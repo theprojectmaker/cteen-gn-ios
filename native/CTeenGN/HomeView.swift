@@ -496,7 +496,9 @@ struct PostSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     let urls = (post.photos ?? []).compactMap { URL(string: $0) }
-                    if !urls.isEmpty {
+                    if urls.count == 1 {
+                        FitPhoto(url: urls[0])
+                    } else if !urls.isEmpty {
                         ScrollView(.horizontal) {
                             LazyHStack(spacing: 0) {
                                 ForEach(urls, id: \.self) { u in
