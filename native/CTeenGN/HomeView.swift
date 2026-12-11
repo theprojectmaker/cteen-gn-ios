@@ -47,6 +47,8 @@ struct Stamp: View {
     var color: Color = Brand.aqua
     var size: CGFloat = 20
     var tilt: Double = -1.5
+    @State private var landed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         Text(text.uppercased())
             .font(blockFont(size))
@@ -55,7 +57,14 @@ struct Stamp: View {
             .padding(.vertical, size * 0.12)
             .background(color)
             .overlay(Distress(color: Brand.ink, density: 0.5, seed: UInt64(text.count * 31 + 3)))
-            .rotationEffect(.degrees(tilt))
+            .rotationEffect(.degrees(landed ? tilt : tilt - 6))
+            .scaleEffect(landed ? 1 : 1.45)
+            .opacity(landed ? 1 : 0)
+            .onAppear {
+                guard !landed else { return }
+                if reduceMotion { landed = true; return }
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.55).delay(0.05)) { landed = true }
+            }
             .accessibilityLabel(text)
     }
 }
@@ -150,6 +159,9 @@ struct HomeView: View {
                     }
                     if let sh = store.shabbat { shabbat(sh, L) }
                     goingOn(L)
+                    if !store.latestPosts.isEmpty { fromRabbi(store.latestPosts) }
+                    if !store.weekly.isEmpty { everyWeek(store.weekly) }
+                    signOff
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 40)
@@ -379,6 +391,128 @@ struct HomeView: View {
                 .padding(.horizontal, L.margin)
             }
         }
+    }
+}
+
+// MARK: - More sections (Stamp look)
+
+extension HomeView {
+    /// The newest posts from the Feed, as a sideways row of photo cards.
+    func fromRabbi(_ posts: [Post]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("From Rabbi Zevy", color: Brand.orange)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 12) {
+                    ForEach(posts) { PostCard(post: $0) }
+                }
+                .scrollTargetLayout()
+            }
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    /// Weekly events: a stamped day block, the name, and when.
+    func everyWeek(_ list: [Occurrence]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("Every week", color: Brand.aqua)
+            VStack(spacing: 10) {
+                ForEach(list) { o in
+                    WeeklyRow(occ: o)
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+
+    var signOff: some View {
+        VStack(spacing: 6) {
+            Text("C").font(blockFont(26)).foregroundStyle(Brand.ink)
+                .frame(width: 30, height: 34).background(Brand.aqua)
+                .overlay(Distress(density: 0.9, seed: 13))
+            Text("CTEEN GREAT NECK").font(blockFont(16)).foregroundStyle(.white.opacity(0.7))
+            Text("Chabad of Great Neck").font(.footnote).foregroundStyle(.white.opacity(0.4))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 10)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct PostCard: View {
+    let post: Post
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear.frame(width: 240, height: 200)
+                .overlay {
+                    if let s = post.photos?.first, let u = URL(string: s) {
+                        PostPhoto(url: u)
+                    } else {
+                        ZStack { Brand.panel; Distress(color: Brand.orange, density: 0.1, seed: 3) }
+                    }
+                }
+                .clipped()
+            VStack(alignment: .leading, spacing: 4) {
+                Text(post.title.uppercased())
+                    .font(blockFont(20)).foregroundStyle(.white)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                if let b = post.body, !b.isEmpty {
+                    Text(b).font(.footnote).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
+                }
+            }
+            .padding(12)
+            .frame(width: 240, height: 92, alignment: .topLeading)
+        }
+        .background(Brand.panel)
+        .overlay(alignment: .top) { Rectangle().fill(Brand.orange).frame(height: 3) }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+private struct PostPhoto: View {
+    let url: URL
+    @State private var image: UIImage?
+    var body: some View {
+        ZStack {
+            Brand.panel
+            if let image { Image(uiImage: image).resizable().scaledToFill() }
+        }
+        .task(id: url) {
+            guard image == nil else { return }
+            let ui = await Pictures.load(.remote(url, poster: false))
+            withAnimation(.easeOut(duration: 0.25)) { image = ui }
+        }
+    }
+}
+
+private struct WeeklyRow: View {
+    let occ: Occurrence
+    var body: some View {
+        HStack(spacing: 14) {
+            VStack(spacing: 0) {
+                Text(When.weekday(occ.start).prefix(3).uppercased()).font(blockFont(14)).foregroundStyle(Brand.ink)
+                Text("\(When.cal.component(.day, from: occ.start))").font(blockFont(28)).foregroundStyle(Brand.ink)
+            }
+            .frame(width: 56, height: 60)
+            .background(Brand.orange)
+            .overlay(Distress(density: 0.5, seed: 17))
+            .rotationEffect(.degrees(-2))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(occ.event.title.uppercased()).font(blockFont(20)).foregroundStyle(.white).lineLimit(2)
+                Text(weeklyLine).font(blockFont(15)).foregroundStyle(Brand.aqua).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
+        .accessibilityElement(children: .combine)
+    }
+    private var weeklyLine: String {
+        var parts = ["EVERY \(When.weekdayName(occ.start).uppercased())"]
+        if let c = occ.clock { let p = When.clockParts(c); parts.append("\(p.time) \(p.ampm)") }
+        if let p = occ.event.place, !p.isEmpty { parts.append(p.uppercased()) }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -647,6 +781,7 @@ private struct EventStory<Words: View>: View {
     let insets: EdgeInsets
     let size: CGSize
     @ViewBuilder let words: () -> Words
+    @Environment(\.look) private var L
     @State private var image: UIImage?
     @State private var tone: Color?
     @State private var failed = false
@@ -666,8 +801,17 @@ private struct EventStory<Words: View>: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             if let image, Pictures.isPoster(picture) || image.size.width / max(image.size.height, 1) < 0.95 {
-                let base = tone ?? Palette.bg
-                LinearGradient(colors: [base, base.mix(with: .black, by: 0.6), .black], startPoint: .top, endPoint: .bottom)
+                if L.kind == .stamp {
+                    ZStack(alignment: .topTrailing) {
+                        Brand.panel
+                        Distress(color: Brand.aqua, density: 0.12, seed: UInt64(occ.id.count * 7 + 1))
+                            .mask(RadialGradient(colors: [.white, .clear], center: .topTrailing, startRadius: 0, endRadius: 320))
+                        LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
+                    }
+                } else {
+                    let base = tone ?? Palette.bg
+                    LinearGradient(colors: [base, base.mix(with: .black, by: 0.6), .black], startPoint: .top, endPoint: .bottom)
+                }
                 VStack(alignment: .leading, spacing: 18) {
                     Image(uiImage: image).resizable().scaledToFit()
                         .clipShape(RoundedRectangle(cornerRadius: 4))
