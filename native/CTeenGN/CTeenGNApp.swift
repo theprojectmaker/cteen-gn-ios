@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct CTeenGNApp: App {
     @State private var store = Store()
+    @AppStorage("homeLook") private var lookRaw = LookKind.stamp.rawValue
 
     init() {
         Fonts.registerFonts()
@@ -14,8 +15,8 @@ struct CTeenGNApp: App {
         WindowGroup {
             RootTabs()
                 .environment(store)
-                .preferredColorScheme(.dark)
-                .tint(Brand.aqua)
+                .preferredColorScheme(lookRaw == LookKind.bright.rawValue ? .light : .dark)
+                .tint(lookRaw == LookKind.bright.rawValue ? Color(hex: 0x0BAFE6) : Brand.aqua)
                 .task { await store.load() }
         }
     }

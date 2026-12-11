@@ -2,10 +2,11 @@ import SwiftUI
 import UIKit
 import CoreImage
 
-// Home: a native navigation bar (chapter name, today's date, account button) over one scrolling page.
-// 1. Up next: big swipeable event cards, the flyer or photo with the title and I'm in on it.
-// 2. This Shabbat: a plain list of the times.
-// 3. Going on now: the Tefillin challenge and Share the Light, on the chapter's own photos.
+// Home, in three looks to choose from (the A / B / C switch at the top of the page). All three keep the stamped
+// CTeen logo in a native top bar, big swipeable event cards and the chapter's own photos.
+//   A  Stamp:  near-black, aqua and orange stamp blocks with a worn finish, block capitals (like the app icon).
+//   B  Bright: light background, white rounded cards, Apple's system font, cyan and orange accents.
+//   C  Poster: edge-to-edge cards with huge titles, bold colour bands for each section.
 // Nothing here writes to the server.
 
 /// The CTeen GN look, taken from the logo: an aqua stamp block, an orange label, heavy upright block capitals,
@@ -20,7 +21,6 @@ enum Brand {
 
 /// Heavy block capitals like "TEEN" and "GN" in the logo (upright, condensed, not slanted).
 func blockFont(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.condensed) }
-private func titleFont(_ size: CGFloat) -> Font { blockFont(size) }
 
 /// Worn specks, like the logo's sprayed stamp. Same pattern every time (seeded), so nothing flickers.
 struct Distress: View {
@@ -62,8 +62,45 @@ struct Stamp: View {
     }
 }
 
+enum LookKind: String, CaseIterable, Identifiable {
+    case stamp = "A", bright = "B", poster = "C"
+    var id: String { rawValue }
+    var name: String {
+        switch self { case .stamp: "A  Stamp"; case .bright: "B  Bright"; case .poster: "C  Poster" }
+    }
+}
+
+/// Everything that differs between the three looks.
+struct Look {
+    let kind: LookKind
+    var bg: Color { switch kind { case .stamp: Brand.night; case .bright: Color(hex: 0xF2F6F9); case .poster: Color(hex: 0x070A12) } }
+    var panel: Color { switch kind { case .stamp: Brand.panel; case .bright: .white; case .poster: Brand.orange } }
+    var text: Color { kind == .bright ? Color(hex: 0x0B1220) : .white }
+    var sub: Color { kind == .bright ? Color(hex: 0x5B6B80) : .white.opacity(0.55) }
+    var accent: Color { kind == .bright ? Color(hex: 0x0BAFE6) : Brand.aqua }
+    var radius: CGFloat { switch kind { case .stamp: 6; case .bright: 26; case .poster: 0 } }
+    var margin: CGFloat { kind == .poster ? 0 : 20 }
+    var cardHeight: CGFloat { switch kind { case .stamp: 540; case .bright: 500; case .poster: 600 } }
+    var scheme: ColorScheme { kind == .bright ? .light : .dark }
+    var caps: Bool { kind != .bright }
+    func title(_ size: CGFloat) -> Font {
+        switch kind {
+        case .stamp: blockFont(size)
+        case .bright: .system(size: size * 0.8, weight: .bold)
+        case .poster: .system(size: size * 1.2, weight: .black).width(.compressed)
+        }
+    }
+    func words(_ t: String) -> String { caps ? t.uppercased() : t.capitalizedIfShouting }
+}
+
+private struct LookKey: EnvironmentKey { static let defaultValue = Look(kind: .stamp) }
+extension EnvironmentValues {
+    var look: Look { get { self[LookKey.self] } set { self[LookKey.self] = newValue } }
+}
+
 /// The chapter mark for the top bar: the stamped "C" block, then TEEN / GREAT NECK.
 private struct Wordmark: View {
+    var nameColor: Color = Brand.aqua
     var body: some View {
         HStack(spacing: 8) {
             Text("C")
@@ -81,7 +118,7 @@ private struct Wordmark: View {
                     .overlay(Distress(density: 0.6, seed: 5))
                 Text("GREAT NECK")
                     .font(blockFont(15))
-                    .foregroundStyle(Brand.aqua)
+                    .foregroundStyle(nameColor)
             }
         }
         .fixedSize()
@@ -93,50 +130,47 @@ private struct Wordmark: View {
 struct HomeView: View {
     @Environment(Store.self) private var store
     @Environment(\.openURL) private var openURL
+    @AppStorage("homeLook") private var lookRaw = LookKind.stamp.rawValue
     @State private var page: String?
     @State private var openEvent: Occurrence?
     @State private var openChallenge: Challenge?
     @State private var previewNote = false
 
+    private var look: Look { Look(kind: LookKind(rawValue: lookRaw) ?? .stamp) }
+
     var body: some View {
+        let L = look
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 34) {
-                    Text("\(When.todayLine()) · \(When.hebrewDate().uppercased())")
-                        .font(blockFont(16))
-                        .foregroundStyle(.white.opacity(0.55))
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, -16)
+                VStack(alignment: .leading, spacing: L.kind == .poster ? 40 : 34) {
+                    Picker("Look", selection: $lookRaw) {
+                        ForEach(LookKind.allCases) { Text($0.name).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 20)
+
+                    dateLine(L)
                     let events = Array(store.upcoming.prefix(6))
                     if events.isEmpty {
                         EmptyState(loading: store.loading, failed: store.failed)
                             .frame(maxWidth: .infinity, minHeight: 300)
                     } else {
-                        upNext(events)
+                        upNext(events, L)
                     }
-                    if let sh = store.shabbat { shabbat(sh) }
-                    goingOn
+                    if let sh = store.shabbat { shabbat(sh, L) }
+                    goingOn(L)
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 40)
             }
             .scrollIndicators(.hidden)
-            .background {
-                ZStack(alignment: .topTrailing) {
-                    Brand.night
-                    Distress(color: Brand.aqua, density: 0.05, seed: 21)
-                        .frame(width: 260, height: 260)
-                        .mask(RadialGradient(colors: [.white, .clear], center: .topTrailing, startRadius: 0, endRadius: 260))
-                    if let g = bundledImage("grain") {
-                        Image(uiImage: g).resizable(resizingMode: .tile).opacity(0.5).blendMode(.overlay)
-                    }
-                }
-                .ignoresSafeArea()
-            }
+            .background { background(L) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Wordmark() }
-                    .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .topBarLeading) {
+                    Wordmark(nameColor: L.kind == .bright ? Color(hex: 0x0B6F8A) : Brand.aqua)
+                }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { } label: { Image(systemName: "person.fill") }
                         .accessibilityLabel("Account")
@@ -144,6 +178,8 @@ struct HomeView: View {
             }
             .refreshable { await store.load() }
         }
+        .environment(\.look, L)
+        .animation(.easeInOut(duration: 0.25), value: lookRaw)
         .sheet(item: $openEvent) { o in
             EventSheet(occ: o, onSignUp: { previewNote = true })
         }
@@ -157,39 +193,79 @@ struct HomeView: View {
         }
     }
 
+    @ViewBuilder private func background(_ L: Look) -> some View {
+        ZStack(alignment: .topTrailing) {
+            L.bg
+            if L.kind == .stamp {
+                Distress(color: Brand.aqua, density: 0.05, seed: 21)
+                    .frame(width: 260, height: 260)
+                    .mask(RadialGradient(colors: [.white, .clear], center: .topTrailing, startRadius: 0, endRadius: 260))
+                if let g = bundledImage("grain") {
+                    Image(uiImage: g).resizable(resizingMode: .tile).opacity(0.5).blendMode(.overlay)
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+
+    private var greeting: String {
+        let h = When.cal.component(.hour, from: .now)
+        return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"
+    }
+
+    @ViewBuilder private func dateLine(_ L: Look) -> some View {
+        let text = "\(When.todayLine()) · \(When.hebrewDate())"
+        Group {
+            switch L.kind {
+            case .stamp: Text(text.uppercased()).font(blockFont(16)).foregroundStyle(L.sub)
+            case .bright:
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(greeting).font(.largeTitle.weight(.bold)).foregroundStyle(L.text)
+                    Text(text.capitalized).font(.subheadline).foregroundStyle(L.sub)
+                }
+            case .poster: Text(text.uppercased()).font(blockFont(18)).foregroundStyle(Brand.aqua)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, -16)
+    }
+
     // MARK: 1. Up next
 
-    private func upNext(_ events: [Occurrence]) -> some View {
+    private func upNext(_ events: [Occurrence], _ L: Look) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle("Up next", color: Brand.aqua)
             GeometryReader { g in
                 ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
+                    LazyHStack(spacing: L.kind == .poster ? 0 : 12) {
                         ForEach(events) { o in
                             EventStory(occ: o, insets: EdgeInsets(top: 16, leading: 0, bottom: 20, trailing: 0),
-                                       size: CGSize(width: g.size.width - 40, height: 540)) {
-                                eventWords(o)
+                                       size: CGSize(width: g.size.width - L.margin * 2, height: L.cardHeight)) {
+                                eventWords(o, L)
                             }
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .contentShape(RoundedRectangle(cornerRadius: 6))
+                            .clipShape(RoundedRectangle(cornerRadius: L.radius, style: .continuous))
+                            .contentShape(RoundedRectangle(cornerRadius: L.radius, style: .continuous))
+                            .shadow(color: .black.opacity(L.kind == .bright ? 0.18 : 0), radius: 16, y: 8)
                             .onTapGesture { openEvent = o }
                             .id(o.id)
                         }
                     }
                     .scrollTargetLayout()
                 }
-                .contentMargins(.horizontal, 20, for: .scrollContent)
+                .contentMargins(.horizontal, L.margin, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
                 .scrollPosition(id: $page)
                 .scrollIndicators(.hidden)
+                .scrollClipDisabled(L.kind == .bright)
             }
-            .frame(height: 540)
+            .frame(height: L.cardHeight)
             if events.count > 1 {
                 HStack(spacing: 5) {
                     ForEach(events) { o in
-                        Rectangle()
-                            .fill((page ?? events[0].id) == o.id ? Brand.aqua : Color.white.opacity(0.25))
-                            .frame(width: (page ?? events[0].id) == o.id ? 22 : 8, height: 4)
+                        let on = (page ?? events[0].id) == o.id
+                        RoundedRectangle(cornerRadius: L.kind == .bright ? 3 : 0)
+                            .fill(on ? L.accent : L.sub.opacity(0.4))
+                            .frame(width: on ? 22 : 8, height: L.kind == .bright ? 6 : 4)
                     }
                 }
                 .animation(.snappy, value: page)
@@ -199,15 +275,13 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private func eventWords(_ o: Occurrence) -> some View {
+    @ViewBuilder private func eventWords(_ o: Occurrence, _ L: Look) -> some View {
         let e = o.event
         VStack(alignment: .leading, spacing: 8) {
             let tag = o.tag(.now)
-            if !tag.isEmpty {
-                Stamp(text: tag, color: Brand.orange, size: 15)
-            }
-            Text(e.title.uppercased())
-                .font(titleFont(e.title.count > 22 ? 30 : 38))
+            if !tag.isEmpty { Tag(text: tag) }
+            Text(L.words(e.title))
+                .font(L.title(e.title.count > 22 ? 30 : 38))
                 .foregroundStyle(.white)
                 .lineLimit(3)
                 .minimumScaleFactor(0.75)
@@ -237,34 +311,45 @@ struct HomeView: View {
 
     // MARK: 2. This Shabbat
 
-    private func shabbat(_ sh: ShabbatTimes) -> some View {
+    private func shabbat(_ sh: ShabbatTimes, _ L: Look) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("This Shabbat", color: Brand.orange, detail: sh.parsha.map { "Parashat \($0)" })
-            VStack(spacing: 0) {
+            if L.kind != .poster {
+                SectionTitle("This Shabbat", color: Brand.orange, detail: sh.parsha.map { "Parashat \($0)" })
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                if L.kind == .poster {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("THIS SHABBAT").font(L.title(44)).foregroundStyle(Brand.ink)
+                        if let p = sh.parsha { Text("PARASHAT \(p.uppercased())").font(blockFont(18)).foregroundStyle(Brand.ink.opacity(0.7)) }
+                    }
+                    .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 8)
+                }
                 TimeRow(icon: "flame.fill", tint: Brand.orange, label: "Candle lighting", value: sh.candles ?? "—")
-                Divider().overlay(Palette.line).padding(.leading, 56)
-                TimeRow(icon: "moon.stars.fill", tint: Brand.aqua, label: "Shabbat ends", value: sh.havdalah ?? "—")
+                Divider().overlay(L.kind == .poster ? Brand.ink.opacity(0.2) : L.sub.opacity(0.25)).padding(.leading, 58)
+                TimeRow(icon: "moon.stars.fill", tint: L.accent, label: "Shabbat ends", value: sh.havdalah ?? "—")
                 if let m = store.teenMinyan, !m.isEmpty {
-                    Divider().overlay(Palette.line).padding(.leading, 56)
-                    TimeRow(icon: "person.3.fill", tint: Brand.aqua, label: "Teen Minyan", value: m)
+                    Divider().overlay(L.kind == .poster ? Brand.ink.opacity(0.2) : L.sub.opacity(0.25)).padding(.leading, 58)
+                    TimeRow(icon: "person.3.fill", tint: L.accent, label: "Teen Minyan", value: m)
                 }
             }
-            .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
-            .padding(.horizontal, 20)
+            .padding(.bottom, L.kind == .poster ? 12 : 0)
+            .background(L.panel, in: RoundedRectangle(cornerRadius: L.kind == .bright ? 22 : L.radius, style: .continuous))
+            .shadow(color: .black.opacity(L.kind == .bright ? 0.06 : 0), radius: 10, y: 4)
+            .padding(.horizontal, L.margin)
         }
     }
 
     // MARK: 3. Going on now
 
-    @ViewBuilder private var goingOn: some View {
+    @ViewBuilder private func goingOn(_ L: Look) -> some View {
         let c = store.mainChallenge
         if c != nil || store.showShareLight {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle("Going on now", color: Brand.aqua)
-                VStack(spacing: 12) {
+                VStack(spacing: L.kind == .poster ? 0 : 12) {
                     if let c {
                         PhotoBanner(photo: "teens-group", tint: Color(hex: 0x05384A),
-                                    eyebrow: "Challenge", title: c.shortTitle.capitalizedIfShouting,
+                                    eyebrow: "Challenge", title: c.shortTitle,
                                     line: c.prize.map { "\(c.goal ?? 30) days · win a \($0.main.prefix(1).lowercased() + $0.main.dropFirst())" }
                                         ?? "\(c.goal ?? 30) days in a row",
                                     button: "Join") { openChallenge = c }
@@ -276,7 +361,7 @@ struct HomeView: View {
                                     button: "Join") { openURL(Store.shareLightURL) }
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, L.margin)
             }
         }
     }
@@ -285,36 +370,67 @@ struct HomeView: View {
 // MARK: - Section pieces
 
 private struct SectionTitle: View {
+    @Environment(\.look) private var L
     let title: String
     var color: Color
     var detail: String? = nil
     init(_ title: String, color: Color, detail: String? = nil) { self.title = title; self.color = color; self.detail = detail }
     var body: some View {
         HStack(alignment: .center) {
-            Stamp(text: title, color: color, size: 22)
+            switch L.kind {
+            case .stamp: Stamp(text: title, color: color, size: 22)
+            case .bright: Text(title).font(.title2.weight(.bold)).foregroundStyle(L.text)
+            case .poster: Text(title.uppercased()).font(L.title(44)).foregroundStyle(color)
+            }
             Spacer()
-            if let detail { Text(detail.uppercased()).font(blockFont(15)).foregroundStyle(.white.opacity(0.55)) }
+            if let detail {
+                Text(L.caps ? detail.uppercased() : detail)
+                    .font(L.caps ? blockFont(15) : .subheadline)
+                    .foregroundStyle(L.sub)
+            }
         }
         .padding(.horizontal, 20)
         .accessibilityAddTraits(.isHeader)
     }
 }
 
+/// "Today", "This Sunday" on an event card.
+private struct Tag: View {
+    @Environment(\.look) private var L
+    let text: String
+    var body: some View {
+        switch L.kind {
+        case .stamp: Stamp(text: text, color: Brand.orange, size: 15)
+        case .bright:
+            Text(text.capitalized).font(.caption.weight(.bold)).foregroundStyle(.white)
+                .padding(.horizontal, 10).frame(height: 24).background(Brand.orange, in: Capsule())
+        case .poster:
+            Text(text.uppercased()).font(blockFont(17)).foregroundStyle(Brand.ink)
+                .padding(.horizontal, 8).padding(.vertical, 2).background(Brand.aqua)
+        }
+    }
+}
+
 private struct TimeRow: View {
+    @Environment(\.look) private var L
     let icon: String
     let tint: Color
     let label: String
     let value: String
     var body: some View {
+        let onOrange = L.kind == .poster
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Brand.ink)
+                .foregroundStyle(onOrange ? Brand.orange : (L.kind == .bright ? .white : Brand.ink))
                 .frame(width: 30, height: 30)
-                .background(tint)
-            Text(label).font(.body).foregroundStyle(.white)
+                .background(onOrange ? Brand.ink : tint,
+                            in: RoundedRectangle(cornerRadius: L.kind == .bright ? 15 : 0))
+            Text(label).font(onOrange ? blockFont(20) : .body).foregroundStyle(onOrange ? Brand.ink : L.text)
             Spacer()
-            Text(value).font(blockFont(22).monospacedDigit()).foregroundStyle(.white)
+            Text(value)
+                .font(L.kind == .bright ? .body.weight(.semibold).monospacedDigit() : blockFont(22).monospacedDigit())
+                .foregroundStyle(onOrange ? Brand.ink : (L.kind == .bright ? L.sub : .white))
         }
         .padding(.horizontal, 14)
         .frame(height: 54)
@@ -323,6 +439,7 @@ private struct TimeRow: View {
 
 /// A wide photo card: one of the chapter's photos with a title and a Join button on it.
 private struct PhotoBanner: View {
+    @Environment(\.look) private var L
     let photo: String
     let tint: Color
     let eyebrow: String
@@ -333,7 +450,7 @@ private struct PhotoBanner: View {
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .bottomLeading) {
-                Color.clear.frame(height: 190)
+                Color.clear.frame(height: L.kind == .poster ? 260 : 190)
                     .overlay {
                         if let ui = bundledImage(photo) {
                             Image(uiImage: ui).resizable().scaledToFill()
@@ -344,20 +461,26 @@ private struct PhotoBanner: View {
                                startPoint: .top, endPoint: .bottom)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(eyebrow.uppercased()).font(blockFont(14)).foregroundStyle(Brand.aqua)
-                        Text(title.uppercased()).font(titleFont(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(L.caps ? eyebrow.uppercased() : eyebrow)
+                            .font(L.caps ? blockFont(14) : .caption.weight(.bold))
+                            .foregroundStyle(L.kind == .bright ? .white.opacity(0.8) : Brand.aqua)
+                        Text(L.words(title)).font(L.title(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                         Text(line).font(.subheadline).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                     }
                     Spacer(minLength: 12)
-                    Text(button.uppercased())
-                        .font(blockFont(18))
-                        .foregroundStyle(Brand.ink)
-                        .padding(.horizontal, 16).frame(height: 38)
-                        .background(Brand.orange)
+                    Group {
+                        if L.kind == .bright {
+                            Text(button).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                                .padding(.horizontal, 18).frame(height: 36).background(Brand.orange, in: Capsule())
+                        } else {
+                            Text(button.uppercased()).font(blockFont(18)).foregroundStyle(Brand.ink)
+                                .padding(.horizontal, 16).frame(height: 38).background(Brand.orange)
+                        }
+                    }
                 }
-                .padding(16)
+                .padding(L.kind == .poster ? 20 : 16)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: L.kind == .bright ? 22 : L.radius, style: .continuous))
         }
         .buttonStyle(PressStyle())
     }
@@ -366,58 +489,68 @@ private struct PhotoBanner: View {
 // MARK: - Small pieces
 
 private struct PrimaryButton: View {
+    @Environment(\.look) private var L
     let title: String
     var icon: String? = nil
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                if let icon { Image(systemName: icon).font(.subheadline.weight(.black)) }
-                Text(title.uppercased()).font(blockFont(22))
+            switch L.kind {
+            case .stamp:
+                label(blockFont(22), caps: true)
+                    .foregroundStyle(Brand.ink)
+                    .padding(.horizontal, 26).frame(height: 50)
+                    .background(Brand.aqua)
+                    .overlay(Distress(density: 0.35, seed: 9))
+            case .bright:
+                label(.headline, caps: false)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 26).frame(height: 50)
+                    .background(Brand.orange, in: Capsule())
+            case .poster:
+                label(blockFont(24), caps: true)
+                    .foregroundStyle(Brand.ink)
+                    .padding(.horizontal, 28).frame(height: 54)
+                    .background(Brand.orange)
             }
-            .foregroundStyle(Brand.ink)
-            .padding(.horizontal, 26)
-            .frame(height: 50)
-            .background(Brand.aqua)
-            .overlay(Distress(density: 0.35, seed: 9))
         }
         .buttonStyle(PressStyle())
+    }
+    private func label(_ f: Font, caps: Bool) -> some View {
+        HStack(spacing: 8) {
+            if let icon { Image(systemName: icon).font(.subheadline.weight(.black)) }
+            Text(caps ? title.uppercased() : title).font(f)
+        }
     }
 }
 
 private struct GlassButton: View {
+    @Environment(\.look) private var L
     let title: String
     let action: () -> Void
     var body: some View {
-        Button(action: action) {
-            Text(title.uppercased())
-                .font(blockFont(22))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 22)
-                .frame(height: 50)
-                .overlay(Rectangle().strokeBorder(.white.opacity(0.85), lineWidth: 2))
-        }
-        .buttonStyle(PressStyle())
-    }
-}
-
-private struct BigTime: View {
-    let label: String
-    let value: String
-    let tint: Color
-    var body: some View {
-        let parts = When.clock(value).map(When.clockParts) ?? (time: value, ampm: "")
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.footnote.weight(.semibold)).foregroundStyle(tint)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(parts.time)
-                    .font(.system(size: 30, weight: .black).width(.expanded).monospacedDigit())
-                    .foregroundStyle(.white)
-                Text(parts.ampm).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
+        switch L.kind {
+        case .stamp:
+            Button(action: action) {
+                Text(title.uppercased()).font(blockFont(22)).foregroundStyle(.white)
+                    .padding(.horizontal, 22).frame(height: 50)
+                    .overlay(Rectangle().strokeBorder(.white.opacity(0.85), lineWidth: 2))
             }
-            .lineLimit(1).minimumScaleFactor(0.6)
+            .buttonStyle(PressStyle())
+        case .bright:
+            Button(action: action) {
+                Text(title).font(.headline).foregroundStyle(.white)
+                    .padding(.horizontal, 22).frame(height: 50)
+            }
+            .glassEffect(.regular.interactive(), in: .capsule)
+        case .poster:
+            Button(action: action) {
+                Text(title.uppercased()).font(blockFont(24)).foregroundStyle(Brand.ink)
+                    .padding(.horizontal, 22).frame(height: 54)
+                    .background(.white)
+            }
+            .buttonStyle(PressStyle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
