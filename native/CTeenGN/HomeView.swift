@@ -9,60 +9,73 @@ struct HomeView: View {
     @State private var openEvent: Occurrence?
     @State private var openChallenge: Challenge?
     @State private var previewNote = false
+    @State private var current: String?
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                        .padding(.horizontal, 20)
-
-                    let pages = Schedule.carousel(store.upcoming)
-                    if pages.isEmpty {
-                        EmptyCarousel(loading: store.loading, failed: store.failed)
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
                             .padding(.horizontal, 20)
-                            .padding(.top, 20)
-                    } else {
-                        TicketCarousel(pages: pages, onOpen: { openEvent = $0 }, onSignUp: { _ in previewNote = true })
-                            .padding(.top, 18)
-                    }
 
-                    VStack(alignment: .leading, spacing: 32) {
-                        if let ch = store.mainChallenge {
-                            Scoreboard(challenge: ch) { openChallenge = ch }
+                        let pages = Schedule.carousel(store.upcoming)
+                        dateRow(pages: pages)
+                            .padding(.horizontal, 20)
+                            .padding(.top, 10)
+
+                        if pages.isEmpty {
+                            EmptyCarousel(loading: store.loading, failed: store.failed)
+                                .padding(.horizontal, 20)
+                                .padding(.top, 12)
+                        } else {
+                            // Like the real app, the first screen is exactly the carousel: from under the
+                            // date row down to just above the tab bar.
+                            TicketCarousel(pages: pages,
+                                           width: geo.size.width - 40,
+                                           height: max(420, geo.size.height - 52 - 42 - 16),
+                                           current: $current,
+                                           onOpen: { openEvent = $0 },
+                                           onSignUp: { _ in previewNote = true })
                         }
-                        if store.showShareLight {
-                            ShareLightCard()
-                        }
-                        if !store.weekly.isEmpty {
-                            HomeSection(title: "Weekly events") {
-                                ForEach(Array(store.weekly.enumerated()), id: \.element.id) { i, o in
-                                    Button { openEvent = o } label: { WeeklyRow(occ: o) }
-                                        .buttonStyle(PressStyle())
-                                    if i < store.weekly.count - 1 { Divider().overlay(Palette.line) }
+
+                        VStack(alignment: .leading, spacing: 32) {
+                            if let ch = store.mainChallenge {
+                                Scoreboard(challenge: ch) { openChallenge = ch }
+                            }
+                            if store.showShareLight {
+                                ShareLightCard()
+                            }
+                            if !store.weekly.isEmpty {
+                                HomeSection(title: "Weekly events") {
+                                    ForEach(Array(store.weekly.enumerated()), id: \.element.id) { i, o in
+                                        Button { openEvent = o } label: { WeeklyRow(occ: o) }
+                                            .buttonStyle(PressStyle())
+                                        if i < store.weekly.count - 1 { Divider().overlay(Palette.line) }
+                                    }
                                 }
                             }
-                        }
-                        if !store.latestPosts.isEmpty {
-                            HomeSection(title: "From Rabbi Zevy") {
-                                ForEach(Array(store.latestPosts.enumerated()), id: \.element.id) { i, p in
-                                    PostRow(post: p)
-                                    if i < store.latestPosts.count - 1 { Divider().overlay(Palette.line) }
+                            if !store.latestPosts.isEmpty {
+                                HomeSection(title: "From Rabbi Zevy") {
+                                    ForEach(Array(store.latestPosts.enumerated()), id: \.element.id) { i, p in
+                                        PostRow(post: p)
+                                        if i < store.latestPosts.count - 1 { Divider().overlay(Palette.line) }
+                                    }
                                 }
                             }
+                            if let sh = store.shabbat {
+                                ShabbatBand(times: sh, teenMinyan: store.teenMinyan)
+                            }
                         }
-                        if let sh = store.shabbat {
-                            ShabbatBand(times: sh, teenMinyan: store.teenMinyan)
-                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 40)
+                        .padding(.bottom, 40)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 32)
-                    .padding(.bottom, 40)
                 }
+                .scrollIndicators(.hidden)
+                .background(Backdrop())
+                .refreshable { await store.load() }
             }
-            .scrollIndicators(.hidden)
-            .background(Backdrop())
-            .refreshable { await store.load() }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $openEvent) { o in
                 EventSheet(occ: o, onSignUp: { previewNote = true })
@@ -84,21 +97,13 @@ struct HomeView: View {
                 Image(uiImage: mark)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 34, height: 44)
+                    .frame(width: 30, height: 38)
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("CTEEN GREAT NECK")
-                    .font(Fonts.display(28))
-                    .foregroundStyle(Palette.ink)
-                    .padding(.trailing, 4)
-                HStack(spacing: 8) {
-                    Text(When.todayLine()).foregroundStyle(Palette.sub)
-                    Text(When.hebrewDate().uppercased()).foregroundStyle(Palette.faint)
-                }
-                .font(Fonts.label(13))
-                .tracking(1.2)
-            }
+            Text("CTEEN GREAT NECK")
+                .font(Fonts.display(28))
+                .foregroundStyle(Palette.ink)
+                .padding(.trailing, 4)
             Spacer()
             Button {} label: {
                 Image(systemName: "person.fill")
@@ -109,7 +114,30 @@ struct HomeView: View {
             .glassEffect(.regular.interactive(), in: .circle)
             .accessibilityLabel("Account")
         }
+        .frame(height: 44)
         .padding(.top, 8)
+    }
+
+    /// "THU, DEC 10  30 KISLEV" on the left, the page marker on the right (as in the real app).
+    private func dateRow(pages: [Occurrence]) -> some View {
+        HStack(spacing: 8) {
+            Text(When.todayLine()).foregroundStyle(Palette.sub)
+            Text(When.hebrewDate().uppercased()).foregroundStyle(Palette.faint)
+            Spacer()
+            if pages.count > 1 {
+                let index = pages.firstIndex(where: { $0.id == current }) ?? 0
+                Button {
+                    let next = pages[(index + 1) % pages.count].id
+                    withAnimation(.snappy) { current = next }
+                } label: {
+                    SlantBars(count: pages.count, index: index).padding(.vertical, 10)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .font(Fonts.label(13))
+        .tracking(1.2)
+        .frame(height: 32)
     }
 }
 
@@ -117,112 +145,200 @@ struct HomeView: View {
 
 private struct TicketCarousel: View {
     let pages: [Occurrence]
+    let width: CGFloat
+    let height: CGFloat
+    @Binding var current: String?
     let onOpen: (Occurrence) -> Void
     let onSignUp: (Occurrence) -> Void
-    @State private var current: String?
-
-    private var index: Int { pages.firstIndex(where: { $0.id == current }) ?? 0 }
 
     var body: some View {
-        VStack(spacing: 14) {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 12) {
-                    ForEach(pages) { o in
-                        Ticket(occ: o, onOpen: { onOpen(o) }, onSignUp: { onSignUp(o) })
-                            .containerRelativeFrame(.horizontal)
-                            .scrollTransition(.interactive, axis: .horizontal) { view, phase in
-                                view
-                                    .scaleEffect(phase.isIdentity ? 1 : 0.94)
-                                    .opacity(phase.isIdentity ? 1 : 0.6)
-                            }
-                    }
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 20) {
+                ForEach(pages) { o in
+                    Ticket(occ: o, width: width, height: height, onOpen: { onOpen(o) }, onSignUp: { onSignUp(o) })
                 }
-                .scrollTargetLayout()
             }
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $current)
-            .scrollIndicators(.hidden)
-            .sensoryFeedback(.selection, trigger: current)
-
-            if pages.count > 1 {
-                SlantBars(count: pages.count, index: index)
-            }
+            .scrollTargetLayout()
         }
+        .contentMargins(.horizontal, 20, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $current)
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .sensoryFeedback(.selection, trigger: current)
+        .frame(height: height)
     }
 }
 
-/// One event as a ticket: the picture, a tear line, and the stub with the day, the big time, the title and the button.
+/// Loads and caches event pictures (bundled ones are there at once).
+enum Pictures {
+    static let cache = NSCache<NSURL, UIImage>()
+
+    static func cached(_ p: EventItem.Picture?) -> UIImage? {
+        switch p {
+        case .bundled(let name): return bundledImage(name)
+        case .remote(let url, _): return cache.object(forKey: url as NSURL)
+        case nil: return nil
+        }
+    }
+
+    static func load(_ p: EventItem.Picture?) async -> UIImage? {
+        if let hit = cached(p) { return hit }
+        guard case .remote(let url, _) = p,
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let ui = UIImage(data: data) else { return nil }
+        cache.setObject(ui, forKey: url as NSURL)
+        return ui
+    }
+
+    static func isPoster(_ p: EventItem.Picture?) -> Bool {
+        if case .remote(_, let poster) = p { return poster }
+        return false
+    }
+
+    /// The shape to assume until the picture has loaded.
+    static func fallbackRatio(_ p: EventItem.Picture?) -> CGFloat { isPoster(p) ? 0.77 : 1.6 }
+}
+
+/// One event as a ticket, sized the way the real app does it (src/home.tsx EventPage): the stub takes what it
+/// needs, the picture gets the rest. A flyer (a poster, or any picture taller than wide) is shown WHOLE: when it is
+/// as wide as the ticket it runs edge to edge, otherwise it sits on the ticket's own paper with a 10 pt margin.
+/// Only a landscape photo is cropped to fill. The ticket sits at the bottom of its page, so the buttons never move.
 private struct Ticket: View {
     let occ: Occurrence
+    let width: CGFloat
+    let height: CGFloat
     let onOpen: () -> Void
     let onSignUp: () -> Void
     @Environment(\.openURL) private var openURL
+    @State private var image: UIImage?
+    @State private var loadFailed = false
+    @State private var stubH: CGFloat = 196
+
+    init(occ: Occurrence, width: CGFloat, height: CGFloat, onOpen: @escaping () -> Void, onSignUp: @escaping () -> Void) {
+        self.occ = occ
+        self.width = width
+        self.height = height
+        self.onOpen = onOpen
+        self.onSignUp = onSignUp
+        _image = State(initialValue: Pictures.cached(occ.event.picture))
+    }
 
     var body: some View {
         let e = occ.event
-        let tag = occ.tag(.now)
-        let big = occ.bigTime
+        let pic = e.picture
+        let W = width
+        let ratio = image.map { $0.size.width / max($0.size.height, 1) } ?? Pictures.fallbackRatio(pic)
+        let whole = pic != nil && (Pictures.isPoster(pic) || ratio < 0.95)
+        let area = max(160, height - stubH)
+        let fullH = floor(W / ratio)
+        let bleed = whole && fullH <= area
+        let pad: CGFloat = whole && !bleed ? 10 : 0
+        let tileH: CGFloat = whole ? (bleed ? fullH : area) : floor(min(area, W * 1.5))
+        let flyerH = tileH - 2 * pad
+        let flyerW = whole ? (bleed ? W : min(W - 2 * pad, floor(flyerH * ratio))) : W
+
         VStack(spacing: 0) {
-            Button(action: onOpen) {
-                Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 340)
-                    .overlay { EventPicture(occ: occ) }
+            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                Button(action: onOpen) {
+                    ZStack {
+                        Palette.card
+                        if let image {
+                            if whole {
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .frame(width: flyerW, height: flyerH)
+                                    .clipShape(RoundedRectangle(cornerRadius: pad > 0 ? 8 : 0, style: .continuous))
+                            } else {
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: W, height: tileH)
+                                    .clipped()
+                            }
+                        } else if pic == nil || loadFailed {
+                            DatePoster(date: occ.start)
+                        } else {
+                            ProgressView().tint(Palette.sub)
+                        }
+                    }
+                    .frame(width: W, height: tileH)
                     .clipped()
                     .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("\(e.title). Opens the event")
+
+                Perforation()
+
+                stub
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height + 20 } action: { h in
+                        if abs(h - stubH) > 0.5 { stubH = h }
+                    }
             }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel("\(e.title). Opens the event")
+            .frame(width: W)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .shadow(color: .black.opacity(0.45), radius: 18, y: 12)
+        }
+        .frame(width: W, height: height)
+        .animation(.easeOut(duration: 0.25), value: tileH)
+        .task(id: e.id) {
+            guard image == nil, pic != nil else { return }
+            let ui = await Pictures.load(pic)
+            image = ui
+            loadFailed = ui == nil
+        }
+    }
 
-            Perforation()
-
-            VStack(alignment: .leading, spacing: 14) {
-                Button(action: onOpen) {
-                    HStack(alignment: .top, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text([tag, occ.dayText].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(Fonts.label(13))
-                                .tracking(1.4)
-                                .foregroundStyle(Palette.orangeText)
+    private var stub: some View {
+        let e = occ.event
+        let tag = occ.tag(.now)
+        let big = occ.bigTime
+        return VStack(alignment: .leading, spacing: 14) {
+            Button(action: onOpen) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text([tag, occ.dayText].filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(Fonts.label(13))
+                            .tracking(1.4)
+                            .foregroundStyle(Palette.orangeText)
+                            .lineLimit(1)
+                        HStack(alignment: .lastTextBaseline, spacing: 4) {
+                            Text(big.text)
+                                .font(Fonts.numeral(big.text.count > 6 ? 44 : 60))
+                                .foregroundStyle(Palette.ink)
+                                .padding(.trailing, 4)
                                 .lineLimit(1)
-                            HStack(alignment: .lastTextBaseline, spacing: 4) {
-                                Text(big.text)
-                                    .font(Fonts.numeral(big.text.count > 6 ? 44 : 60))
-                                    .foregroundStyle(Palette.ink)
-                                    .padding(.trailing, 4)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.6)
-                                if !big.ampm.isEmpty {
-                                    Text(big.ampm)
-                                        .font(Fonts.display(22))
-                                        .foregroundStyle(Palette.orangeText)
-                                        .padding(.trailing, 3)
-                                }
+                                .minimumScaleFactor(0.6)
+                            if !big.ampm.isEmpty {
+                                Text(big.ampm)
+                                    .font(Fonts.display(22))
+                                    .foregroundStyle(Palette.orangeText)
+                                    .padding(.trailing, 3)
                             }
                         }
-                        .fixedSize(horizontal: true, vertical: false)
-
-                        Text(e.title.uppercased())
-                            .font(Fonts.display(20))
-                            .foregroundStyle(Palette.ink)
-                            .multilineTextAlignment(.trailing)
-                            .lineLimit(3)
-                            .padding(.trailing, 3)
-                            .padding(.top, 22)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
                     }
-                }
-                .buttonStyle(.plain)
+                    .fixedSize(horizontal: true, vertical: false)
 
-                action
+                    Text(e.title.uppercased())
+                        .font(Fonts.display(20))
+                        .foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.trailing)
+                        .lineLimit(2)
+                        .padding(.trailing, 3)
+                        .padding(.top, 20)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-            .background(Palette.card)
+            .buttonStyle(.plain)
+
+            action
         }
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 12)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.card)
     }
 
     @ViewBuilder private var action: some View {
@@ -231,7 +347,7 @@ private struct Ticket: View {
             HStack(spacing: 12) {
                 SlabButton(title: "I'm in", kind: .cyan, action: onSignUp)
                 SlabButton(title: "I'm out", kind: .ghost, action: onSignUp)
-                    .frame(width: 120)
+                    .frame(width: (width - 28 - 12) * 0.38)
             }
         } else if let s = e.url, let u = URL(string: s) {
             SlabButton(title: "Register", kind: .cyan) { openURL(u) }
@@ -251,12 +367,12 @@ private struct Perforation: View {
                     p.move(to: CGPoint(x: 16, y: g.size.height / 2))
                     p.addLine(to: CGPoint(x: g.size.width - 16, y: g.size.height / 2))
                 }
-                .stroke(Palette.bg, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [8, 7]))
+                .stroke(Palette.bg, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [10, 6]))
             }
             HStack {
-                Circle().fill(Palette.bg).frame(width: 20, height: 20).offset(x: -10)
+                Circle().fill(Palette.bg).frame(width: 18, height: 18).offset(x: -9)
                 Spacer()
-                Circle().fill(Palette.bg).frame(width: 20, height: 20).offset(x: 10)
+                Circle().fill(Palette.bg).frame(width: 18, height: 18).offset(x: 9)
             }
         }
         .frame(height: 20)
@@ -264,66 +380,36 @@ private struct Perforation: View {
     }
 }
 
-/// The event's picture. Posters are shown whole on a blurred copy of themselves; photos fill the space.
+/// The event page's picture: always shown whole, full width, at its own shape.
 struct EventPicture: View {
     let occ: Occurrence
-
-    var body: some View {
-        switch occ.event.picture {
-        case .bundled(let name):
-            if let ui = bundledImage(name) {
-                Image(uiImage: ui).resizable().scaledToFill()
-            } else {
-                DatePoster(date: occ.start)
-            }
-        case .remote(let url, let poster):
-            RemotePicture(url: url, poster: poster, date: occ.start)
-        case nil:
-            DatePoster(date: occ.start)
-        }
-    }
-}
-
-/// A picture from the chapter server. Posters, and any picture taller than it is wide, are shown whole
-/// (never cropped) on a blurred copy of themselves; only landscape photos fill the space. Same rule as the Expo app.
-private struct RemotePicture: View {
-    let url: URL
-    let poster: Bool
-    let date: Date
     @State private var image: UIImage?
     @State private var failed = false
 
-    private static let cache = NSCache<NSURL, UIImage>()
-
-    var body: some View {
-        ZStack {
-            if let image {
-                let whole = poster || image.size.width / max(image.size.height, 1) < 0.95
-                if whole {
-                    Image(uiImage: image).resizable().scaledToFill().blur(radius: 28).opacity(0.55)
-                    Image(uiImage: image).resizable().scaledToFit().padding(10)
-                } else {
-                    Image(uiImage: image).resizable().scaledToFill()
-                }
-            } else if failed {
-                DatePoster(date: date)
-            } else {
-                Palette.raised
-                ProgressView().tint(Palette.sub)
-            }
-        }
-        .task(id: url) { await load() }
+    init(occ: Occurrence) {
+        self.occ = occ
+        _image = State(initialValue: Pictures.cached(occ.event.picture))
     }
 
-    private func load() async {
-        if let hit = Self.cache.object(forKey: url as NSURL) { image = hit; return }
-        do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            guard let ui = UIImage(data: data) else { failed = true; return }
-            Self.cache.setObject(ui, forKey: url as NSURL)
+    var body: some View {
+        let pic = occ.event.picture
+        Group {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+            } else if pic == nil || failed {
+                DatePoster(date: occ.start).frame(height: 320)
+            } else {
+                ZStack { Palette.raised; ProgressView().tint(Palette.sub) }.frame(height: 320)
+            }
+        }
+        .task(id: occ.event.id) {
+            guard image == nil, pic != nil else { return }
+            let ui = await Pictures.load(pic)
             withAnimation(.easeOut(duration: 0.25)) { image = ui }
-        } catch {
-            failed = true
+            failed = ui == nil
         }
     }
 }

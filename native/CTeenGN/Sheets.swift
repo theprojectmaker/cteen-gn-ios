@@ -13,12 +13,7 @@ struct EventSheet: View {
         let big = occ.bigTime
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 380)
-                    .overlay { EventPicture(occ: occ) }
-                    .clipped()
-                    .contentShape(Rectangle())
+                EventPicture(occ: occ)
 
                 VStack(alignment: .leading, spacing: 18) {
                     let tag = occ.tag(.now)
