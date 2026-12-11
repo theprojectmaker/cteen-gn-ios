@@ -1,0 +1,117 @@
+import Foundation
+
+// The same content the Expo app reads from https://cteen-gn.pages.dev/api/content.
+// Every field the leader panel can leave empty is optional, so a missing field never breaks the app.
+
+struct ChapterContent: Decodable {
+    var events: [EventItem] = []
+    var challenges: [Challenge] = []
+    var posts: [Post] = []
+    var minyan: Minyan?
+
+    enum CodingKeys: String, CodingKey { case events, challenges, posts, minyan }
+
+    init() {}
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        events = (try? c.decode([EventItem].self, forKey: .events)) ?? []
+        challenges = (try? c.decode([Challenge].self, forKey: .challenges)) ?? []
+        posts = (try? c.decode([Post].self, forKey: .posts)) ?? []
+        minyan = try? c.decode(Minyan.self, forKey: .minyan)
+    }
+}
+
+struct EventItem: Decodable, Identifiable, Hashable {
+    let id: String
+    let title: String
+    let start: String
+    var end: String?
+    var time: String?
+    var place: String?
+    var price: String?
+    var about: String?
+    var image: String?
+    var poster: String?
+    var cover: String?
+    var fullPoster: Bool?
+    var signup: String?
+    var url: String?
+    var payUrl: String?
+    var `repeat`: String?
+    var repeatUntil: String?
+    var priority: Bool?
+    var scope: String?
+    var photos: [String]?
+
+    var isWeekly: Bool { `repeat` == "weekly" }
+    var signsUpInApp: Bool { signup == "app" }
+
+    /// The event's main picture: a leader's cover photo, a poster, or one of the pictures bundled with the app.
+    var picture: Picture? {
+        if let cover, !cover.isEmpty, let u = URL(string: cover) { return .remote(u, poster: fullPoster == true) }
+        if let poster, !poster.isEmpty, let u = URL(string: poster) { return .remote(u, poster: true) }
+        if let image, !image.isEmpty { return .bundled(image) }
+        return nil
+    }
+
+    enum Picture: Hashable {
+        case remote(URL, poster: Bool)
+        case bundled(String)
+    }
+}
+
+struct Challenge: Decodable, Identifiable, Hashable {
+    let id: String
+    let title: String
+    var every: String?
+    var goal: Int?
+    var about: String?
+    var active: Bool?
+    var photo: Bool?
+    var rewards: [Reward]?
+
+    struct Reward: Decodable, Hashable {
+        var at: Int?
+        var prize: String?
+    }
+
+    /// "30 Day Tefillin Challenge" -> "Tefillin Challenge"
+    var shortTitle: String {
+        let trimmed = title.replacingOccurrences(of: #"^\s*\d+[\s-]*(day|week)s?\s+"#, with: "", options: [.regularExpression, .caseInsensitive])
+        return trimmed.isEmpty ? title : trimmed
+    }
+
+    /// "Luxury EZRI backpack (valued at $300)" -> ("Luxury EZRI backpack", "(valued at $300)")
+    var prize: (main: String, detail: String)? {
+        guard let p = rewards?.last?.prize, !p.isEmpty else { return nil }
+        if let r = p.range(of: #"\s*\([^()]*\)\s*$"#, options: .regularExpression) {
+            return (String(p[..<r.lowerBound]), p[r].trimmingCharacters(in: .whitespaces))
+        }
+        return (p, "")
+    }
+}
+
+struct Post: Decodable, Identifiable, Hashable {
+    let id: String
+    let title: String
+    var kind: String?
+    var pinned: Bool?
+    var body: String?
+    var photos: [String]?
+    var at: String?
+}
+
+struct Minyan: Decodable, Hashable {
+    var shabbat: [Row]?
+    struct Row: Decodable, Hashable {
+        var label: String
+        var time: String?
+    }
+}
+
+/// This week's Shabbat times, from Hebcal for Great Neck (11024), like the Expo app.
+struct ShabbatTimes: Hashable {
+    var parsha: String?
+    var candles: String?
+    var havdalah: String?
+}

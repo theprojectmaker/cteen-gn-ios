@@ -12,6 +12,7 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-10 · Solomon (Mac) · Native SwiftUI preview of Home in `native/` (open native/CTeenGN.xcodeproj). Separate app (bundle id com.solyapps.cteengn.native), reads live /api/content and Hebcal, never writes; I'm in / Join only show a "preview" note. Other tabs are placeholders. Does not touch the Expo app or the build. On branch `mac`, not shipped.
 - 2026-12-07 · Solomon · Cleanup pass: header shows the chapter (no longer repeats the next event); Chapter tab lost its duplicate title block and the "Next at the Chabad house" card; Feed pins only today/tomorrow events; Events cards use "I'm in" (one tap) like Home; Inbox merges a message sent twice; Settings lost the duplicate "Edit profile" row; someone out of a challenge no longer sees Snap or reminders. No server change. Not tried on a real iPhone.
 - 2026-12-07 Solomon: Calendar shows holidays (orange dot, start and end times) and Shabbat start and end times, from Hebcal for 11024 (src/jewishDates.ts). App Store pass is now on main and the server is deployed.
 - 2026-12-07 Solomon: App Store pass (branch store-ready). Delete account in Settings, report/hide on comments and photos, word filter, privacy + support pages, a few cut-off labels fixed. NEEDS SERVER DEPLOY BEFORE the app ships.

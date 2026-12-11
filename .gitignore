@@ -17,3 +17,7 @@ server/.dev.vars
 server/.wrangler/
 server/LEADER-PASSCODE.txt
 server/.pass.tmp
+
+# native Xcode preview (native/): per-user Xcode state
+xcuserdata/
+*.xcuserstate
