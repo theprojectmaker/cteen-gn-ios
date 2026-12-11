@@ -52,7 +52,7 @@ struct RootTabs: View {
     }
 }
 
-/// Solid dark bar; the open tab sits on a worn aqua stamp that slides between tabs.
+/// Solid dark bar; the open tab lights up aqua under a short rule that slides between tabs.
 struct StampTabBar: View {
     /// How tall the bar is above the home indicator. Screens inside the tabs don't see it in their
     /// safe area (the TabView sits under it), so they leave this much room themselves.
@@ -68,23 +68,24 @@ struct StampTabBar: View {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { tab = t }
                 } label: {
                     VStack(spacing: 3) {
-                        Image(systemName: t.icon).font(.system(size: 19, weight: .bold))
+                        Image(systemName: t.icon).font(.system(size: 20, weight: .bold))
+                            .symbolEffect(.bounce, value: on)
                             .overlay(alignment: .topTrailing) {
                                 if t == .feed, !on, store.unreadPosts > 0 {
                                     Text("\(min(store.unreadPosts, 9))").font(blockFont(12)).foregroundStyle(Brand.ink)
-                                        .frame(width: 16, height: 16).background(Brand.orange)
+                                        .frame(width: 16, height: 16).background(Brand.orange, in: Circle())
                                         .offset(x: 10, y: -6)
                                 }
                             }
                         Text(t.title.uppercased()).font(blockFont(13))
                     }
-                    .foregroundStyle(on ? Brand.ink : .white.opacity(0.55))
+                    .foregroundStyle(on ? Brand.aqua : .white.opacity(0.5))
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background {
+                    .overlay(alignment: .top) {
                         if on {
                             Rectangle().fill(Brand.aqua)
-                                .padding(.horizontal, 3)
+                                .frame(width: 34, height: 3)
                                 .matchedGeometryEffect(id: "stamp", in: ns)
                         }
                     }
@@ -96,7 +97,6 @@ struct StampTabBar: View {
             }
         }
         .padding(.horizontal, 6)
-        .padding(.top, 6)
         // Sits down in the home-indicator strip so there is no empty band under the tabs.
         .padding(.bottom, -18)
         .background {
