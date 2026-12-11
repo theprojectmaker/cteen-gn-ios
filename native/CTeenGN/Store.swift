@@ -69,6 +69,55 @@ final class Store {
         }
     }
 
+    // MARK: Jewish calendar (Shabbat times and holidays for a whole year)
+
+    /// "2026-12-11" -> that day's holidays and times.
+    var jewish: [String: [JewishItem]] = [:]
+    private var jewishYears: Set<Int> = []
+
+    /// Loads one year of Shabbat times and holidays. Saved on the phone, so each year downloads once.
+    func loadJewishYear(_ year: Int) async {
+        guard !jewishYears.contains(year) else { return }
+        let file = URL.cachesDirectory.appending(path: "hebcal-\(year).json")
+        var data = try? Data(contentsOf: file)
+        if data == nil,
+           let url = URL(string: "https://www.hebcal.com/hebcal?v=1&cfg=json&maj=on&min=on&mod=on&nx=on&ss=on&s=on&c=on&M=on&zip=11024&year=\(year)"),
+           let (d, r) = try? await URLSession.shared.data(from: url), (r as? HTTPURLResponse)?.statusCode == 200 {
+            data = d
+            try? d.write(to: file, options: .atomic)
+        }
+        struct Hebcal: Decodable {
+            struct Item: Decodable { let title: String; let date: String; let category: String; let subcat: String? }
+            let items: [Item]
+        }
+        guard let data, let h = try? JSONDecoder().decode(Hebcal.self, from: data) else { return }
+        var out = jewish
+        for i in h.items {
+            let kind: JewishItem.Kind
+            switch (i.category, i.subcat) {
+            case ("candles", _): kind = .candles
+            case ("havdalah", _): kind = .havdalah
+            case ("parashat", _): kind = .parsha
+            case ("roshchodesh", _): kind = .roshChodesh
+            case ("holiday", "shabbat"): kind = .parsha // a named Shabbat, not a holiday
+            case ("holiday", _): kind = .holiday
+            case ("zmanim", "fast"): kind = .fast
+            default: continue
+            }
+            var time: String?
+            if let t = i.date.split(separator: "T").dropFirst().first {
+                let hm = t.prefix(5).split(separator: ":").compactMap { Int($0) }
+                if hm.count == 2 { let p = When.clockParts((hour: hm[0], minute: hm[1])); time = "\(p.time) \(p.ampm)" }
+            }
+            let title = kind == .candles ? "Candle lighting" : kind == .havdalah ? "Havdalah" : i.title
+            let item = JewishItem(kind: kind, title: title, time: time)
+            let day = String(i.date.prefix(10))
+            if !(out[day] ?? []).contains(item) { out[day, default: []].append(item) }
+        }
+        jewish = out
+        jewishYears.insert(year)
+    }
+
     private static let contentFile = URL.cachesDirectory.appending(path: "content.json")
 
     private static func savedContent() -> ChapterContent? {

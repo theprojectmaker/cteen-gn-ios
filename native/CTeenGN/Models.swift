@@ -151,3 +151,14 @@ struct ShabbatTimes: Hashable {
     var candles: String?
     var havdalah: String?
 }
+
+/// One line of the Jewish calendar for a day: a holiday, the parsha, candle lighting, Havdalah, a fast's start or end.
+/// From Hebcal for Great Neck (11024).
+struct JewishItem: Hashable, Identifiable {
+    enum Kind { case holiday, parsha, candles, havdalah, roshChodesh, fast }
+    let kind: Kind
+    let title: String
+    /// "4:09 PM", when the line has a clock time.
+    let time: String?
+    var id: String { "\(title)|\(time ?? "")" }
+}

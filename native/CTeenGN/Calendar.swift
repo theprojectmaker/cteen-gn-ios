@@ -57,6 +57,8 @@ struct CalendarView: View {
         let lead = When.cal.component(.weekday, from: month) - 1
         let today = When.startOfToday()
         let onPicked = days[When.iso(picked)] ?? []
+        let jewishPicked = store.jewish[When.iso(picked)] ?? []
+        let year = When.cal.component(.year, from: month)
 
         StampPage(title: "Calendar") {
             VStack(alignment: .leading, spacing: 18) {
@@ -83,11 +85,16 @@ struct CalendarView: View {
                     }
                     .accessibilityHidden(true)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
-                        ForEach(Array(0..<lead).map { -1 - $0 }, id: \.self) { _ in Color.clear.frame(height: 48) }
+                        ForEach(Array(0..<lead).map { -1 - $0 }, id: \.self) { _ in Color.clear.frame(height: DayCell.height) }
                         ForEach(0..<count, id: \.self) { i in
                             let d = When.cal.date(byAdding: .day, value: i, to: month)!
                             let list = days[When.iso(d)] ?? []
+                            let j = store.jewish[When.iso(d)] ?? []
+                            let light = j.first { $0.kind == .candles } ?? j.first { $0.kind == .havdalah }
                             DayCell(number: i + 1, events: list.count, mine: list.contains(where: store.isGoing),
+                                    time: light?.time?.replacingOccurrences(of: " AM", with: "").replacingOccurrences(of: " PM", with: ""),
+                                    timeLabel: light.map { "\($0.title) \($0.time ?? "")" },
+                                    holiday: j.contains { $0.kind == .holiday },
                                     isToday: d == today, picked: d == picked, past: d < today) {
                                 withAnimation(.snappy(duration: 0.2)) { picked = d }
                             }
@@ -104,7 +111,8 @@ struct CalendarView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(picked == today ? "TODAY · \(When.todayLine(picked))" : "\(When.weekdayName(picked)), \(When.month(picked)) \(When.dayNumber(picked))")
                         .font(blockFont(20)).foregroundStyle(Brand.orange)
-                    if onPicked.isEmpty {
+                    if !jewishPicked.isEmpty { JewishPanel(items: jewishPicked) }
+                    if onPicked.isEmpty && jewishPicked.isEmpty {
                         Text(days.isEmpty ? "Nothing on the calendar this month." : "Nothing on this day. Days with a dot have events.")
                             .font(.subheadline).foregroundStyle(.white.opacity(0.65))
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -121,6 +129,7 @@ struct CalendarView: View {
             .sensoryFeedback(.selection, trigger: picked)
         }
         .sheet(item: $openEvent) { o in EventSheet(occ: o) }
+        .task(id: year) { await store.loadJewishYear(year) }
     }
 
     private func arrow(_ icon: String, _ label: String, _ run: @escaping () -> Void) -> some View {
@@ -155,15 +164,24 @@ private struct DayCell: View {
     let number: Int
     let events: Int
     let mine: Bool
+    /// Candle lighting or Havdalah that day, "4:09".
+    let time: String?
+    let timeLabel: String?
+    let holiday: Bool
     let isToday: Bool
+    static let height: CGFloat = 58
     let picked: Bool
     let past: Bool
     let tap: () -> Void
     var body: some View {
         Button(action: tap) {
-            VStack(spacing: 3) {
+            VStack(spacing: 2) {
                 Text("\(number)").font(blockFont(19))
                     .foregroundStyle(picked ? Brand.ink : isToday ? Brand.orange : .white.opacity(past ? 0.4 : 0.9))
+                Text(time ?? " ").font(blockFont(12).monospacedDigit())
+                    .foregroundStyle(picked ? Brand.ink : Brand.orange)
+                    .opacity(past && !picked ? 0.5 : 1)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 HStack(spacing: 3) {
                     ForEach(0..<min(events, 3), id: \.self) { _ in
                         Rectangle().fill(picked ? Brand.ink : mine ? Brand.orange : Brand.aqua).frame(width: 5, height: 5)
@@ -172,14 +190,51 @@ private struct DayCell: View {
                 .frame(height: 5)
                 .opacity(past && !picked ? 0.5 : 1)
             }
-            .frame(maxWidth: .infinity).frame(height: 48)
+            .frame(maxWidth: .infinity).frame(height: Self.height)
             .background(picked ? Brand.aqua : .clear)
+            .overlay(alignment: .top) {
+                // A holiday: a thin orange rule over the day.
+                if holiday && !picked { Rectangle().fill(Brand.orange.opacity(past ? 0.4 : 1)).frame(height: 2).padding(.horizontal, 6) }
+            }
             .overlay { if isToday && !picked { Rectangle().strokeBorder(Brand.orange, lineWidth: 2) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(number)\(isToday ? ", today" : "")\(events > 0 ? ", \(events) event\(events == 1 ? "" : "s")" : "")")
+        .accessibilityLabel("\(number)\(isToday ? ", today" : "")\(holiday ? ", holiday" : "")\(timeLabel.map { ", \($0)" } ?? "")\(events > 0 ? ", \(events) event\(events == 1 ? "" : "s")" : "")")
         .accessibilityAddTraits(picked ? .isSelected : [])
+    }
+}
+
+/// The Jewish calendar for the picked day: holidays and the parsha on top, then the times.
+private struct JewishPanel: View {
+    let items: [JewishItem]
+    var body: some View {
+        let names = items.filter { $0.time == nil || $0.kind == .holiday }
+        let times = items.filter { $0.time != nil && $0.kind != .holiday }
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(names) { n in
+                Text(n.title.uppercased()).font(blockFont(n.kind == .holiday ? 20 : 16))
+                    .foregroundStyle(n.kind == .holiday ? .white : .white.opacity(0.6))
+                    .padding(.horizontal, 14).padding(.vertical, 5)
+            }
+            if !names.isEmpty && !times.isEmpty {
+                Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.vertical, 6)
+            }
+            ForEach(times) { t in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(t.title).font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.8))
+                    Spacer(minLength: 12)
+                    Text(t.time ?? "").font(blockFont(20).monospacedDigit()).foregroundStyle(Brand.orange)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 5)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.panel)
+        .overlay(alignment: .leading) { Rectangle().fill(Brand.orange).frame(width: 4) }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 }
 
