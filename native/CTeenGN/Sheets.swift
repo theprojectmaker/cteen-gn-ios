@@ -38,6 +38,17 @@ struct EventSheet: View {
                     .background(Brand.panel)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
 
+                    HStack(spacing: 8) {
+                        action("calendar.badge.plus", "Calendar") {
+                            openURL(Store.api.appending(path: "events/\(e.id)/ics"))
+                        }
+                        if let p = e.place, !p.isEmpty, let u = mapsURL(p) {
+                            action("location.fill", "Directions") { openURL(u) }
+                        }
+                        ShareLink(item: shareText) { actionLabel("square.and.arrow.up", "Share") }
+                            .buttonStyle(PressStyle())
+                    }
+
                     if let a = e.about, !a.isEmpty {
                         Text(a)
                             .font(.body)
@@ -51,9 +62,21 @@ struct EventSheet: View {
         .scrollIndicators(.hidden)
         .background(Brand.night)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Group {
+            VStack(spacing: 8) {
                 if e.signsUpInApp {
                     RSVPButton(occ: occ, wide: true)
+                    if let s = e.payUrl, let u = URL(string: s), !s.isEmpty {
+                        Button { openURL(u) } label: {
+                            HStack(spacing: 8) {
+                                Text("GET YOUR TICKET").font(blockFont(20))
+                                Image(systemName: "arrow.up.right").font(.system(size: 14, weight: .black))
+                            }
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity).frame(height: 48)
+                            .overlay(Rectangle().strokeBorder(.white.opacity(0.7), lineWidth: 2))
+                        }
+                        .buttonStyle(PressStyle())
+                    }
                 } else if let s = e.url, let u = URL(string: s) {
                     SheetButton(title: "Register", icon: "arrow.up.right") { openURL(u) }
                 }
@@ -65,6 +88,31 @@ struct EventSheet: View {
         .overlay(alignment: .topTrailing) { CloseButton { dismiss() } }
         .presentationDragIndicator(.visible)
         .presentationBackground(Brand.night)
+    }
+
+    private var shareText: String {
+        var parts = [occ.event.title, occ.whenWhereLine.capitalized]
+        parts.append("CTeen Great Neck")
+        return parts.joined(separator: "\n")
+    }
+
+    private func mapsURL(_ place: String) -> URL? {
+        var c = URLComponents(string: "https://maps.apple.com/")
+        c?.queryItems = [URLQueryItem(name: "q", value: place)]
+        return c?.url
+    }
+
+    private func action(_ icon: String, _ title: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) { actionLabel(icon, title) }.buttonStyle(PressStyle())
+    }
+
+    private func actionLabel(_ icon: String, _ title: String) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: icon).font(.system(size: 16, weight: .bold)).foregroundStyle(Brand.aqua)
+            Text(title.uppercased()).font(blockFont(14)).foregroundStyle(.white)
+        }
+        .frame(maxWidth: .infinity).frame(height: 58)
+        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
     }
 
     private func fact(_ icon: String, _ text: String, first: Bool = false) -> some View {

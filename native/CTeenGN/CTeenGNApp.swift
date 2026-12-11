@@ -1,6 +1,6 @@
 import SwiftUI
 
-// CTeen GN, native preview. Only Home is rebuilt so far; the other tabs say what is coming.
+// CTeen GN, native version: four tabs in the Stamp look, event sign-up and an account page.
 
 @main
 struct CTeenGNApp: App {
@@ -47,6 +47,7 @@ struct RootTabs: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { StampTabBar(tab: $tab) }
         .sheet(isPresented: $store.showAccount) { AccountSheet() }
+        .onChange(of: tab) { _, t in if t == .feed { store.markFeedSeen() } }
     }
 }
 
@@ -56,6 +57,7 @@ struct StampTabBar: View {
     /// safe area (the TabView sits under it), so they leave this much room themselves.
     static let height: CGFloat = 40
     @Binding var tab: AppTab
+    @Environment(Store.self) private var store
     @Namespace private var ns
     var body: some View {
         HStack(spacing: 0) {
@@ -66,6 +68,13 @@ struct StampTabBar: View {
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon).font(.system(size: 19, weight: .bold))
+                            .overlay(alignment: .topTrailing) {
+                                if t == .feed, !on, store.unreadPosts > 0 {
+                                    Text("\(min(store.unreadPosts, 9))").font(blockFont(12)).foregroundStyle(Brand.ink)
+                                        .frame(width: 16, height: 16).background(Brand.orange)
+                                        .offset(x: 10, y: -6)
+                                }
+                            }
                         Text(t.title.uppercased()).font(blockFont(13))
                     }
                     .foregroundStyle(on ? Brand.ink : .white.opacity(0.55))
@@ -81,7 +90,7 @@ struct StampTabBar: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(t.title)
+                .accessibilityLabel(t == .feed && store.unreadPosts > 0 ? "Feed, \(store.unreadPosts) new" : t.title)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -95,24 +104,5 @@ struct StampTabBar: View {
                 .ignoresSafeArea(edges: .bottom)
         }
         .sensoryFeedback(.selection, trigger: tab)
-    }
-}
-
-/// A tab that has not been rebuilt natively yet.
-struct ComingNext: View {
-    let title: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(Fonts.display(36))
-                .foregroundStyle(Palette.ink)
-                .padding(.trailing, 5)
-            Text("This tab hasn't been rebuilt in the native version yet. Home is the first screen; this one comes next.")
-                .font(.body)
-                .foregroundStyle(Palette.sub)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(Backdrop())
     }
 }

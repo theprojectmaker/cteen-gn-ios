@@ -11,7 +11,8 @@ final class Store {
     static let shareLightURL = URL(string: "https://myportal.cteen.com/contest?chapter=97ff22c9-e354-4a0e-8d95-0e98c2e14f26")!
     static let shareLightUntil = "2026-12-31"
 
-    var content = ChapterContent()
+    /// Starts from the copy saved last time, so the app opens with content at once and refreshes behind it.
+    var content = Store.savedContent() ?? ChapterContent()
     var shabbat: ShabbatTimes?
     var loading = false
     var failed = false
@@ -38,6 +39,8 @@ final class Store {
             let (data, _) = try await URLSession.shared.data(for: req)
             content = try JSONDecoder().decode(ChapterContent.self, from: data)
             failed = false
+            try? data.write(to: Self.contentFile, options: .atomic)
+            if me.seenPosts == nil { markFeedSeen() } // first run: nothing counts as new
         } catch {
             if content.events.isEmpty { failed = true }
         }
@@ -64,6 +67,27 @@ final class Store {
         } catch {
             // the band simply stays hidden
         }
+    }
+
+    private static let contentFile = URL.cachesDirectory.appending(path: "content.json")
+
+    private static func savedContent() -> ChapterContent? {
+        guard let d = try? Data(contentsOf: contentFile) else { return nil }
+        return try? JSONDecoder().decode(ChapterContent.self, from: d)
+    }
+
+    /// The rabbi's live banner, while it is on.
+    var liveAlert: LiveAlert? { content.alert.flatMap { $0.isLive() ? $0 : nil } }
+
+    /// Posts added since the Feed tab was last opened.
+    var unreadPosts: Int {
+        guard let seen = me.seenPosts else { return 0 }
+        return content.posts.filter { !seen.contains($0.id) }.count
+    }
+
+    func markFeedSeen() {
+        let ids = Set(content.posts.map(\.id))
+        if me.seenPosts != ids, !ids.isEmpty || me.seenPosts == nil { me.seenPosts = ids }
     }
 
     private func loadCounts() async {
@@ -100,7 +124,9 @@ final class Store {
     func deleteMyData() async -> String? {
         do {
             _ = try await post("account/delete", ["device": me.device])
-            me = Me.fresh()
+            var blank = Me.fresh()
+            blank.seenPosts = me.seenPosts
+            me = blank
             await loadCounts()
             return nil
         } catch let e as ServerError {
@@ -190,6 +216,8 @@ struct Me: Codable, Equatable {
     var name = ""
     var grade = ""
     var going: Set<String> = []
+    /// Feed posts already seen (nil until the first load, so nothing shows as new on day one).
+    var seenPosts: Set<String>?
 
     static let grades = ["8", "9", "10", "11", "12"]
     private static let key = "cteengn.native.me"

@@ -9,8 +9,9 @@ struct ChapterContent: Decodable {
     var posts: [Post] = []
     var minyan: Minyan?
     var info: [InfoItem] = []
+    var alert: LiveAlert?
 
-    enum CodingKeys: String, CodingKey { case events, challenges, posts, minyan, info }
+    enum CodingKeys: String, CodingKey { case events, challenges, posts, minyan, info, alert }
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -20,6 +21,7 @@ struct ChapterContent: Decodable {
         posts = (try? c.decode([Post].self, forKey: .posts)) ?? []
         minyan = try? c.decode(Minyan.self, forKey: .minyan)
         info = (try? c.decode([InfoItem].self, forKey: .info)) ?? []
+        alert = try? c.decode(LiveAlert.self, forKey: .alert)
     }
 }
 
@@ -102,6 +104,24 @@ struct Post: Decodable, Identifiable, Hashable {
     var body: String?
     var photos: [String]?
     var at: String?
+}
+
+/// The rabbi's live banner ("Bus leaves at 5"), shown at the top of Home while it is on.
+struct LiveAlert: Decodable, Hashable {
+    var id: String?
+    var on: Bool?
+    var title: String?
+    var text: String?
+    var until: String?
+
+    func isLive(_ now: Date = .now) -> Bool {
+        guard on == true, !(title ?? "").isEmpty || !(text ?? "").isEmpty else { return false }
+        guard let until, !until.isEmpty else { return true }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let end = f.date(from: until) ?? ISO8601DateFormatter().date(from: until)
+        return end.map { $0 > now } ?? true
+    }
 }
 
 /// A card on the Chapter tab ("Where we meet", "Who runs it").

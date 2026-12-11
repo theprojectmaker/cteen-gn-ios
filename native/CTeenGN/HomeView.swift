@@ -185,12 +185,14 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 40) {
                     let events = Array(store.upcoming.prefix(3))
+                    let alert = store.liveAlert
+                    if let alert { AlertBanner(alert: alert).padding(.bottom, -28) }
                     if events.isEmpty {
                         EmptyState(loading: store.loading, failed: store.failed)
                             .frame(maxWidth: .infinity, minHeight: screen.size.height - 20)
                     } else {
                         // The opening screen: the next three events, one card filling the space between the bars.
-                        upNext(events, L, cardHeight: max(420, screen.size.height - 38 - StampTabBar.height))
+                        upNext(events, L, cardHeight: max(420, screen.size.height - 38 - StampTabBar.height - (alert == nil ? 0 : 84)))
                     }
                     if let sh = store.shabbat { shabbat(sh, L) }
                     goingOn(L)
@@ -470,6 +472,30 @@ extension HomeView {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 10)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The rabbi's live banner: an orange block with his words.
+struct AlertBanner: View {
+    let alert: LiveAlert
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: "megaphone.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(Brand.ink)
+            VStack(alignment: .leading, spacing: 1) {
+                if let t = alert.title, !t.isEmpty {
+                    Text(t.uppercased()).font(blockFont(20)).foregroundStyle(Brand.ink).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                if let t = alert.text, !t.isEmpty {
+                    Text(t).font(.subheadline.weight(.medium)).foregroundStyle(Brand.ink.opacity(0.85)).lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 72)
+        .background(Brand.orange)
+        .padding(.horizontal, 20)
         .accessibilityElement(children: .combine)
     }
 }
@@ -862,15 +888,28 @@ private struct PhotoBackdrop: View {
 struct EmptyState: View {
     let loading: Bool
     let failed: Bool
+    @Environment(Store.self) private var store
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             if loading {
-                ProgressView().tint(Palette.sub)
+                ProgressView().controlSize(.large).tint(Brand.aqua)
+                Text("LOADING").font(blockFont(18)).foregroundStyle(.white.opacity(0.6))
             } else {
-                Text(failed ? "Can't reach the chapter" : "Nothing on the calendar yet")
-                    .font(.title2.weight(.heavy)).foregroundStyle(Palette.ink)
-                Text(failed ? "Check your connection and try again." : "When the rabbi adds an event it shows up here.")
-                    .font(.body).foregroundStyle(Palette.sub).multilineTextAlignment(.center)
+                Image(systemName: failed ? "wifi.slash" : "calendar")
+                    .font(.system(size: 22, weight: .bold)).foregroundStyle(Brand.ink)
+                    .frame(width: 56, height: 56).background(failed ? Brand.orange : Brand.aqua)
+                Text(failed ? "CAN'T REACH THE CHAPTER" : "NOTHING HERE YET")
+                    .font(blockFont(28)).foregroundStyle(.white).multilineTextAlignment(.center)
+                Text(failed ? "Check your connection and try again." : "When the rabbi adds something it shows up here.")
+                    .font(.subheadline).foregroundStyle(.white.opacity(0.65)).multilineTextAlignment(.center)
+                if failed {
+                    Button { Task { await store.load() } } label: {
+                        Text("TRY AGAIN").font(blockFont(20)).foregroundStyle(Brand.ink)
+                            .padding(.horizontal, 24).frame(height: 46).background(Brand.aqua)
+                    }
+                    .buttonStyle(PressStyle())
+                    .padding(.top, 6)
+                }
             }
         }
         .padding(32)

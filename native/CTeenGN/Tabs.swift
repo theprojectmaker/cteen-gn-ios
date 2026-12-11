@@ -265,6 +265,13 @@ private struct FeedCard: View {
 
 struct ChapterView: View {
     @Environment(Store.self) private var store
+    @Environment(\.openURL) private var openURL
+
+    private func mapsURL(_ place: String) -> URL? {
+        var c = URLComponents(string: "https://maps.apple.com/")
+        c?.queryItems = [URLQueryItem(name: "q", value: place)]
+        return c?.url
+    }
     var body: some View {
         let m = store.content.minyan
         let shabbat = rows(m?.shabbat)
@@ -288,7 +295,14 @@ struct ChapterView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             SectionTitle("About us", color: Brand.aqua)
                             VStack(spacing: 10) {
-                                ForEach(store.content.info) { InfoCard(item: $0) }
+                                ForEach(store.content.info) { item in
+                                    if item.icon == "pin", let b = item.body, let u = mapsURL(b) {
+                                        Button { openURL(u) } label: { InfoCard(item: item, link: "Directions") }
+                                            .buttonStyle(PressStyle())
+                                    } else {
+                                        InfoCard(item: item)
+                                    }
+                                }
                             }
                             .padding(.horizontal, 20)
                         }
@@ -327,6 +341,7 @@ struct ChapterView: View {
 
 private struct InfoCard: View {
     let item: InfoItem
+    var link: String? = nil
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: symbol)
@@ -338,7 +353,15 @@ private struct InfoCard: View {
                 Text(item.title.uppercased()).font(blockFont(20)).foregroundStyle(.white)
                 if let b = item.body, !b.isEmpty {
                     Text(b).font(.subheadline).foregroundStyle(.white.opacity(0.7))
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                if let link {
+                    HStack(spacing: 5) {
+                        Text(link.uppercased()).font(blockFont(15))
+                        Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .black))
+                    }
+                    .foregroundStyle(Brand.aqua).padding(.top, 4)
                 }
             }
             Spacer(minLength: 0)
