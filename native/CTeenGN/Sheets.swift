@@ -4,7 +4,6 @@ import SwiftUI
 
 struct EventSheet: View {
     let occ: Occurrence
-    let onSignUp: () -> Void
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
 
@@ -54,7 +53,7 @@ struct EventSheet: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Group {
                 if e.signsUpInApp {
-                    SheetButton(title: "I'm in", action: onSignUp)
+                    RSVPButton(occ: occ, wide: true)
                 } else if let s = e.url, let u = URL(string: s) {
                     SheetButton(title: "Register", icon: "arrow.up.right") { openURL(u) }
                 }

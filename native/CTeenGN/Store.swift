@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-// Reads the chapter's content and this week's Shabbat times. Read only: this preview never writes to the server.
+// Reads the chapter's content and this week's Shabbat times, and keeps who you are (first name and grade)
+// and your event sign-ups. Sign-ups go to the chapter server, the same lists the current app writes to.
 
 @MainActor
 @Observable
@@ -15,12 +16,19 @@ final class Store {
     var loading = false
     var failed = false
 
+    /// Who is using this phone. Saved on the phone; the name and grade go to the server only with a sign-up.
+    var me = Me.load() { didSet { me.save() } }
+    /// How many are going, per sign-up list.
+    var goingCount: [String: Int] = [:]
+    var showAccount = false
+
     func load() async {
         loading = true
         defer { loading = false }
         async let c: Void = loadContent()
         async let s: Void = loadShabbat()
-        _ = await (c, s)
+        async let g: Void = loadCounts()
+        _ = await (c, s, g)
     }
 
     private func loadContent() async {
@@ -56,6 +64,66 @@ final class Store {
         } catch {
             // the band simply stays hidden
         }
+    }
+
+    private func loadCounts() async {
+        struct Counts: Decodable { let counts: [String: Int] }
+        guard let (data, _) = try? await URLSession.shared.data(from: Self.api.appending(path: "events/counts")),
+              let c = try? JSONDecoder().decode(Counts.self, from: data) else { return }
+        goingCount = c.counts
+    }
+
+    // MARK: sign-ups
+
+    func isGoing(_ o: Occurrence) -> Bool { me.going.contains(o.rsvpKey) }
+
+    /// Events you signed up for that are still to come.
+    var mySignups: [Occurrence] { upcoming.filter(isGoing) }
+
+    /// Sign up for an event, or take the sign-up back. Returns what went wrong, or nil when it worked.
+    func signup(_ o: Occurrence, on: Bool) async -> String? {
+        var body: [String: String] = ["device": me.device, "name": me.name, "grade": me.grade]
+        if o.event.isWeekly { body["date"] = When.iso(o.start) }
+        do {
+            let r = try await post("events/\(o.event.id)/\(on ? "signup" : "cancel")", body)
+            if on { me.going.insert(o.rsvpKey) } else { me.going.remove(o.rsvpKey) }
+            if let n = r["count"] as? Int { goingCount[o.rsvpKey] = n }
+            return nil
+        } catch let e as ServerError {
+            return e.message
+        } catch {
+            return "Can't reach CTeen GN right now. Check your connection."
+        }
+    }
+
+    /// Removes this phone's sign-ups from the server and forgets the name and grade.
+    func deleteMyData() async -> String? {
+        do {
+            _ = try await post("account/delete", ["device": me.device])
+            me = Me.fresh()
+            await loadCounts()
+            return nil
+        } catch let e as ServerError {
+            return e.message
+        } catch {
+            return "Can't reach CTeen GN right now. Check your connection."
+        }
+    }
+
+    struct ServerError: Error { let message: String }
+
+    private func post(_ path: String, _ body: [String: String]) async throws -> [String: Any] {
+        var req = URLRequest(url: Self.api.appending(path: path))
+        req.httpMethod = "POST"
+        req.timeoutInterval = 30
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, res) = try await URLSession.shared.data(for: req)
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        if let http = res as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw ServerError(message: obj["error"] as? String ?? "Something went wrong. Try again.")
+        }
+        return obj
     }
 
     // MARK: what Home shows
@@ -113,5 +181,33 @@ final class Store {
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
         return f.string(from: .now) <= Self.shareLightUntil
+    }
+}
+
+/// What this phone remembers about its owner: a random id for the phone, first name, grade, and sign-ups.
+struct Me: Codable, Equatable {
+    var device: String
+    var name = ""
+    var grade = ""
+    var going: Set<String> = []
+
+    static let grades = ["8", "9", "10", "11", "12"]
+    private static let key = "cteengn.native.me"
+
+    var hasProfile: Bool { name.trimmingCharacters(in: .whitespaces).count >= 2 && !grade.isEmpty }
+
+    static func fresh() -> Me {
+        Me(device: "d" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(20))
+    }
+
+    static func load() -> Me {
+        if let d = UserDefaults.standard.data(forKey: key), let m = try? JSONDecoder().decode(Me.self, from: d) { return m }
+        let m = fresh()
+        m.save()
+        return m
+    }
+
+    func save() {
+        if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: Self.key) }
     }
 }

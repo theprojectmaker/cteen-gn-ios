@@ -26,6 +26,9 @@ enum When {
         return dayFormat.date(from: String(s.prefix(10)))
     }
 
+    /// A day back to "2026-12-10".
+    static func iso(_ d: Date) -> String { dayFormat.string(from: d) }
+
     static func startOfToday(_ now: Date = .now) -> Date { cal.startOfDay(for: now) }
 
     static func daysBetween(_ a: Date, _ b: Date) -> Int {
@@ -94,6 +97,9 @@ struct Occurrence: Identifiable, Hashable {
     var id: String { event.id }
 
     var clock: (hour: Int, minute: Int)? { When.clock(event.time) }
+
+    /// The sign-up list this date belongs to: the event's own, or one per week for a weekly event ("id@2026-12-13").
+    var rsvpKey: String { event.isWeekly ? "\(event.id)@\(When.iso(start))" : event.id }
 
     /// When it starts, to the minute, if a time was typed.
     var startsAt: Date? {

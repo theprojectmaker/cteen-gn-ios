@@ -44,6 +44,7 @@ struct EventItem: Decodable, Identifiable, Hashable {
     var priority: Bool?
     var scope: String?
     var photos: [String]?
+    var showGoing: Bool?
 
     var isWeekly: Bool { `repeat` == "weekly" }
     var signsUpInApp: Bool { signup == "app" }

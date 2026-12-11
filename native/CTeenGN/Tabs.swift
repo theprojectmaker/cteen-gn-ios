@@ -18,12 +18,13 @@ struct StampBackground: View {
 struct PageBar: View {
     let title: String
     var scrolled: Bool
+    @Environment(Store.self) private var store
     var body: some View {
         HStack(alignment: .center) {
             Text(title.uppercased()).font(blockFont(34)).foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            Button { } label: {
+            Button { store.showAccount = true } label: {
                 Image(systemName: "person.fill")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Brand.ink)
@@ -85,7 +86,6 @@ struct EventsView: View {
     @Environment(Store.self) private var store
     @State private var scope = "all"
     @State private var openEvent: Occurrence?
-    @State private var previewNote = false
 
     var body: some View {
         let all = store.upcoming
@@ -113,12 +113,7 @@ struct EventsView: View {
                 }
             }
         }
-        .sheet(item: $openEvent) { o in EventSheet(occ: o, onSignUp: { previewNote = true }) }
-        .alert("Preview", isPresented: $previewNote) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("This native version doesn't sign you up yet. Sign-ups still happen in the current app.")
-        }
+        .sheet(item: $openEvent) { o in EventSheet(occ: o) }
     }
 
     private func chip(_ title: String, _ value: String) -> some View {
@@ -150,6 +145,7 @@ struct EventsView: View {
 
 private struct EventCard: View {
     let occ: Occurrence
+    @Environment(Store.self) private var store
     @State private var image: UIImage?
     var body: some View {
         let e = occ.event
@@ -170,6 +166,7 @@ private struct EventCard: View {
                         if e.scope == "intl" { Stamp(text: "International", color: .white, size: 14) }
                     }
                 }
+                if store.isGoing(occ) { Stamp(text: "You're in", color: Brand.aqua, size: 14) }
                 Text(e.title.uppercased()).font(blockFont(26)).foregroundStyle(.white)
                     .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                 HStack(alignment: .firstTextBaseline) {

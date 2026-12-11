@@ -36,7 +36,9 @@ enum AppTab: String, CaseIterable, Identifiable {
 /// TabView still keeps each tab alive (scroll position etc.); only its bar is hidden.
 struct RootTabs: View {
     @State private var tab: AppTab = .home
+    @Environment(Store.self) private var store
     var body: some View {
+        @Bindable var store = store
         TabView(selection: $tab) {
             Tab(value: AppTab.home) { HomeView().toolbarVisibility(.hidden, for: .tabBar) }
             Tab(value: AppTab.events) { EventsView().toolbarVisibility(.hidden, for: .tabBar) }
@@ -44,6 +46,7 @@ struct RootTabs: View {
             Tab(value: AppTab.chapter) { ChapterView().toolbarVisibility(.hidden, for: .tabBar) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { StampTabBar(tab: $tab) }
+        .sheet(isPresented: $store.showAccount) { AccountSheet() }
     }
 }
 

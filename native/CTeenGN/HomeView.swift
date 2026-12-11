@@ -126,6 +126,7 @@ private struct Wordmark: View {
 /// Clear at the top of the page; once you scroll it turns solid with an orange rule underneath.
 struct TopBar: View {
     var scrolled: Bool
+    @Environment(Store.self) private var store
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
             if let logo = bundledImage("logo-mark") {
@@ -141,7 +142,7 @@ struct TopBar: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("CTeen Great Neck")
             Spacer()
-            Button { } label: {
+            Button { store.showAccount = true } label: {
                 Image(systemName: "person.fill")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Brand.ink)
@@ -212,7 +213,7 @@ struct HomeView: View {
         }
         .environment(\.look, L)
         .sheet(item: $openEvent) { o in
-            EventSheet(occ: o, onSignUp: { previewNote = true })
+            EventSheet(occ: o)
         }
         .sheet(item: $openPost) { PostSheet(post: $0) }
         .sheet(item: $openChallenge) { ch in
@@ -221,7 +222,7 @@ struct HomeView: View {
         .alert("Preview", isPresented: $previewNote) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("This native version doesn't sign you up yet. Sign-ups still happen in the current app.")
+            Text("Joining a challenge isn't in the native version yet. Challenges still run in the current app.")
         }
     }
 
@@ -331,7 +332,7 @@ struct HomeView: View {
                 .foregroundStyle(L.kind == .stamp ? Brand.aqua : .white.opacity(0.85))
             HStack(spacing: 10) {
                 if e.signsUpInApp {
-                    PrimaryButton(title: "I'm in") { previewNote = true }
+                    RSVPButton(occ: o, wide: false)
                 } else if let s = e.url, let u = URL(string: s) {
                     PrimaryButton(title: "Register", icon: "arrow.up.right") { openURL(u) }
                 }
