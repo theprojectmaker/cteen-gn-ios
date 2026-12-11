@@ -65,11 +65,10 @@ struct StampTabBar: View {
             ForEach(AppTab.allCases) { t in
                 let on = t == tab
                 Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { tab = t }
+                    withAnimation(.easeOut(duration: 0.18)) { tab = t }
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon).font(.system(size: 20, weight: .bold))
-                            .symbolEffect(.bounce, value: on)
                             .overlay(alignment: .topTrailing) {
                                 if t == .feed, !on, store.unreadPosts > 0 {
                                     Text("\(min(store.unreadPosts, 9))").font(blockFont(12)).foregroundStyle(Brand.ink)
