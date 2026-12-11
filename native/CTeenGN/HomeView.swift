@@ -142,7 +142,7 @@ struct TopBar: View {
         HStack(alignment: .center) {
             if let logo = bundledImage("logo-mark") {
                 Image(uiImage: logo).resizable().scaledToFit()
-                    .frame(height: scrolled ? 44 : 64, alignment: .leading)
+                    .frame(height: scrolled ? 34 : 42, alignment: .leading)
                     .accessibilityLabel("CTeen Great Neck")
             }
             Spacer()
@@ -150,7 +150,7 @@ struct TopBar: View {
                 Image(systemName: "person.fill")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Brand.aqua)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 38, height: 38)
                     .overlay(Rectangle().strokeBorder(Brand.aqua, lineWidth: 2))
             }
             .buttonStyle(PressStyle())
