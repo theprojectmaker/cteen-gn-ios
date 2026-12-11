@@ -130,33 +130,41 @@ private struct Wordmark: View {
 struct TopBar: View {
     var scrolled: Bool
     var body: some View {
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 10) {
             if let logo = bundledImage("logo-mark") {
                 Image(uiImage: logo).resizable().scaledToFit()
-                    .frame(height: scrolled ? 34 : 42, alignment: .leading)
-                    .accessibilityLabel("CTeen Great Neck")
+                    .frame(height: 40)
+                    .padding(.leading, -5)
+                    .accessibilityHidden(true)
             }
+            VStack(alignment: .leading, spacing: -2) {
+                Text("CTEEN").font(blockFont(13)).foregroundStyle(Brand.aqua).kerning(1.5)
+                Text("GREAT NECK").font(blockFont(22)).foregroundStyle(.white)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("CTeen Great Neck")
             Spacer()
             Button { } label: {
                 Image(systemName: "person.fill")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Brand.aqua)
-                    .frame(width: 38, height: 38)
-                    .overlay(Rectangle().strokeBorder(Brand.aqua, lineWidth: 2))
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Brand.ink)
+                    .frame(width: 36, height: 36)
+                    .background(Brand.aqua)
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel("Account")
         }
         .padding(.horizontal, 20)
-        .padding(.top, 4)
-        .padding(.bottom, 10)
+        .padding(.top, 2)
+        .padding(.bottom, 8)
         .background {
             Brand.night.opacity(scrolled ? 1 : 0)
                 .overlay(alignment: .bottom) {
-                    Rectangle().fill(Brand.orange).frame(height: 2).opacity(scrolled ? 1 : 0)
+                    Rectangle().fill(.white.opacity(0.08)).frame(height: 1).opacity(scrolled ? 1 : 0)
                 }
                 .ignoresSafeArea(edges: .top)
         }
+        .animation(.easeOut(duration: 0.2), value: scrolled)
     }
 }
 

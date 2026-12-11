@@ -51,7 +51,7 @@ struct RootTabs: View {
 struct StampTabBar: View {
     /// How tall the bar is above the home indicator. Screens inside the tabs don't see it in their
     /// safe area (the TabView sits under it), so they leave this much room themselves.
-    static let height: CGFloat = 64
+    static let height: CGFloat = 40
     @Binding var tab: AppTab
     @Namespace private var ns
     var body: some View {
@@ -84,8 +84,9 @@ struct StampTabBar: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .padding(.top, 6)
+        // Sits down in the home-indicator strip so there is no empty band under the tabs.
+        .padding(.bottom, -18)
         .background {
             Brand.panel
                 .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }
