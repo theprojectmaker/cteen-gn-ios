@@ -47,14 +47,15 @@ enum Fonts {
         }
     }
 
-    /// Headlines, event titles, button labels (always capitals).
-    static func display(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBoldItalic", fixedSize: size) }
-    /// Big numerals: times, the scoreboard.
-    static func numeral(_ size: CGFloat) -> Font { .custom("BarlowCondensed-BlackItalic", fixedSize: size) }
-    /// Small upright labels.
-    static func label(_ size: CGFloat) -> Font { .custom("BarlowCondensed-Bold", fixedSize: size) }
-    /// The quiet half of a number pair ("/30", "DAYS").
-    static func quiet(_ size: CGFloat) -> Font { .custom("BarlowCondensed-BoldItalic", fixedSize: size) }
+    // One family everywhere: Apple's own system font (SF Pro), upright, sentence case.
+    /// Headlines and titles.
+    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy) }
+    /// Numbers: times, counts.
+    static func numeral(_ size: CGFloat) -> Font { .system(size: size, weight: .bold).monospacedDigit() }
+    /// Small labels.
+    static func label(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold) }
+    /// The quiet half of a number pair.
+    static func quiet(_ size: CGFloat) -> Font { .system(size: size, weight: .medium) }
 }
 
 /// The page background: navy with a soft glow at the top right.
@@ -98,9 +99,8 @@ struct SlabButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title.uppercased())
-                .font(Fonts.display(height >= 48 ? 21 : 17))
-                .padding(.trailing, 2)
+            Text(title)
+                .font(.system(size: height >= 48 ? 17 : 15, weight: .bold))
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
                 .foregroundStyle(foreground)

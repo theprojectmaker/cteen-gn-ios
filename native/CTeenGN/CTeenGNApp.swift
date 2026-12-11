@@ -45,8 +45,8 @@ struct ComingNext: View {
     let title: String
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title.uppercased())
-                .font(Fonts.display(44))
+            Text(title)
+                .font(Fonts.display(36))
                 .foregroundStyle(Palette.ink)
                 .padding(.trailing, 5)
             Text("This tab hasn't been rebuilt in the native version yet. Home is the first screen; this one comes next.")

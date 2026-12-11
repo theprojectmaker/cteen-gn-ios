@@ -17,11 +17,11 @@ struct EventSheet: View {
 
                 VStack(alignment: .leading, spacing: 18) {
                     let tag = occ.tag(.now)
-                    Text([tag, occ.dayText].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(Fonts.label(14)).tracking(1.4).foregroundStyle(Palette.orangeText)
+                    Text([tag, occ.dayText].filter { !$0.isEmpty }.joined(separator: " · ").capitalized)
+                        .font(Fonts.label(14)).foregroundStyle(Palette.orangeText)
 
-                    Text(e.title.uppercased())
-                        .font(Fonts.display(40))
+                    Text(e.title)
+                        .font(Fonts.display(32))
                         .foregroundStyle(Palette.ink)
                         .padding(.trailing, 5)
                         .fixedSize(horizontal: false, vertical: true)
@@ -88,10 +88,10 @@ struct ChallengeSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(challenge.shortTitle.uppercased())
-                .font(Fonts.label(14)).tracking(1.4).foregroundStyle(Palette.sub)
-            Text(challenge.title.uppercased())
-                .font(Fonts.display(40)).foregroundStyle(Palette.ink).padding(.trailing, 5)
+            Text("Challenge")
+                .font(Fonts.label(14)).foregroundStyle(Palette.sub)
+            Text(challenge.title)
+                .font(Fonts.display(32)).foregroundStyle(Palette.ink).padding(.trailing, 5)
                 .fixedSize(horizontal: false, vertical: true)
             if let prize = challenge.prize {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
