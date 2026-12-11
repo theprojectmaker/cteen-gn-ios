@@ -8,8 +8,9 @@ struct ChapterContent: Decodable {
     var challenges: [Challenge] = []
     var posts: [Post] = []
     var minyan: Minyan?
+    var info: [InfoItem] = []
 
-    enum CodingKeys: String, CodingKey { case events, challenges, posts, minyan }
+    enum CodingKeys: String, CodingKey { case events, challenges, posts, minyan, info }
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -18,6 +19,7 @@ struct ChapterContent: Decodable {
         challenges = (try? c.decode([Challenge].self, forKey: .challenges)) ?? []
         posts = (try? c.decode([Post].self, forKey: .posts)) ?? []
         minyan = try? c.decode(Minyan.self, forKey: .minyan)
+        info = (try? c.decode([InfoItem].self, forKey: .info)) ?? []
     }
 }
 
@@ -101,8 +103,18 @@ struct Post: Decodable, Identifiable, Hashable {
     var at: String?
 }
 
+/// A card on the Chapter tab ("Where we meet", "Who runs it").
+struct InfoItem: Decodable, Identifiable, Hashable {
+    let id: String
+    var icon: String?
+    var title: String
+    var body: String?
+}
+
 struct Minyan: Decodable, Hashable {
     var shabbat: [Row]?
+    var weekday: [Row]?
+    var note: String?
     struct Row: Decodable, Hashable {
         var label: String
         var time: String?

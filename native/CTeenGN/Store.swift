@@ -81,6 +81,28 @@ final class Store {
             .map { $0 }
     }
 
+    /// Every post for the Feed tab: pinned first, then newest.
+    var allPosts: [Post] {
+        content.posts.sorted { a, b in
+            if (a.pinned == true) != (b.pinned == true) { return a.pinned == true }
+            return (a.at ?? "") > (b.at ?? "")
+        }
+    }
+
+    /// A minyan time as typed, or worked out from this week's Shabbat times ("@candles", "@havdalah+10").
+    func minyanTime(_ raw: String?) -> String? {
+        guard let raw = raw?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
+        guard raw.hasPrefix("@") else { return raw }
+        let parts = raw.dropFirst().split(separator: "+")
+        let base = parts.first.map(String.init) ?? ""
+        let add = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
+        guard let from = base == "candles" ? shabbat?.candles : base == "havdalah" ? shabbat?.havdalah : nil,
+              let c = When.clock(from) else { return nil }
+        let total = c.hour * 60 + c.minute + add
+        let p = When.clockParts((hour: (total / 60) % 24, minute: total % 60))
+        return "\(p.time) \(p.ampm)"
+    }
+
     var teenMinyan: String? {
         content.minyan?.shabbat?.first(where: { $0.label.localizedCaseInsensitiveContains("teen") })?.time
     }

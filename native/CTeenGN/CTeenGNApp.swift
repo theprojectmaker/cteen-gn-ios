@@ -39,9 +39,9 @@ struct RootTabs: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab(value: AppTab.home) { HomeView().toolbarVisibility(.hidden, for: .tabBar) }
-            Tab(value: AppTab.events) { ComingNext(title: "Events").toolbarVisibility(.hidden, for: .tabBar) }
-            Tab(value: AppTab.feed) { ComingNext(title: "Feed").toolbarVisibility(.hidden, for: .tabBar) }
-            Tab(value: AppTab.chapter) { ComingNext(title: "Chapter").toolbarVisibility(.hidden, for: .tabBar) }
+            Tab(value: AppTab.events) { EventsView().toolbarVisibility(.hidden, for: .tabBar) }
+            Tab(value: AppTab.feed) { FeedView().toolbarVisibility(.hidden, for: .tabBar) }
+            Tab(value: AppTab.chapter) { ChapterView().toolbarVisibility(.hidden, for: .tabBar) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { StampTabBar(tab: $tab) }
     }
@@ -71,7 +71,6 @@ struct StampTabBar: View {
                     .background {
                         if on {
                             Rectangle().fill(Brand.aqua)
-                                .overlay(Distress(density: 0.4, seed: 31))
                                 .padding(.horizontal, 6)
                                 .matchedGeometryEffect(id: "stamp", in: ns)
                         }

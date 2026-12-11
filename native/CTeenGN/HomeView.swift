@@ -54,7 +54,6 @@ struct Stamp: View {
             .padding(.horizontal, size * 0.4)
             .padding(.vertical, size * 0.12)
             .background(color)
-            .overlay(Distress(color: Brand.ink, density: 0.5, seed: UInt64(text.count * 31 + 3)))
             .rotationEffect(.degrees(tilt))
             .accessibilityLabel(text)
     }
@@ -106,14 +105,12 @@ private struct Wordmark: View {
                 .foregroundStyle(Brand.ink)
                 .frame(width: 34, height: 38)
                 .background(Brand.aqua)
-                .overlay(Distress(density: 0.9, seed: 11))
             VStack(alignment: .leading, spacing: 2) {
                 Text("TEEN")
                     .font(blockFont(14))
                     .foregroundStyle(Brand.ink)
                     .padding(.horizontal, 5)
                     .background(Brand.orange)
-                    .overlay(Distress(density: 0.6, seed: 5))
                 Text("GREAT NECK")
                     .font(blockFont(15))
                     .foregroundStyle(nameColor)
@@ -232,9 +229,6 @@ struct HomeView: View {
         ZStack(alignment: .topTrailing) {
             L.bg
             if L.kind == .stamp {
-                Distress(color: Brand.aqua, density: 0.05, seed: 21)
-                    .frame(width: 260, height: 260)
-                    .mask(RadialGradient(colors: [.white, .clear], center: .topTrailing, startRadius: 0, endRadius: 260))
                 if let g = bundledImage("grain") {
                     Image(uiImage: g).resizable(resizingMode: .tile).opacity(0.5).blendMode(.overlay)
                 }
@@ -376,7 +370,6 @@ struct HomeView: View {
                 .padding(.vertical, 18)
                 .background(Brand.panel)
                 .overlay(alignment: .top) { Rectangle().fill(Brand.orange).frame(height: 4) }
-                .overlay(Distress(color: Brand.night, density: 0.25, seed: 41))
                 .padding(.horizontal, L.margin)
             } else {
             VStack(alignment: .leading, spacing: 0) {
@@ -412,19 +405,17 @@ struct HomeView: View {
                 SectionTitle("Going on now", color: Brand.aqua)
                 VStack(spacing: L.kind == .poster ? 0 : 12) {
                     if let c {
-                        PhotoBanner(photo: "teens-group", tint: Color(hex: 0x05384A),
-                                    badge: "\(c.goal ?? 30) days", badgeColor: Brand.aqua,
-                                    eyebrow: "Challenge", title: c.shortTitle,
-                                    line: c.prize.map { "Win a \($0.main.prefix(1).lowercased() + $0.main.dropFirst())" }
-                                        ?? "\(c.goal ?? 30) days in a row",
-                                    button: "Join") { openChallenge = c }
+                        ChallengeBanner(art: c.id == "tefillin" ? .tefillin : .menorah, color: Brand.aqua,
+                                        eyebrow: "Challenge", title: c.shortTitle,
+                                        line: c.prize.map { "Win a \($0.main.prefix(1).lowercased() + $0.main.dropFirst())" }
+                                            ?? "\(c.goal ?? 30) days in a row",
+                                        button: "Join") { openChallenge = c }
                     }
                     if store.showShareLight {
-                        PhotoBanner(photo: "teens-pair", tint: Color(hex: 0x7A2A08),
-                                    badge: "Win prizes", badgeColor: Brand.orange,
-                                    eyebrow: "Chanukah contest", title: "Share the Light",
-                                    line: "Light, give menorahs, win prizes",
-                                    button: "Join") { openURL(Store.shareLightURL) }
+                        ChallengeBanner(art: .menorah, color: Brand.orange,
+                                        eyebrow: "Chanukah contest", title: "Share the Light",
+                                        line: "Light, give menorahs, win prizes",
+                                        button: "Join") { openURL(Store.shareLightURL) }
                     }
                 }
                 .padding(.horizontal, L.margin)
@@ -473,7 +464,6 @@ extension HomeView {
         VStack(spacing: 6) {
             Text("C").font(blockFont(26)).foregroundStyle(Brand.ink)
                 .frame(width: 30, height: 34).background(Brand.aqua)
-                .overlay(Distress(density: 0.9, seed: 13))
             Text("CTEEN GREAT NECK").font(blockFont(16)).foregroundStyle(.white.opacity(0.7))
             Text("Chabad of Great Neck").font(.footnote).foregroundStyle(.white.opacity(0.4))
         }
@@ -498,15 +488,33 @@ private struct Countdown: View {
 }
 
 /// A Feed post, full: photo, title, words.
-private struct PostSheet: View {
+struct PostSheet: View {
     let post: Post
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if let s = post.photos?.first, let u = URL(string: s) {
-                        PostPhoto(url: u).frame(maxWidth: .infinity).frame(height: 340).clipped()
+                    let urls = (post.photos ?? []).compactMap { URL(string: $0) }
+                    if !urls.isEmpty {
+                        ScrollView(.horizontal) {
+                            LazyHStack(spacing: 0) {
+                                ForEach(urls, id: \.self) { u in
+                                    PostPhoto(url: u).containerRelativeFrame(.horizontal).frame(height: 360).clipped()
+                                }
+                            }
+                            .scrollTargetLayout()
+                        }
+                        .scrollTargetBehavior(.paging)
+                        .scrollIndicators(.hidden)
+                        .frame(height: 360)
+                        .overlay(alignment: .bottomTrailing) {
+                            if urls.count > 1 {
+                                Text("\(urls.count) PHOTOS · SWIPE").font(blockFont(13)).foregroundStyle(.white)
+                                    .padding(.horizontal, 8).padding(.vertical, 4)
+                                    .background(.black.opacity(0.6)).padding(10)
+                            }
+                        }
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         if post.pinned == true { Stamp(text: "Pinned", color: Brand.orange, size: 15) }
@@ -564,7 +572,7 @@ private struct PostCard: View {
     }
 }
 
-private struct PostPhoto: View {
+struct PostPhoto: View {
     let url: URL
     @State private var image: UIImage?
     var body: some View {
@@ -580,7 +588,7 @@ private struct PostPhoto: View {
     }
 }
 
-private struct WeeklyRow: View {
+struct WeeklyRow: View {
     let occ: Occurrence
     var body: some View {
         HStack(spacing: 14) {
@@ -590,7 +598,6 @@ private struct WeeklyRow: View {
             }
             .frame(width: 56, height: 60)
             .background(Brand.orange)
-            .overlay(Distress(density: 0.5, seed: 17))
             VStack(alignment: .leading, spacing: 3) {
                 Text(occ.event.title.uppercased()).font(blockFont(20)).foregroundStyle(.white).lineLimit(2)
                 Text(weeklyLine).font(blockFont(15)).foregroundStyle(Brand.aqua).lineLimit(1)
@@ -614,7 +621,7 @@ private struct WeeklyRow: View {
 
 // MARK: - Section pieces
 
-private struct SectionTitle: View {
+struct SectionTitle: View {
     @Environment(\.look) private var L
     let title: String
     var color: Color
@@ -664,7 +671,7 @@ private struct StampTime: View {
 }
 
 /// "Today", "This Sunday" on an event card.
-private struct Tag: View {
+struct Tag: View {
     @Environment(\.look) private var L
     let text: String
     var body: some View {
@@ -773,7 +780,6 @@ private struct PrimaryButton: View {
                     .foregroundStyle(Brand.ink)
                     .padding(.horizontal, 26).frame(height: 50)
                     .background(Brand.aqua)
-                    .overlay(Distress(density: 0.35, seed: 9))
             case .bright:
                 label(.headline, caps: false)
                     .foregroundStyle(.white)
@@ -850,7 +856,7 @@ private struct PhotoBackdrop: View {
     }
 }
 
-private struct EmptyState: View {
+struct EmptyState: View {
     let loading: Bool
     let failed: Bool
     var body: some View {
