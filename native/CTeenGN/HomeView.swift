@@ -140,6 +140,7 @@ struct HomeView: View {
     @State private var page: String?
     @State private var openEvent: Occurrence?
     @State private var openChallenge: Challenge?
+    @State private var openPost: Post?
     @State private var previewNote = false
 
     private let look = Look(kind: .stamp)
@@ -185,6 +186,7 @@ struct HomeView: View {
         .sheet(item: $openEvent) { o in
             EventSheet(occ: o, onSignUp: { previewNote = true })
         }
+        .sheet(item: $openPost) { PostSheet(post: $0) }
         .sheet(item: $openChallenge) { ch in
             ChallengeSheet(challenge: ch, onJoin: { previewNote = true })
         }
@@ -253,6 +255,11 @@ struct HomeView: View {
                             .contentShape(RoundedRectangle(cornerRadius: L.radius, style: .continuous))
                             .shadow(color: .black.opacity(L.kind == .bright ? 0.18 : 0), radius: 16, y: 8)
                             .onTapGesture { openEvent = o }
+                            .scrollTransition(.interactive, axis: .horizontal) { v, phase in
+                                v.scaleEffect(phase.isIdentity ? 1 : 0.92)
+                                 .opacity(phase.isIdentity ? 1 : 0.55)
+                                 .rotationEffect(.degrees(phase.value * 1.5))
+                            }
                             .id(o.id)
                         }
                     }
@@ -286,7 +293,10 @@ struct HomeView: View {
         let e = o.event
         VStack(alignment: .leading, spacing: 8) {
             let tag = o.tag(.now)
-            if !tag.isEmpty { Tag(text: tag) }
+            HStack(spacing: 8) {
+                if !tag.isEmpty { Tag(text: tag) }
+                Countdown(start: o.startsAt)
+            }
             Text(L.words(e.title))
                 .font(L.title(e.title.count > 22 ? 30 : 38))
                 .foregroundStyle(.white)
@@ -403,7 +413,10 @@ extension HomeView {
             SectionTitle("From Rabbi Zevy", color: Brand.orange)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 12) {
-                    ForEach(posts) { PostCard(post: $0) }
+                    ForEach(posts) { p in
+                        Button { openPost = p } label: { PostCard(post: p) }
+                            .buttonStyle(PressStyle())
+                    }
                 }
                 .scrollTargetLayout()
             }
@@ -419,7 +432,8 @@ extension HomeView {
             SectionTitle("Every week", color: Brand.aqua)
             VStack(spacing: 10) {
                 ForEach(list) { o in
-                    WeeklyRow(occ: o)
+                    Button { openEvent = o } label: { WeeklyRow(occ: o) }
+                        .buttonStyle(PressStyle())
                 }
             }
             .padding(.horizontal, 20)
@@ -440,6 +454,56 @@ extension HomeView {
     }
 }
 
+/// "In 2h 15m" next to the tag while an event that starts today hasn't started yet. Ticks every minute.
+private struct Countdown: View {
+    let start: Date?
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { ctx in
+            if let s = start, s > ctx.date, s.timeIntervalSince(ctx.date) < 12 * 3600 {
+                let m = Int(s.timeIntervalSince(ctx.date) / 60) + 1
+                let text = m < 60 ? "In \(m) min" : "In \(m / 60)h \(m % 60)m"
+                Stamp(text: text, color: Brand.aqua, size: 15, tilt: 1.5)
+            }
+        }
+    }
+}
+
+/// A Feed post, full: photo, title, words.
+private struct PostSheet: View {
+    let post: Post
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let s = post.photos?.first, let u = URL(string: s) {
+                        PostPhoto(url: u).frame(maxWidth: .infinity).frame(height: 340).clipped()
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        if post.pinned == true { Stamp(text: "Pinned", color: Brand.orange, size: 15) }
+                        Text(post.title.uppercased()).font(blockFont(34)).foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let b = post.body, !b.isEmpty {
+                            Text(b).font(.body).foregroundStyle(.white.opacity(0.8))
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+                .padding(.bottom, 40)
+            }
+            .ignoresSafeArea(edges: .top)
+            .background(Brand.night.ignoresSafeArea())
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                }
+            }
+        }
+        .presentationDragIndicator(.visible)
+    }
+}
+
 private struct PostCard: View {
     let post: Post
     var body: some View {
@@ -456,7 +520,8 @@ private struct PostCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(post.title.uppercased())
                     .font(blockFont(20)).foregroundStyle(.white)
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2).minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.leading)
                 if let b = post.body, !b.isEmpty {
                     Text(b).font(.footnote).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
                 }
@@ -501,8 +566,11 @@ private struct WeeklyRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(occ.event.title.uppercased()).font(blockFont(20)).foregroundStyle(.white).lineLimit(2)
                 Text(weeklyLine).font(blockFont(15)).foregroundStyle(Brand.aqua).lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
+            .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.subheadline.weight(.bold)).foregroundStyle(.white.opacity(0.35))
         }
         .padding(12)
         .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
