@@ -134,6 +134,41 @@ private struct Wordmark: View {
     }
 }
 
+/// Home's top bar: the real CTeen GN logo (assets/mark.png) on the left, account on the right.
+/// Clear at the top of the page; once you scroll it turns solid with an orange rule underneath.
+struct TopBar: View {
+    var scrolled: Bool
+    var body: some View {
+        HStack(alignment: .center) {
+            if let logo = bundledImage("logo-mark") {
+                Image(uiImage: logo).resizable().scaledToFit()
+                    .frame(height: scrolled ? 44 : 64, alignment: .leading)
+                    .accessibilityLabel("CTeen Great Neck")
+            }
+            Spacer()
+            Button { } label: {
+                Image(systemName: "person.fill")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Brand.aqua)
+                    .frame(width: 42, height: 42)
+                    .overlay(Rectangle().strokeBorder(Brand.aqua, lineWidth: 2))
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("Account")
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
+        .background {
+            Brand.night.opacity(scrolled ? 1 : 0)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Brand.orange).frame(height: 2).opacity(scrolled ? 1 : 0)
+                }
+                .ignoresSafeArea(edges: .top)
+        }
+    }
+}
+
 struct HomeView: View {
     @Environment(Store.self) private var store
     @Environment(\.openURL) private var openURL
@@ -141,6 +176,7 @@ struct HomeView: View {
     @State private var openEvent: Occurrence?
     @State private var openChallenge: Challenge?
     @State private var openPost: Post?
+    @State private var scrolled = false
     @State private var previewNote = false
 
     private let look = Look(kind: .stamp)
@@ -169,17 +205,11 @@ struct HomeView: View {
             }
             .scrollIndicators(.hidden)
             .background { background(L) }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Wordmark(nameColor: L.kind == .bright ? Color(hex: 0x0B6F8A) : Brand.aqua)
-                }
-                .sharedBackgroundVisibility(.hidden)
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { } label: { Image(systemName: "person.fill") }
-                        .accessibilityLabel("Account")
-                }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 8 } action: { _, v in
+                withAnimation(.easeOut(duration: 0.2)) { scrolled = v }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { TopBar(scrolled: scrolled) }
+            .toolbarVisibility(.hidden, for: .navigationBar)
             .refreshable { await store.load() }
         }
         .environment(\.look, L)

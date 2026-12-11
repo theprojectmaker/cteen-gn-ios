@@ -21,22 +21,75 @@ struct CTeenGNApp: App {
     }
 }
 
+enum AppTab: String, CaseIterable, Identifiable {
+    case home, events, feed, chapter
+    var id: String { rawValue }
+    var title: String {
+        switch self { case .home: "Home"; case .events: "Events"; case .feed: "Feed"; case .chapter: "Chapter" }
+    }
+    var icon: String {
+        switch self { case .home: "house.fill"; case .events: "calendar"; case .feed: "newspaper.fill"; case .chapter: "person.3.fill" }
+    }
+}
+
+/// The four tabs, with our own bottom bar in the Stamp look instead of the system glass one.
+/// TabView still keeps each tab alive (scroll position etc.); only its bar is hidden.
 struct RootTabs: View {
+    @State private var tab: AppTab = .home
     var body: some View {
-        TabView {
-            Tab("Home", systemImage: "house.fill") {
-                HomeView()
-            }
-            Tab("Events", systemImage: "calendar") {
-                ComingNext(title: "Events")
-            }
-            Tab("Feed", systemImage: "newspaper.fill") {
-                ComingNext(title: "Feed")
-            }
-            Tab("Chapter", systemImage: "person.3.fill") {
-                ComingNext(title: "Chapter")
+        TabView(selection: $tab) {
+            Tab(value: AppTab.home) { HomeView().toolbarVisibility(.hidden, for: .tabBar) }
+            Tab(value: AppTab.events) { ComingNext(title: "Events").toolbarVisibility(.hidden, for: .tabBar) }
+            Tab(value: AppTab.feed) { ComingNext(title: "Feed").toolbarVisibility(.hidden, for: .tabBar) }
+            Tab(value: AppTab.chapter) { ComingNext(title: "Chapter").toolbarVisibility(.hidden, for: .tabBar) }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { StampTabBar(tab: $tab) }
+    }
+}
+
+/// Solid dark bar; the open tab sits on a worn aqua stamp that slides between tabs.
+struct StampTabBar: View {
+    @Binding var tab: AppTab
+    @Namespace private var ns
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(AppTab.allCases) { t in
+                let on = t == tab
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { tab = t }
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: t.icon).font(.system(size: 19, weight: .bold))
+                        Text(t.title.uppercased()).font(blockFont(13))
+                    }
+                    .foregroundStyle(on ? Brand.ink : .white.opacity(0.55))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background {
+                        if on {
+                            Rectangle().fill(Brand.aqua)
+                                .overlay(Distress(density: 0.4, seed: 31))
+                                .rotationEffect(.degrees(-2))
+                                .padding(.horizontal, 6)
+                                .matchedGeometryEffect(id: "stamp", in: ns)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t.title)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .padding(.horizontal, 10)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .background {
+            Brand.panel
+                .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }
+                .ignoresSafeArea(edges: .bottom)
+        }
+        .sensoryFeedback(.selection, trigger: tab)
     }
 }
 
