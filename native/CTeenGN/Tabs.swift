@@ -150,14 +150,19 @@ private struct EventCard: View {
     var body: some View {
         let e = occ.event
         VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(height: 170)
-                .overlay {
-                    ZStack {
-                        Brand.panel.brightness(0.04)
-                        if let image { Image(uiImage: image).resizable().scaledToFill() }
+            if let image, Pictures.isPoster(e.picture) || image.size.width / max(image.size.height, 1) < 0.95 {
+                // A flyer: shown whole, at its own shape.
+                Image(uiImage: image).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: .infinity)
+            } else {
+                Color.clear.frame(height: 170)
+                    .overlay {
+                        ZStack {
+                            Brand.panel.brightness(0.04)
+                            if let image { Image(uiImage: image).resizable().scaledToFill() }
+                        }
                     }
-                }
-                .clipped()
+                    .clipped()
+            }
             VStack(alignment: .leading, spacing: 6) {
                 let tag = occ.tag(.now)
                 if !tag.isEmpty || e.scope == "intl" {
@@ -272,36 +277,38 @@ struct ChapterView: View {
         c?.queryItems = [URLQueryItem(name: "q", value: place)]
         return c?.url
     }
+
     var body: some View {
         let m = store.content.minyan
         let shabbat = rows(m?.shabbat)
         let weekday = rows(m?.weekday)
+        let place = store.content.info.first { $0.icon == "pin" }
+        let about = store.content.info.filter { $0.id != place?.id }
         StampPage(title: "Chapter") {
             if store.content.info.isEmpty && shabbat.isEmpty && weekday.isEmpty {
                 EmptyState(loading: store.loading, failed: store.failed).frame(maxWidth: .infinity).padding(.top, 120)
             } else {
-                VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: 30) {
+                    hero(place)
                     if !shabbat.isEmpty || !weekday.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             SectionTitle("Minyan times", color: Brand.orange)
-                            if !shabbat.isEmpty { timesPanel("Shabbat", shabbat, Brand.orange) }
-                            if !weekday.isEmpty { timesPanel("Weekdays", weekday, Brand.aqua) }
-                            if let n = m?.note, !n.isEmpty {
-                                Text(n).font(.footnote).foregroundStyle(.white.opacity(0.55)).padding(.horizontal, 20)
+                            VStack(alignment: .leading, spacing: 16) {
+                                if !shabbat.isEmpty { tiles("Shabbat", shabbat, Brand.orange) }
+                                if !weekday.isEmpty { tiles("Weekdays", weekday, Brand.aqua) }
+                                if let n = m?.note, !n.isEmpty {
+                                    Text(n).font(.footnote).foregroundStyle(.white.opacity(0.55))
+                                }
                             }
+                            .padding(.horizontal, 20)
                         }
                     }
-                    if !store.content.info.isEmpty {
+                    if !about.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             SectionTitle("About us", color: Brand.aqua)
                             VStack(spacing: 10) {
-                                ForEach(store.content.info) { item in
-                                    if item.icon == "pin", let b = item.body, let u = mapsURL(b) {
-                                        Button { openURL(u) } label: { InfoCard(item: item, link: "Directions") }
-                                            .buttonStyle(PressStyle())
-                                    } else {
-                                        InfoCard(item: item)
-                                    }
+                                ForEach(Array(about.enumerated()), id: \.element.id) { i, item in
+                                    InfoCard(item: item, color: i % 2 == 0 ? Brand.aqua : Brand.orange)
                                 }
                             }
                             .padding(.horizontal, 20)
@@ -312,43 +319,87 @@ struct ChapterView: View {
         }
     }
 
+    /// The chapter's name on an aqua block, with where it meets and a way to get there.
+    private func hero(_ place: InfoItem?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("CTEEN").font(blockFont(64)).foregroundStyle(Brand.ink)
+            Text("GREAT NECK").font(blockFont(34)).foregroundStyle(Brand.ink).padding(.top, -14)
+            if let place, let b = place.body, !b.isEmpty {
+                Text(b).font(.subheadline.weight(.medium)).foregroundStyle(Brand.ink.opacity(0.8))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+                if let u = mapsURL(b) {
+                    Button { openURL(u) } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "location.fill").font(.system(size: 13, weight: .bold))
+                            Text("DIRECTIONS").font(blockFont(18))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16).frame(height: 44)
+                        .background(Brand.ink)
+                    }
+                    .buttonStyle(PressStyle())
+                    .padding(.top, 14)
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.aqua)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .padding(.horizontal, 20)
+    }
+
     private func rows(_ list: [Minyan.Row]?) -> [(label: String, time: String)] {
         (list ?? []).compactMap { r in store.minyanTime(r.time).map { (r.label, $0) } }
     }
 
-    private func timesPanel(_ title: String, _ list: [(label: String, time: String)], _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title.uppercased()).font(blockFont(15)).foregroundStyle(color)
-                .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
-            ForEach(Array(list.enumerated()), id: \.offset) { i, r in
-                if i > 0 { Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.leading, 14) }
-                HStack(alignment: .firstTextBaseline) {
-                    Text(r.label).font(.body).foregroundStyle(.white.opacity(0.85))
-                    Spacer(minLength: 12)
-                    Text(r.time.uppercased()).font(blockFont(20).monospacedDigit()).foregroundStyle(.white)
-                        .multilineTextAlignment(.trailing)
+    /// Times as a grid of tiles: the name small on top, the time big under it.
+    private func tiles(_ title: String, _ list: [(label: String, time: String)], _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased()).font(blockFont(17)).foregroundStyle(color)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                ForEach(Array(list.enumerated()), id: \.offset) { _, r in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(r.label).font(.footnote.weight(.medium)).foregroundStyle(.white.opacity(0.7))
+                            .lineLimit(2).multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        ForEach(r.time.components(separatedBy: "&").map { $0.trimmingCharacters(in: .whitespaces) }, id: \.self) { t in
+                            Text(t.uppercased()).font(blockFont(26).monospacedDigit()).foregroundStyle(.white)
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+                    .background(Brand.panel)
+                    .overlay(alignment: .top) { Rectangle().fill(color).frame(height: 3) }
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .accessibilityElement(children: .combine)
                 }
-                .padding(.horizontal, 14).padding(.vertical, 12)
-                .accessibilityElement(children: .combine)
             }
         }
-        .background(Brand.panel)
-        .overlay(alignment: .top) { Rectangle().fill(color).frame(height: 4) }
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .padding(.horizontal, 20)
     }
 }
 
 private struct InfoCard: View {
     let item: InfoItem
-    var link: String? = nil
+    var color: Color = Brand.aqua
+    @Environment(\.openURL) private var openURL
+
+    /// A web address written in the text ("cteenu.com"), so it can be opened.
+    private var link: URL? {
+        guard let b = item.body,
+              let d = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        return d.firstMatch(in: b, range: NSRange(b.startIndex..., in: b))?.url
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Brand.ink)
                 .frame(width: 40, height: 40)
-                .background(Brand.aqua)
+                .background(color)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title.uppercased()).font(blockFont(20)).foregroundStyle(.white)
                 if let b = item.body, !b.isEmpty {
@@ -356,19 +407,21 @@ private struct InfoCard: View {
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let link {
-                    HStack(spacing: 5) {
-                        Text(link.uppercased()).font(blockFont(15))
-                        Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .black))
+                if let link, let host = link.host() {
+                    Button { openURL(link) } label: {
+                        HStack(spacing: 5) {
+                            Text(host.replacingOccurrences(of: "www.", with: "").uppercased()).font(blockFont(15))
+                            Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .black))
+                        }
+                        .foregroundStyle(color).padding(.top, 4)
                     }
-                    .foregroundStyle(Brand.aqua).padding(.top, 4)
+                    .buttonStyle(PressStyle())
                 }
             }
             Spacer(minLength: 0)
         }
         .padding(14)
         .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
-        .accessibilityElement(children: .combine)
     }
 
     private var symbol: String {
