@@ -317,6 +317,16 @@ struct HomeView: View {
 
     @ViewBuilder private func eventWords(_ o: Occurrence, _ L: Look) -> some View {
         let e = o.event
+        if e.posterOnly {
+            // Poster only: the flyer says the rest.
+            if e.signsUpInApp {
+                RSVPButton(occ: o, wide: true)
+            } else if let s = e.url, let u = URL(string: s) {
+                SheetButton(title: "Register", icon: "arrow.up.right") { openURL(u) }
+            } else {
+                SheetButton(title: "Details", icon: nil) { openEvent = o }
+            }
+        } else {
         VStack(alignment: .leading, spacing: 8) {
             let tag = o.tag(.now)
             HStack(spacing: 8) {
@@ -341,6 +351,7 @@ struct HomeView: View {
                 GlassButton(title: "Details") { openEvent = o }
             }
             .padding(.top, 6)
+        }
         }
     }
 

@@ -150,7 +150,13 @@ export function EventForm({ onDone, initial }: { onDone: (msg: string) => void; 
       <Field label="Price (optional)" value={price} onChange={setPrice} placeholder="Like: Free, or $20" />
       <Text style={[u.fieldLabel, { marginTop: 12 }]}>Cover photo (shows on Home and the Events page)</Text>
       <PhotoPicker photos={cover} onChange={(p) => setCover(p.slice(-1))} />
-      {cover.length ? <Switch title="This cover is a full poster" sub="Show the whole poster, fit (not cropped), with no title or date over it." value={fullPoster} onChange={setFullPoster} /> : null}
+      {cover.length ? (
+        <>
+          <Text style={[u.fieldLabel, { marginTop: 12 }]}>How the cover shows on Home</Text>
+          <Chips options={['With title and date', 'Poster only'] as const} value={fullPoster ? 'Poster only' : 'With title and date'} onChange={(v) => setFullPoster(v === 'Poster only')} />
+          <Text style={[u.fieldLabel, { marginTop: 6 }]}>{fullPoster ? 'The whole flyer fills the card with one button under it. Pick this when the flyer already says the name, day and place.' : 'The picture with the event name, day and place written with it.'}</Text>
+        </>
+      ) : null}
       <Text style={[u.fieldLabel, { marginTop: 12 }]}>Poster (flyer for the pop-up, optional)</Text>
       <PhotoPicker photos={poster} onChange={(p) => setPoster(p.slice(-1))} />
       <Text style={[u.fieldLabel, { marginTop: 12 }]}>More photos (up to 10, people swipe through them on the event page)</Text>

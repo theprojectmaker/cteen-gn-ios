@@ -51,6 +51,9 @@ struct EventItem: Decodable, Identifiable, Hashable {
     var isWeekly: Bool { `repeat` == "weekly" }
     var signsUpInApp: Bool { signup == "app" }
 
+    /// The leader chose "Poster only": the flyer fills the Home card with just a button under it.
+    var posterOnly: Bool { fullPoster == true && !(cover ?? "").isEmpty }
+
     /// The event's main picture: a leader's cover photo, a poster, or one of the pictures bundled with the app.
     var picture: Picture? {
         if let cover, !cover.isEmpty, let u = URL(string: cover) { return .remote(u, poster: fullPoster == true) }
