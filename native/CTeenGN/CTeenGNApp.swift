@@ -1,6 +1,6 @@
 import SwiftUI
 
-// CTeen GN, native version: four tabs in the Stamp look, event sign-up and an account page.
+// CTeen GN, native version: five tabs in the Stamp look, event sign-up and an account page.
 
 @main
 struct CTeenGNApp: App {
@@ -22,17 +22,17 @@ struct CTeenGNApp: App {
 }
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case home, events, feed, chapter
+    case home, events, calendar, feed, chapter
     var id: String { rawValue }
     var title: String {
-        switch self { case .home: "Home"; case .events: "Events"; case .feed: "Feed"; case .chapter: "Chapter" }
+        switch self { case .home: "Home"; case .events: "Events"; case .calendar: "Calendar"; case .feed: "Feed"; case .chapter: "Chapter" }
     }
     var icon: String {
-        switch self { case .home: "house.fill"; case .events: "calendar"; case .feed: "newspaper.fill"; case .chapter: "person.3.fill" }
+        switch self { case .home: "house.fill"; case .events: "ticket.fill"; case .calendar: "calendar"; case .feed: "newspaper.fill"; case .chapter: "person.3.fill" }
     }
 }
 
-/// The four tabs, with our own bottom bar in the Stamp look instead of the system glass one.
+/// The five tabs, with our own bottom bar in the Stamp look instead of the system glass one.
 /// TabView still keeps each tab alive (scroll position etc.); only its bar is hidden.
 struct RootTabs: View {
     @State private var tab: AppTab = .home
@@ -42,6 +42,7 @@ struct RootTabs: View {
         TabView(selection: $tab) {
             Tab(value: AppTab.home) { HomeView().toolbarVisibility(.hidden, for: .tabBar) }
             Tab(value: AppTab.events) { EventsView().toolbarVisibility(.hidden, for: .tabBar) }
+            Tab(value: AppTab.calendar) { CalendarView().toolbarVisibility(.hidden, for: .tabBar) }
             Tab(value: AppTab.feed) { FeedView().toolbarVisibility(.hidden, for: .tabBar) }
             Tab(value: AppTab.chapter) { ChapterView().toolbarVisibility(.hidden, for: .tabBar) }
         }
@@ -83,7 +84,7 @@ struct StampTabBar: View {
                     .background {
                         if on {
                             Rectangle().fill(Brand.aqua)
-                                .padding(.horizontal, 6)
+                                .padding(.horizontal, 3)
                                 .matchedGeometryEffect(id: "stamp", in: ns)
                         }
                     }
@@ -94,7 +95,7 @@ struct StampTabBar: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 6)
         .padding(.top, 6)
         // Sits down in the home-indicator strip so there is no empty band under the tabs.
         .padding(.bottom, -18)
