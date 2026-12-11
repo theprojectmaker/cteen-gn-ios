@@ -1,77 +1,54 @@
 import SwiftUI
 import UIKit
+import CoreImage
 
-// Home as full-screen stories. Each story is one thing happening: the next events (their flyer fills the screen),
-// then the Tefillin challenge, the Chanukah contest and this Shabbat. Tap the right side or swipe for the next one,
-// tap the left side to go back. No boxes: the words sit right on the picture. Nothing here writes to the server.
+// Home: a native navigation bar (chapter name, today's date, account button) over one scrolling page.
+// 1. Up next: big swipeable event cards, the flyer or photo with the title and I'm in on it.
+// 2. This Shabbat: a plain list of the times.
+// 3. Going on now: the Tefillin challenge and Share the Light, on the chapter's own photos.
+// Nothing here writes to the server.
 
-private enum Story: Identifiable {
-    case event(Occurrence)
-    case challenge(Challenge)
-    case contest
-    case shabbat(ShabbatTimes, teenMinyan: String?)
-
-    var id: String {
-        switch self {
-        case .event(let o): "e-\(o.id)"
-        case .challenge(let c): "c-\(c.id)"
-        case .contest: "contest"
-        case .shabbat: "shabbat"
-        }
-    }
-}
+/// Titles on pictures: Apple's system font, black weight, expanded width.
+private func titleFont(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.expanded) }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
-    @State private var index = 0
+    @Environment(\.openURL) private var openURL
+    @State private var page: String?
     @State private var openEvent: Occurrence?
     @State private var openChallenge: Challenge?
     @State private var previewNote = false
 
-    private var stories: [Story] {
-        var s: [Story] = store.upcoming.prefix(5).map { .event($0) }
-        if let c = store.mainChallenge { s.append(.challenge(c)) }
-        if store.showShareLight { s.append(.contest) }
-        if let sh = store.shabbat { s.append(.shabbat(sh, teenMinyan: store.teenMinyan)) }
-        return s
-    }
-
     var body: some View {
-        let list = stories
-        GeometryReader { outer in
-        let insets = outer.safeAreaInsets
-        ZStack {
-            Palette.bg.ignoresSafeArea()
-            if list.isEmpty {
-                EmptyState(loading: store.loading, failed: store.failed)
-            } else {
-                let i = min(index, list.count - 1)
-                ZStack {
-                    StoryPage(story: list[i],
-                              insets: insets,
-                              onPrev: { go(i - 1, count: list.count) },
-                              onNext: { go(i + 1, count: list.count) },
-                              onOpenEvent: { openEvent = $0 },
-                              onOpenChallenge: { openChallenge = $0 },
-                              onSignUp: { previewNote = true })
-                        .id(list[i].id)
-                        .transition(.opacity)
-                }
-                .ignoresSafeArea()
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 25).onEnded { v in
-                        guard abs(v.translation.width) > abs(v.translation.height) else { return }
-                        go(v.translation.width < 0 ? i + 1 : i - 1, count: list.count)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    let events = Array(store.upcoming.prefix(6))
+                    if events.isEmpty {
+                        EmptyState(loading: store.loading, failed: store.failed)
+                            .frame(maxWidth: .infinity, minHeight: 300)
+                    } else {
+                        upNext(events)
                     }
-                )
-                .sensoryFeedback(.selection, trigger: index)
+                    if let sh = store.shabbat { shabbat(sh) }
+                    goingOn
+                }
+                .padding(.top, 8)
+                .padding(.bottom, 40)
             }
+            .scrollIndicators(.hidden)
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("CTeen Great Neck")
+            .navigationSubtitle("\(When.todayLine().capitalized) · \(When.hebrewDate())")
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { } label: { Image(systemName: "person.crop.circle") }
+                        .accessibilityLabel("Account")
+                }
+            }
+            .refreshable { await store.load() }
         }
-        .overlay(alignment: .top) {
-            TopBar(count: list.count, index: index)
-        }
-        }
-        .onChange(of: list.count) { _, n in if index >= n { index = 0 } }
         .sheet(item: $openEvent) { o in
             EventSheet(occ: o, onSignUp: { previewNote = true })
         }
@@ -85,206 +62,77 @@ struct HomeView: View {
         }
     }
 
-    private func go(_ i: Int, count: Int) {
-        guard count > 0 else { return }
-        withAnimation(.easeInOut(duration: 0.25)) { index = (i + count) % count }
-    }
-}
+    // MARK: 1. Up next
 
-// MARK: - The bar on top: story progress, the chapter, the account button
-
-private struct TopBar: View {
-    let count: Int
-    let index: Int
-
-    var body: some View {
-        VStack(spacing: 12) {
-            if count > 1 {
-                HStack(spacing: 4) {
-                    ForEach(0..<count, id: \.self) { i in
+    private func upNext(_ events: [Occurrence]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("Up next")
+            GeometryReader { g in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 12) {
+                        ForEach(events) { o in
+                            EventStory(occ: o, insets: EdgeInsets(top: 16, leading: 0, bottom: 20, trailing: 0),
+                                       size: CGSize(width: g.size.width - 40, height: 540)) {
+                                eventWords(o)
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                            .onTapGesture { openEvent = o }
+                            .id(o.id)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .contentMargins(.horizontal, 20, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $page)
+                .scrollIndicators(.hidden)
+            }
+            .frame(height: 540)
+            if events.count > 1 {
+                HStack(spacing: 6) {
+                    ForEach(events) { o in
                         Capsule()
-                            .fill(.white.opacity(i <= index ? 0.95 : 0.3))
-                            .frame(height: 3)
+                            .fill((page ?? events[0].id) == o.id ? Palette.ink : Palette.faint.opacity(0.5))
+                            .frame(width: (page ?? events[0].id) == o.id ? 18 : 6, height: 6)
                     }
                 }
-                .animation(.easeOut(duration: 0.2), value: index)
-                .accessibilityElement()
-                .accessibilityLabel("Story \(index + 1) of \(count)")
-            }
-            HStack(spacing: 10) {
-                if let mark = bundledImage("mark") {
-                    Image(uiImage: mark).resizable().scaledToFit().frame(width: 26, height: 32).accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("CTeen Great Neck").font(.subheadline.weight(.bold))
-                    Text("\(When.todayLine().capitalized) · \(When.hebrewDate())")
-                        .font(.caption.weight(.medium)).opacity(0.75)
-                }
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.35), radius: 6)
-                Spacer()
-                Button {} label: {
-                    Image(systemName: "person.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                }
-                .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel("Account")
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 6)
-    }
-}
-
-// MARK: - One story
-
-private struct StoryPage: View {
-    let story: Story
-    let insets: EdgeInsets
-    let onPrev: () -> Void
-    let onNext: () -> Void
-    let onOpenEvent: (Occurrence) -> Void
-    let onOpenChallenge: (Challenge) -> Void
-    let onSignUp: () -> Void
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .bottomLeading) {
-                background
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .clipped()
-
-                // shade top and bottom so the white words always read
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 170)
-                    Spacer()
-                    LinearGradient(colors: [.clear, .black.opacity(0.55), .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: geo.size.height * 0.5)
-                }
-                .allowsHitTesting(false)
-
-                // tap left = back, tap right = next (like Instagram)
-                HStack(spacing: 0) {
-                    Color.clear.contentShape(Rectangle()).frame(width: geo.size.width * 0.3).onTapGesture(perform: onPrev)
-                    Color.clear.contentShape(Rectangle()).onTapGesture(perform: onNext)
-                }
+                .animation(.snappy, value: page)
+                .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
-
-                content
-                    .padding(.horizontal, 22)
-                    .padding(.bottom, insets.bottom + 18)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .ignoresSafeArea()
-    }
-
-    // MARK: picture or color behind the story
-
-    @ViewBuilder private var background: some View {
-        switch story {
-        case .event(let o):
-            StoryPicture(picture: o.event.picture, date: o.start, topInset: insets.top)
-        case .challenge:
-            ZStack {
-                LinearGradient(colors: [Color(hex: 0x0A5C78), Palette.bg], startPoint: .topTrailing, endPoint: .bottomLeading)
-                Image(systemName: "flame")
-                    .font(.system(size: 360, weight: .ultraLight))
-                    .foregroundStyle(Palette.blue.opacity(0.12))
-                    .offset(x: 90, y: -120)
-            }
-        case .contest:
-            ZStack {
-                LinearGradient(colors: [Color(hex: 0xFF7A2F), Color(hex: 0x7A1E3C), Palette.bg], startPoint: .top, endPoint: .bottom)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 300, weight: .ultraLight))
-                    .foregroundStyle(.white.opacity(0.12))
-                    .offset(x: 80, y: -140)
-            }
-        case .shabbat:
-            ZStack {
-                LinearGradient(colors: [Color(hex: 0x3B2A6B), Color(hex: 0x16274A), Palette.bg], startPoint: .top, endPoint: .bottom)
-                Image(systemName: "moon.stars")
-                    .font(.system(size: 300, weight: .ultraLight))
-                    .foregroundStyle(.white.opacity(0.1))
-                    .offset(x: 80, y: -150)
             }
         }
     }
 
-    // MARK: the words and buttons at the bottom
-
-    @ViewBuilder private var content: some View {
-        switch story {
-        case .event(let o):
-            let e = o.event
-            VStack(alignment: .leading, spacing: 10) {
-                let tag = o.tag(.now)
-                if !tag.isEmpty { Chip(text: tag.capitalized, color: Palette.orange) }
-                Text(e.title)
-                    .font(.system(size: 34, weight: .heavy))
+    @ViewBuilder private func eventWords(_ o: Occurrence) -> some View {
+        let e = o.event
+        VStack(alignment: .leading, spacing: 8) {
+            let tag = o.tag(.now)
+            if !tag.isEmpty {
+                Text(tag.capitalized)
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(whenWhere(o))
-                    .font(.headline)
-                    .foregroundStyle(.white.opacity(0.8))
-                HStack(spacing: 10) {
-                    if e.signsUpInApp {
-                        PrimaryButton(title: "I'm in", action: onSignUp)
-                    } else if let s = e.url, let u = URL(string: s) {
-                        PrimaryButton(title: "Register") { openURL(u) }
-                    }
-                    GlassButton(title: "Details") { onOpenEvent(o) }
-                }
-                .padding(.top, 8)
+                    .padding(.horizontal, 9).frame(height: 22)
+                    .background(Palette.orange, in: Capsule())
             }
-        case .challenge(let c):
-            VStack(alignment: .leading, spacing: 10) {
-                Chip(text: "Challenge", color: Palette.blue)
-                Text(c.shortTitle)
-                    .font(.system(size: 34, weight: .heavy)).foregroundStyle(.white)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(c.goal ?? 30)").font(.system(size: 64, weight: .heavy)).foregroundStyle(Palette.blue)
-                    Text(c.every == "week" ? "weeks" : "days").font(.title2.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+            Text(e.title.capitalizedIfShouting)
+                .font(titleFont(e.title.count > 22 ? 22 : 26))
+                .foregroundStyle(.white)
+                .lineLimit(3)
+                .minimumScaleFactor(0.75)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(whenWhere(o))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.85))
+            HStack(spacing: 10) {
+                if e.signsUpInApp {
+                    PrimaryButton(title: "I'm in", icon: "hand.raised.fill") { previewNote = true }
+                } else if let s = e.url, let u = URL(string: s) {
+                    PrimaryButton(title: "Register", icon: "arrow.up.right") { openURL(u) }
                 }
-                if let p = c.prize {
-                    Text("Finish and win a \(p.main.prefix(1).lowercased() + p.main.dropFirst()).")
-                        .font(.headline).foregroundStyle(.white.opacity(0.85))
-                }
-                HStack(spacing: 10) {
-                    PrimaryButton(title: "Join", action: onSignUp)
-                    GlassButton(title: "How it works") { onOpenChallenge(c) }
-                }
-                .padding(.top, 8)
+                GlassButton(title: "Details") { openEvent = o }
             }
-        case .contest:
-            VStack(alignment: .leading, spacing: 10) {
-                Chip(text: "Chanukah contest", color: .white, ink: Palette.bg)
-                Text("Share the Light")
-                    .font(.system(size: 40, weight: .heavy)).foregroundStyle(.white)
-                Text("Light your menorah, give menorahs, and win prizes this Chanukah.")
-                    .font(.headline).foregroundStyle(.white.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
-                PrimaryButton(title: "Join the contest", color: .white) { openURL(Store.shareLightURL) }
-                    .padding(.top, 8)
-            }
-        case .shabbat(let sh, let minyan):
-            VStack(alignment: .leading, spacing: 14) {
-                Chip(text: "This Shabbat", color: Color(hex: 0xB9A6FF), ink: Palette.bg)
-                Text(sh.parsha.map { "Parashat \($0)" } ?? "Shabbat")
-                    .font(.system(size: 34, weight: .heavy)).foregroundStyle(.white)
-                VStack(alignment: .leading, spacing: 10) {
-                    TimeLine(icon: "flame.fill", tint: Palette.orange, label: "Candle lighting", value: sh.candles ?? "—")
-                    TimeLine(icon: "moon.stars.fill", tint: Color(hex: 0xB9A6FF), label: "Shabbat ends", value: sh.havdalah ?? "—")
-                    if let m = minyan, !m.isEmpty {
-                        TimeLine(icon: "person.3.fill", tint: Palette.blue, label: "Teen Minyan", value: m)
-                    }
-                }
-            }
+            .padding(.top, 6)
         }
     }
 
@@ -295,36 +143,150 @@ private struct StoryPage: View {
         if let p = o.event.place, !p.isEmpty { parts.append(p) }
         return parts.joined(separator: " · ")
     }
+
+    // MARK: 2. This Shabbat
+
+    private func shabbat(_ sh: ShabbatTimes) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("This Shabbat", detail: sh.parsha.map { "Parashat \($0)" })
+            VStack(spacing: 0) {
+                TimeRow(icon: "flame.fill", tint: Palette.orange, label: "Candle lighting", value: sh.candles ?? "—")
+                Divider().overlay(Palette.line).padding(.leading, 56)
+                TimeRow(icon: "moon.stars.fill", tint: Color(hex: 0xB9A6FF), label: "Shabbat ends", value: sh.havdalah ?? "—")
+                if let m = store.teenMinyan, !m.isEmpty {
+                    Divider().overlay(Palette.line).padding(.leading, 56)
+                    TimeRow(icon: "person.3.fill", tint: Palette.blue, label: "Teen Minyan", value: m)
+                }
+            }
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.horizontal, 20)
+        }
+    }
+
+    // MARK: 3. Going on now
+
+    @ViewBuilder private var goingOn: some View {
+        let c = store.mainChallenge
+        if c != nil || store.showShareLight {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle("Going on now")
+                VStack(spacing: 12) {
+                    if let c {
+                        PhotoBanner(photo: "teens-group", tint: Color(hex: 0x05384A),
+                                    eyebrow: "Challenge", title: c.shortTitle.capitalizedIfShouting,
+                                    line: c.prize.map { "\(c.goal ?? 30) days · win a \($0.main.prefix(1).lowercased() + $0.main.dropFirst())" }
+                                        ?? "\(c.goal ?? 30) days in a row",
+                                    button: "Join") { openChallenge = c }
+                    }
+                    if store.showShareLight {
+                        PhotoBanner(photo: "teens-pair", tint: Color(hex: 0x7A2A08),
+                                    eyebrow: "Chanukah contest", title: "Share the Light",
+                                    line: "Light, give menorahs, win prizes",
+                                    button: "Join") { openURL(Store.shareLightURL) }
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+    }
+}
+
+// MARK: - Section pieces
+
+private struct SectionTitle: View {
+    let title: String
+    var detail: String? = nil
+    init(_ title: String, detail: String? = nil) { self.title = title; self.detail = detail }
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(.title2.weight(.bold)).foregroundStyle(Palette.ink)
+            Spacer()
+            if let detail { Text(detail).font(.subheadline).foregroundStyle(Palette.sub) }
+        }
+        .padding(.horizontal, 20)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private struct TimeRow: View {
+    let icon: String
+    let tint: Color
+    let label: String
+    let value: String
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(tint, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            Text(label).font(.body).foregroundStyle(Palette.ink)
+            Spacer()
+            Text(value).font(.body.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.sub)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 54)
+    }
+}
+
+/// A wide photo card: one of the chapter's photos with a title and a Join button on it.
+private struct PhotoBanner: View {
+    let photo: String
+    let tint: Color
+    let eyebrow: String
+    let title: String
+    let line: String
+    let button: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: .bottomLeading) {
+                Color.clear.frame(height: 190)
+                    .overlay {
+                        if let ui = bundledImage(photo) {
+                            Image(uiImage: ui).resizable().scaledToFill()
+                        }
+                    }
+                    .clipped()
+                LinearGradient(colors: [.clear, tint.mix(with: .black, by: 0.5).opacity(0.95)],
+                               startPoint: .top, endPoint: .bottom)
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(eyebrow).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.75))
+                        Text(title).font(titleFont(22)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(line).font(.subheadline).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                    }
+                    Spacer(minLength: 12)
+                    Text(button)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 18).frame(height: 36)
+                        .background(Palette.orange, in: Capsule())
+                }
+                .padding(16)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(PressStyle())
+    }
 }
 
 // MARK: - Small pieces
 
-private struct Chip: View {
-    let text: String
-    let color: Color
-    var ink: Color = Palette.onOrange
-    var body: some View {
-        Text(text)
-            .font(.footnote.weight(.bold))
-            .foregroundStyle(ink)
-            .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background(color, in: Capsule())
-    }
-}
-
 private struct PrimaryButton: View {
     let title: String
-    var color: Color = Palette.blue
+    var icon: String? = nil
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(Palette.onBlue)
-                .padding(.horizontal, 26)
-                .frame(height: 50)
-                .background(color, in: Capsule())
+            HStack(spacing: 8) {
+                if let icon { Image(systemName: icon).font(.subheadline.weight(.bold)) }
+                Text(title).font(.headline)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 24)
+            .frame(height: 50)
+            .background(Palette.orange, in: Capsule())
         }
         .buttonStyle(PressStyle())
     }
@@ -345,17 +307,46 @@ private struct GlassButton: View {
     }
 }
 
-private struct TimeLine: View {
-    let icon: String
-    let tint: Color
+private struct BigTime: View {
     let label: String
     let value: String
+    let tint: Color
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon).font(.title3).foregroundStyle(tint).frame(width: 28)
-            Text(label).font(.headline).foregroundStyle(.white.opacity(0.8))
-            Spacer()
-            Text(value).font(.system(size: 24, weight: .bold).monospacedDigit()).foregroundStyle(.white)
+        let parts = When.clock(value).map(When.clockParts) ?? (time: value, ampm: "")
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.footnote.weight(.semibold)).foregroundStyle(tint)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(parts.time)
+                    .font(.system(size: 30, weight: .black).width(.expanded).monospacedDigit())
+                    .foregroundStyle(.white)
+                Text(parts.ampm).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
+            }
+            .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One of the chapter's own photos, tinted, darker toward the bottom where the words go.
+private struct PhotoBackdrop: View {
+    let name: String
+    let tint: Color
+    var body: some View {
+        GeometryReader { g in
+            ZStack {
+                if let ui = bundledImage(name) {
+                    Image(uiImage: ui).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height).clipped()
+                }
+                tint.opacity(0.35).blendMode(.multiply)
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0.45), location: 0),
+                    .init(color: .clear, location: 0.22),
+                    .init(color: .clear, location: 0.42),
+                    .init(color: .black.opacity(0.75), location: 0.7),
+                    .init(color: .black.opacity(0.95), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+            }
         }
     }
 }
@@ -375,6 +366,105 @@ private struct EmptyState: View {
             }
         }
         .padding(32)
+    }
+}
+
+/// An event story.
+/// Photo (landscape): fills the whole screen, shaded so the words on it read.
+/// Flyer (tall): stacked above the words, as big as the room left allows, on a backdrop in the flyer's own colour,
+/// so the words never cover the flyer.
+private struct EventStory<Words: View>: View {
+    let occ: Occurrence
+    let insets: EdgeInsets
+    let size: CGSize
+    @ViewBuilder let words: () -> Words
+    @State private var image: UIImage?
+    @State private var tone: Color?
+    @State private var failed = false
+
+    init(occ: Occurrence, insets: EdgeInsets, size: CGSize, @ViewBuilder words: @escaping () -> Words) {
+        self.occ = occ
+        self.insets = insets
+        self.size = size
+        self.words = words
+        let ui = Pictures.cached(occ.event.picture)
+        _image = State(initialValue: ui)
+        _tone = State(initialValue: ui.flatMap(Tone.of))
+    }
+
+    private var picture: EventItem.Picture? { occ.event.picture }
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            if let image, Pictures.isPoster(picture) || image.size.width / max(image.size.height, 1) < 0.95 {
+                let base = tone ?? Palette.bg
+                LinearGradient(colors: [base, base.mix(with: .black, by: 0.6), .black], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 18) {
+                    Image(uiImage: image).resizable().scaledToFit()
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    words().fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, insets.top)
+                .padding(.horizontal, 20)
+                .padding(.bottom, insets.bottom)
+            } else {
+                Group {
+                    if let image {
+                        Image(uiImage: image).resizable().scaledToFill()
+                            .frame(width: size.width, height: size.height).clipped()
+                    } else if picture == nil || failed {
+                        LinearGradient(colors: [Palette.raised, .black], startPoint: .top, endPoint: .bottom)
+                    } else {
+                        Color.black
+                        ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0.5), location: 0),
+                    .init(color: .clear, location: 0.2),
+                    .init(color: .clear, location: 0.45),
+                    .init(color: .black.opacity(0.8), location: 0.75),
+                    .init(color: .black.opacity(0.95), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+                words()
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, insets.bottom)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .task(id: occ.event.id) {
+            guard image == nil, picture != nil else { return }
+            let ui = await Pictures.load(picture)
+            let t = ui.flatMap(Tone.of)
+            withAnimation(.easeOut(duration: 0.3)) { image = ui; tone = t }
+            failed = ui == nil
+        }
+    }
+}
+
+/// The average colour of a picture, a little darker, for the backdrop behind a flyer.
+enum Tone {
+    private static let context = CIContext(options: [.workingColorSpace: NSNull()])
+    private static var cache: [ObjectIdentifier: Color] = [:]
+
+    static func of(_ ui: UIImage) -> Color? {
+        if let c = cache[ObjectIdentifier(ui)] { return c }
+        guard let ci = CIImage(image: ui),
+              let f = CIFilter(name: "CIAreaAverage",
+                               parameters: [kCIInputImageKey: ci, kCIInputExtentKey: CIVector(cgRect: ci.extent)]),
+              let out = f.outputImage else { return nil }
+        var px = [UInt8](repeating: 0, count: 4)
+        context.render(out, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                       format: .RGBA8, colorSpace: nil)
+        var h: CGFloat = 0, sat: CGFloat = 0, br: CGFloat = 0, al: CGFloat = 0
+        UIColor(red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255, blue: CGFloat(px[2]) / 255, alpha: 1)
+            .getHue(&h, saturation: &sat, brightness: &br, alpha: &al)
+        let c = Color(hue: Double(h), saturation: min(1, Double(sat) * 1.8 + 0.15), brightness: 0.42)
+        cache[ObjectIdentifier(ui)] = c
+        return c
     }
 }
 
@@ -404,62 +494,6 @@ enum Pictures {
     static func isPoster(_ p: EventItem.Picture?) -> Bool {
         if case .remote(_, let poster) = p { return poster }
         return false
-    }
-}
-
-/// A story's full-screen picture. A photo fills the screen. A flyer is shown whole near the top
-/// (so the words at the bottom don't cover it), over a blurred, darkened copy of itself that fills the rest.
-private struct StoryPicture: View {
-    let picture: EventItem.Picture?
-    let date: Date
-    let topInset: CGFloat
-    @State private var image: UIImage?
-    @State private var failed = false
-
-    init(picture: EventItem.Picture?, date: Date, topInset: CGFloat) {
-        self.picture = picture
-        self.date = date
-        self.topInset = topInset
-        _image = State(initialValue: Pictures.cached(picture))
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .top) {
-                Palette.bg
-                if let image {
-                    let ratio = image.size.width / max(image.size.height, 1)
-                    if Pictures.isPoster(picture) || ratio < 0.95 {
-                        Image(uiImage: image).resizable().scaledToFill()
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .blur(radius: 40)
-                            .overlay(Color.black.opacity(0.35))
-                            .clipped()
-                        Image(uiImage: image).resizable().scaledToFit()
-                            .frame(maxWidth: geo.size.width - 24,
-                                   maxHeight: max(200, geo.size.height - topInset - 92 - 330))
-                            .frame(maxWidth: .infinity)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
-                            .padding(.top, topInset + 92)
-                    } else {
-                        Image(uiImage: image).resizable().scaledToFill()
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .clipped()
-                    }
-                } else if picture == nil || failed {
-                    LinearGradient(colors: [Palette.raised, Palette.bg], startPoint: .top, endPoint: .bottom)
-                } else {
-                    ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-        }
-        .task(id: picture) {
-            guard image == nil, picture != nil else { return }
-            let ui = await Pictures.load(picture)
-            withAnimation(.easeOut(duration: 0.3)) { image = ui }
-            failed = ui == nil
-        }
     }
 }
 
