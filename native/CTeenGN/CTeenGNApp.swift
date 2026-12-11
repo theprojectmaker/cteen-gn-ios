@@ -49,6 +49,9 @@ struct RootTabs: View {
 
 /// Solid dark bar; the open tab sits on a worn aqua stamp that slides between tabs.
 struct StampTabBar: View {
+    /// How tall the bar is above the home indicator. Screens inside the tabs don't see it in their
+    /// safe area (the TabView sits under it), so they leave this much room themselves.
+    static let height: CGFloat = 64
     @Binding var tab: AppTab
     @Namespace private var ns
     var body: some View {
@@ -69,7 +72,6 @@ struct StampTabBar: View {
                         if on {
                             Rectangle().fill(Brand.aqua)
                                 .overlay(Distress(density: 0.4, seed: 31))
-                                .rotationEffect(.degrees(-2))
                                 .padding(.horizontal, 6)
                                 .matchedGeometryEffect(id: "stamp", in: ns)
                         }

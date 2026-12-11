@@ -46,9 +46,7 @@ struct Stamp: View {
     let text: String
     var color: Color = Brand.aqua
     var size: CGFloat = 20
-    var tilt: Double = -1.5
-    @State private var landed = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var tilt: Double = 0
     var body: some View {
         Text(text.uppercased())
             .font(blockFont(size))
@@ -57,14 +55,7 @@ struct Stamp: View {
             .padding(.vertical, size * 0.12)
             .background(color)
             .overlay(Distress(color: Brand.ink, density: 0.5, seed: UInt64(text.count * 31 + 3)))
-            .rotationEffect(.degrees(landed ? tilt : tilt - 6))
-            .scaleEffect(landed ? 1 : 1.45)
-            .opacity(landed ? 1 : 0)
-            .onAppear {
-                guard !landed else { return }
-                if reduceMotion { landed = true; return }
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.55).delay(0.05)) { landed = true }
-            }
+            .rotationEffect(.degrees(tilt))
             .accessibilityLabel(text)
     }
 }
@@ -184,15 +175,16 @@ struct HomeView: View {
     var body: some View {
         let L = look
         NavigationStack {
+            GeometryReader { screen in
             ScrollView {
-                VStack(alignment: .leading, spacing: L.kind == .poster ? 40 : 34) {
-                    dateLine(L)
-                    let events = Array(store.upcoming.prefix(6))
+                VStack(alignment: .leading, spacing: 40) {
+                    let events = Array(store.upcoming.prefix(3))
                     if events.isEmpty {
                         EmptyState(loading: store.loading, failed: store.failed)
-                            .frame(maxWidth: .infinity, minHeight: 300)
+                            .frame(maxWidth: .infinity, minHeight: screen.size.height - 20)
                     } else {
-                        upNext(events, L)
+                        // The opening screen: the next three events, one card filling the space between the bars.
+                        upNext(events, L, cardHeight: max(420, screen.size.height - 38 - StampTabBar.height))
                     }
                     if let sh = store.shabbat { shabbat(sh, L) }
                     goingOn(L)
@@ -200,10 +192,11 @@ struct HomeView: View {
                     if !store.weekly.isEmpty { everyWeek(store.weekly) }
                     signOff
                 }
-                .padding(.top, 8)
-                .padding(.bottom, 40)
+                .padding(.top, 4)
+                .padding(.bottom, 40 + StampTabBar.height)
             }
             .scrollIndicators(.hidden)
+            }
             .background { background(L) }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 8 } action: { _, v in
                 withAnimation(.easeOut(duration: 0.2)) { scrolled = v }
@@ -270,15 +263,14 @@ struct HomeView: View {
 
     // MARK: 1. Up next
 
-    private func upNext(_ events: [Occurrence], _ L: Look) -> some View {
+    private func upNext(_ events: [Occurrence], _ L: Look, cardHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Up next", color: Brand.aqua)
             GeometryReader { g in
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: L.kind == .poster ? 0 : 12) {
                         ForEach(events) { o in
                             EventStory(occ: o, insets: EdgeInsets(top: 16, leading: 0, bottom: 20, trailing: 0),
-                                       size: CGSize(width: g.size.width - L.margin * 2, height: L.cardHeight)) {
+                                       size: CGSize(width: g.size.width - L.margin * 2, height: cardHeight)) {
                                 eventWords(o, L)
                             }
                             .clipShape(RoundedRectangle(cornerRadius: L.radius, style: .continuous))
@@ -288,7 +280,6 @@ struct HomeView: View {
                             .scrollTransition(.interactive, axis: .horizontal) { v, phase in
                                 v.scaleEffect(phase.isIdentity ? 1 : 0.92)
                                  .opacity(phase.isIdentity ? 1 : 0.55)
-                                 .rotationEffect(.degrees(phase.value * 1.5))
                             }
                             .id(o.id)
                         }
@@ -302,7 +293,7 @@ struct HomeView: View {
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled(L.kind == .bright)
             }
-            .frame(height: L.cardHeight)
+            .frame(height: cardHeight)
             if events.count > 1 {
                 HStack(spacing: 5) {
                     ForEach(events) { o in
@@ -492,7 +483,7 @@ private struct Countdown: View {
             if let s = start, s > ctx.date, s.timeIntervalSince(ctx.date) < 12 * 3600 {
                 let m = Int(s.timeIntervalSince(ctx.date) / 60) + 1
                 let text = m < 60 ? "In \(m) min" : "In \(m / 60)h \(m % 60)m"
-                Stamp(text: text, color: Brand.aqua, size: 15, tilt: 1.5)
+                Stamp(text: text, color: Brand.aqua, size: 15)
             }
         }
     }
@@ -592,7 +583,6 @@ private struct WeeklyRow: View {
             .frame(width: 56, height: 60)
             .background(Brand.orange)
             .overlay(Distress(density: 0.5, seed: 17))
-            .rotationEffect(.degrees(-2))
             VStack(alignment: .leading, spacing: 3) {
                 Text(occ.event.title.uppercased()).font(blockFont(20)).foregroundStyle(.white).lineLimit(2)
                 Text(weeklyLine).font(blockFont(15)).foregroundStyle(Brand.aqua).lineLimit(1)
@@ -625,7 +615,11 @@ private struct SectionTitle: View {
     var body: some View {
         HStack(alignment: .center) {
             switch L.kind {
-            case .stamp: Stamp(text: title, color: color, size: 22)
+            case .stamp:
+                HStack(spacing: 10) {
+                    Rectangle().fill(color).frame(width: 4, height: 22)
+                    Text(title.uppercased()).font(blockFont(26)).foregroundStyle(.white)
+                }
             case .bright: Text(title).font(.title2.weight(.bold)).foregroundStyle(L.text)
             case .poster: Text(title.uppercased()).font(L.title(44)).foregroundStyle(color)
             }
@@ -749,11 +743,7 @@ private struct PhotoBanner: View {
                 }
                 .padding(L.kind == .poster ? 20 : 16)
             }
-            .overlay(alignment: .topLeading) {
-                if L.kind == .stamp, let badge {
-                    Stamp(text: badge, color: badgeColor, size: 17, tilt: -3).padding(14)
-                }
-            }
+
             .clipShape(RoundedRectangle(cornerRadius: L.kind == .bright ? 22 : L.radius, style: .continuous))
         }
         .buttonStyle(PressStyle())
