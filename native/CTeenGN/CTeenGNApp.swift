@@ -15,7 +15,7 @@ struct CTeenGNApp: App {
             RootTabs()
                 .environment(store)
                 .preferredColorScheme(.dark)
-                .tint(Palette.blue)
+                .tint(Brand.aqua)
                 .task { await store.load() }
         }
     }

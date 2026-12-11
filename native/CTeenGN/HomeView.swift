@@ -8,8 +8,87 @@ import CoreImage
 // 3. Going on now: the Tefillin challenge and Share the Light, on the chapter's own photos.
 // Nothing here writes to the server.
 
-/// Titles on pictures: Apple's system font, black weight, expanded width.
-private func titleFont(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.expanded) }
+/// The CTeen GN look, taken from the logo: an aqua stamp block, an orange label, heavy upright block capitals,
+/// a worn, sprayed finish, on near-black.
+enum Brand {
+    static let aqua = Color(hex: 0x4FE3DA)
+    static let orange = Color(hex: 0xFF9A2A)
+    static let ink = Color(hex: 0x0A0F1C)
+    static let night = Color(hex: 0x0B111E)
+    static let panel = Color(hex: 0x131B2B)
+}
+
+/// Heavy block capitals like "TEEN" and "GN" in the logo (upright, condensed, not slanted).
+func blockFont(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.condensed) }
+private func titleFont(_ size: CGFloat) -> Font { blockFont(size) }
+
+/// Worn specks, like the logo's sprayed stamp. Same pattern every time (seeded), so nothing flickers.
+struct Distress: View {
+    var color: Color = Brand.ink
+    var density: Double = 1
+    var seed: UInt64 = 7
+    var body: some View {
+        Canvas { ctx, size in
+            var r = seed &* 6364136223846793005 &+ 1442695040888963407
+            func next() -> Double { r = r &* 6364136223846793005 &+ 1442695040888963407; return Double(r >> 33) / Double(1 << 31) }
+            let n = Int(size.width * size.height / 40 * density)
+            for _ in 0..<n {
+                let x = next() * size.width, y = next() * size.height
+                let d = 0.6 + pow(next(), 3) * 3.2
+                ctx.opacity = 0.35 + next() * 0.5
+                ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d * (0.6 + next() * 0.8))), with: .color(color))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// A word stamped on a coloured block, like "TEEN" on the logo.
+struct Stamp: View {
+    let text: String
+    var color: Color = Brand.aqua
+    var size: CGFloat = 20
+    var tilt: Double = -1.5
+    var body: some View {
+        Text(text.uppercased())
+            .font(blockFont(size))
+            .foregroundStyle(Brand.ink)
+            .padding(.horizontal, size * 0.4)
+            .padding(.vertical, size * 0.12)
+            .background(color)
+            .overlay(Distress(color: Brand.ink, density: 0.5, seed: UInt64(text.count * 31 + 3)))
+            .rotationEffect(.degrees(tilt))
+            .accessibilityLabel(text)
+    }
+}
+
+/// The chapter mark for the top bar: the stamped "C" block, then TEEN / GREAT NECK.
+private struct Wordmark: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("C")
+                .font(blockFont(30))
+                .foregroundStyle(Brand.ink)
+                .frame(width: 34, height: 38)
+                .background(Brand.aqua)
+                .overlay(Distress(density: 0.9, seed: 11))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("TEEN")
+                    .font(blockFont(14))
+                    .foregroundStyle(Brand.ink)
+                    .padding(.horizontal, 5)
+                    .background(Brand.orange)
+                    .overlay(Distress(density: 0.6, seed: 5))
+                Text("GREAT NECK")
+                    .font(blockFont(15))
+                    .foregroundStyle(Brand.aqua)
+            }
+        }
+        .fixedSize()
+        .accessibilityElement()
+        .accessibilityLabel("CTeen Great Neck")
+    }
+}
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -22,7 +101,12 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: 34) {
+                    Text("\(When.todayLine()) · \(When.hebrewDate().uppercased())")
+                        .font(blockFont(16))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, -16)
                     let events = Array(store.upcoming.prefix(6))
                     if events.isEmpty {
                         EmptyState(loading: store.loading, failed: store.failed)
@@ -37,13 +121,24 @@ struct HomeView: View {
                 .padding(.bottom, 40)
             }
             .scrollIndicators(.hidden)
-            .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("CTeen Great Neck")
-            .navigationSubtitle("\(When.todayLine().capitalized) · \(When.hebrewDate())")
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .background {
+                ZStack(alignment: .topTrailing) {
+                    Brand.night
+                    Distress(color: Brand.aqua, density: 0.05, seed: 21)
+                        .frame(width: 260, height: 260)
+                        .mask(RadialGradient(colors: [.white, .clear], center: .topTrailing, startRadius: 0, endRadius: 260))
+                    if let g = bundledImage("grain") {
+                        Image(uiImage: g).resizable(resizingMode: .tile).opacity(0.5).blendMode(.overlay)
+                    }
+                }
+                .ignoresSafeArea()
+            }
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Wordmark() }
+                    .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { } label: { Image(systemName: "person.crop.circle") }
+                    Button { } label: { Image(systemName: "person.fill") }
                         .accessibilityLabel("Account")
                 }
             }
@@ -66,7 +161,7 @@ struct HomeView: View {
 
     private func upNext(_ events: [Occurrence]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Up next")
+            SectionTitle("Up next", color: Brand.aqua)
             GeometryReader { g in
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 12) {
@@ -75,8 +170,8 @@ struct HomeView: View {
                                        size: CGSize(width: g.size.width - 40, height: 540)) {
                                 eventWords(o)
                             }
-                            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .contentShape(RoundedRectangle(cornerRadius: 6))
                             .onTapGesture { openEvent = o }
                             .id(o.id)
                         }
@@ -90,11 +185,11 @@ struct HomeView: View {
             }
             .frame(height: 540)
             if events.count > 1 {
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     ForEach(events) { o in
-                        Capsule()
-                            .fill((page ?? events[0].id) == o.id ? Palette.ink : Palette.faint.opacity(0.5))
-                            .frame(width: (page ?? events[0].id) == o.id ? 18 : 6, height: 6)
+                        Rectangle()
+                            .fill((page ?? events[0].id) == o.id ? Brand.aqua : Color.white.opacity(0.25))
+                            .frame(width: (page ?? events[0].id) == o.id ? 22 : 8, height: 4)
                     }
                 }
                 .animation(.snappy, value: page)
@@ -109,14 +204,10 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 8) {
             let tag = o.tag(.now)
             if !tag.isEmpty {
-                Text(tag.capitalized)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 9).frame(height: 22)
-                    .background(Palette.orange, in: Capsule())
+                Stamp(text: tag, color: Brand.orange, size: 15)
             }
-            Text(e.title.capitalizedIfShouting)
-                .font(titleFont(e.title.count > 22 ? 22 : 26))
+            Text(e.title.uppercased())
+                .font(titleFont(e.title.count > 22 ? 30 : 38))
                 .foregroundStyle(.white)
                 .lineLimit(3)
                 .minimumScaleFactor(0.75)
@@ -126,7 +217,7 @@ struct HomeView: View {
                 .foregroundStyle(.white.opacity(0.85))
             HStack(spacing: 10) {
                 if e.signsUpInApp {
-                    PrimaryButton(title: "I'm in", icon: "hand.raised.fill") { previewNote = true }
+                    PrimaryButton(title: "I'm in") { previewNote = true }
                 } else if let s = e.url, let u = URL(string: s) {
                     PrimaryButton(title: "Register", icon: "arrow.up.right") { openURL(u) }
                 }
@@ -148,17 +239,17 @@ struct HomeView: View {
 
     private func shabbat(_ sh: ShabbatTimes) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("This Shabbat", detail: sh.parsha.map { "Parashat \($0)" })
+            SectionTitle("This Shabbat", color: Brand.orange, detail: sh.parsha.map { "Parashat \($0)" })
             VStack(spacing: 0) {
-                TimeRow(icon: "flame.fill", tint: Palette.orange, label: "Candle lighting", value: sh.candles ?? "—")
+                TimeRow(icon: "flame.fill", tint: Brand.orange, label: "Candle lighting", value: sh.candles ?? "—")
                 Divider().overlay(Palette.line).padding(.leading, 56)
-                TimeRow(icon: "moon.stars.fill", tint: Color(hex: 0xB9A6FF), label: "Shabbat ends", value: sh.havdalah ?? "—")
+                TimeRow(icon: "moon.stars.fill", tint: Brand.aqua, label: "Shabbat ends", value: sh.havdalah ?? "—")
                 if let m = store.teenMinyan, !m.isEmpty {
                     Divider().overlay(Palette.line).padding(.leading, 56)
-                    TimeRow(icon: "person.3.fill", tint: Palette.blue, label: "Teen Minyan", value: m)
+                    TimeRow(icon: "person.3.fill", tint: Brand.aqua, label: "Teen Minyan", value: m)
                 }
             }
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
             .padding(.horizontal, 20)
         }
     }
@@ -169,7 +260,7 @@ struct HomeView: View {
         let c = store.mainChallenge
         if c != nil || store.showShareLight {
             VStack(alignment: .leading, spacing: 12) {
-                SectionTitle("Going on now")
+                SectionTitle("Going on now", color: Brand.aqua)
                 VStack(spacing: 12) {
                     if let c {
                         PhotoBanner(photo: "teens-group", tint: Color(hex: 0x05384A),
@@ -195,13 +286,14 @@ struct HomeView: View {
 
 private struct SectionTitle: View {
     let title: String
+    var color: Color
     var detail: String? = nil
-    init(_ title: String, detail: String? = nil) { self.title = title; self.detail = detail }
+    init(_ title: String, color: Color, detail: String? = nil) { self.title = title; self.color = color; self.detail = detail }
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title2.weight(.bold)).foregroundStyle(Palette.ink)
+        HStack(alignment: .center) {
+            Stamp(text: title, color: color, size: 22)
             Spacer()
-            if let detail { Text(detail).font(.subheadline).foregroundStyle(Palette.sub) }
+            if let detail { Text(detail.uppercased()).font(blockFont(15)).foregroundStyle(.white.opacity(0.55)) }
         }
         .padding(.horizontal, 20)
         .accessibilityAddTraits(.isHeader)
@@ -217,12 +309,12 @@ private struct TimeRow: View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Brand.ink)
                 .frame(width: 30, height: 30)
-                .background(tint, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            Text(label).font(.body).foregroundStyle(Palette.ink)
+                .background(tint)
+            Text(label).font(.body).foregroundStyle(.white)
             Spacer()
-            Text(value).font(.body.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.sub)
+            Text(value).font(blockFont(22).monospacedDigit()).foregroundStyle(.white)
         }
         .padding(.horizontal, 14)
         .frame(height: 54)
@@ -252,20 +344,20 @@ private struct PhotoBanner: View {
                                startPoint: .top, endPoint: .bottom)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(eyebrow).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.75))
-                        Text(title).font(titleFont(22)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(eyebrow.uppercased()).font(blockFont(14)).foregroundStyle(Brand.aqua)
+                        Text(title.uppercased()).font(titleFont(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                         Text(line).font(.subheadline).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                     }
                     Spacer(minLength: 12)
-                    Text(button)
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 18).frame(height: 36)
-                        .background(Palette.orange, in: Capsule())
+                    Text(button.uppercased())
+                        .font(blockFont(18))
+                        .foregroundStyle(Brand.ink)
+                        .padding(.horizontal, 16).frame(height: 38)
+                        .background(Brand.orange)
                 }
                 .padding(16)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(PressStyle())
     }
@@ -280,13 +372,14 @@ private struct PrimaryButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if let icon { Image(systemName: icon).font(.subheadline.weight(.bold)) }
-                Text(title).font(.headline)
+                if let icon { Image(systemName: icon).font(.subheadline.weight(.black)) }
+                Text(title.uppercased()).font(blockFont(22))
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 24)
+            .foregroundStyle(Brand.ink)
+            .padding(.horizontal, 26)
             .frame(height: 50)
-            .background(Palette.orange, in: Capsule())
+            .background(Brand.aqua)
+            .overlay(Distress(density: 0.35, seed: 9))
         }
         .buttonStyle(PressStyle())
     }
@@ -297,13 +390,14 @@ private struct GlassButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.headline)
+            Text(title.uppercased())
+                .font(blockFont(22))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 22)
                 .frame(height: 50)
+                .overlay(Rectangle().strokeBorder(.white.opacity(0.85), lineWidth: 2))
         }
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .buttonStyle(PressStyle())
     }
 }
 
@@ -401,7 +495,7 @@ private struct EventStory<Words: View>: View {
                 LinearGradient(colors: [base, base.mix(with: .black, by: 0.6), .black], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 18) {
                     Image(uiImage: image).resizable().scaledToFit()
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
                         .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     words().fixedSize(horizontal: false, vertical: true)
