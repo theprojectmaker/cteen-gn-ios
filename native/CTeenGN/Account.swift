@@ -8,25 +8,50 @@ struct RSVPButton: View {
     let occ: Occurrence
     /// true: the full-width block at the bottom of the event page. false: the smaller one on a Home card.
     let wide: Bool
+    /// On a Home card: where to send someone who hasn't given a name yet (the event page, which has the form).
+    var needsName: (() -> Void)? = nil
     @Environment(Store.self) private var store
     @State private var busy = false
-    @State private var askProfile = false
+    @State private var asking = false
+    @State private var name = ""
+    @State private var grade = ""
     @State private var askOut = false
     @State private var problem: String?
     @State private var done = 0
 
     var body: some View {
         let going = store.isGoing(occ)
-        VStack(alignment: .leading, spacing: 8) {
+        let waiting = asking && !going && !ProfileFields.ready(name, grade)
+        VStack(alignment: .leading, spacing: 10) {
+            if asking && !going {
+                // The name form opens right here, above the button, instead of in another pop-up.
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("The rabbi sees your first name and grade on the list. That's all we ask for.")
+                        .font(.footnote).foregroundStyle(.white.opacity(0.65))
+                        .fixedSize(horizontal: false, vertical: true)
+                    ProfileFields(name: $name, grade: $grade)
+                }
+                .transition(.opacity)
+            }
+            if let problem {
+                Text(problem).font(.footnote.weight(.semibold)).foregroundStyle(Brand.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Button {
                 if going { askOut = true }
                 else if store.me.hasProfile { run(true) }
-                else { askProfile = true }
+                else if asking {
+                    store.me.name = name.trimmingCharacters(in: .whitespaces)
+                    store.me.grade = grade
+                    run(true)
+                }
+                else if let needsName { needsName() }
+                else { withAnimation(.easeOut(duration: 0.2)) { asking = true } }
             } label: {
                 HStack(spacing: 8) {
                     if busy { ProgressView().tint(Brand.ink) }
                     else if going { Image(systemName: "checkmark").font(.system(size: 16, weight: .black)) }
-                    Text(going ? "YOU'RE IN" : "I'M IN").font(blockFont(22))
+                    Text(going ? "YOU'RE IN" : asking ? "SAVE AND SIGN ME UP" : "I'M IN").font(blockFont(22))
                 }
                 .foregroundStyle(Brand.ink)
                 .padding(.horizontal, wide ? 0 : 26)
@@ -35,7 +60,8 @@ struct RSVPButton: View {
                 .background(going ? Color.white : Brand.aqua)
             }
             .buttonStyle(PressStyle())
-            .disabled(busy)
+            .disabled(busy || waiting)
+            .opacity(waiting ? 0.35 : 1)
             .accessibilityHint(going ? "Tap to take your name off the list" : "Signs you up")
             if wide, occ.event.showGoing == true, let n = store.goingCount[occ.rsvpKey], n > 0 {
                 Text("\(n) GOING").font(blockFont(15)).foregroundStyle(.white.opacity(0.6))
@@ -43,19 +69,11 @@ struct RSVPButton: View {
             }
         }
         .sensoryFeedback(.success, trigger: done)
-        .sheet(isPresented: $askProfile) {
-            AboutYouSheet(title: "Before you sign up", button: "Save and sign me up") { run(true) }
-        }
         .confirmationDialog("Can't make it?", isPresented: $askOut, titleVisibility: .visible) {
             Button("I'm out", role: .destructive) { run(false) }
             Button("Keep my spot", role: .cancel) {}
         } message: {
             Text("This takes your name off the list for \(occ.event.title).")
-        }
-        .alert("That didn't work", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(problem ?? "")
         }
     }
 
@@ -64,7 +82,52 @@ struct RSVPButton: View {
         Task {
             problem = await store.signup(occ, on: on)
             busy = false
-            if problem == nil, on { done += 1 }
+            if problem == nil, on { done += 1; asking = false }
+        }
+    }
+}
+
+/// The two things the app asks for: first name and grade. Sits inside a page, so signing up needs no extra pop-up.
+struct ProfileFields: View {
+    @Binding var name: String
+    @Binding var grade: String
+    @FocusState private var typing: Bool
+
+    static func ready(_ name: String, _ grade: String) -> Bool {
+        name.trimmingCharacters(in: .whitespaces).count >= 2 && !grade.isEmpty
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("FIRST NAME").font(blockFont(15)).foregroundStyle(Brand.aqua)
+                TextField("", text: $name, prompt: Text("Your first name").foregroundStyle(.white.opacity(0.35)))
+                    .font(.title3.weight(.semibold)).foregroundStyle(.white)
+                    .textContentType(.givenName).textInputAutocapitalization(.words).autocorrectionDisabled()
+                    .submitLabel(.done).focused($typing)
+                    .padding(.horizontal, 14).frame(height: 50)
+                    .background(Brand.panel)
+                    .overlay(alignment: .bottom) { Rectangle().fill(typing ? Brand.aqua : .white.opacity(0.15)).frame(height: 2) }
+                    .onChange(of: name) { _, v in if v.count > 40 { name = String(v.prefix(40)) } }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("GRADE").font(blockFont(15)).foregroundStyle(Brand.aqua)
+                HStack(spacing: 8) {
+                    ForEach(Me.grades, id: \.self) { g in
+                        let on = grade == g
+                        Button { grade = g } label: {
+                            Text("\(g)TH").font(blockFont(20))
+                                .foregroundStyle(on ? Brand.ink : .white.opacity(0.75))
+                                .frame(maxWidth: .infinity).frame(height: 46)
+                                .background(on ? Brand.aqua : Brand.panel)
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel("\(g)th grade")
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .sensoryFeedback(.selection, trigger: grade)
+            }
         }
     }
 }
@@ -78,7 +141,6 @@ struct AboutYouSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var grade = ""
-    @FocusState private var typing: Bool
 
     var body: some View {
         let ready = name.trimmingCharacters(in: .whitespaces).count >= 2 && !grade.isEmpty
@@ -91,35 +153,7 @@ struct AboutYouSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.trailing, 44)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("FIRST NAME").font(blockFont(15)).foregroundStyle(Brand.aqua)
-                    TextField("", text: $name, prompt: Text("Your first name").foregroundStyle(.white.opacity(0.35)))
-                        .font(.title3.weight(.semibold)).foregroundStyle(.white)
-                        .textContentType(.givenName).textInputAutocapitalization(.words).autocorrectionDisabled()
-                        .submitLabel(.done).focused($typing)
-                        .padding(.horizontal, 14).frame(height: 54)
-                        .background(Brand.panel)
-                        .overlay(alignment: .bottom) { Rectangle().fill(typing ? Brand.aqua : .white.opacity(0.15)).frame(height: 2) }
-                        .onChange(of: name) { _, v in if v.count > 40 { name = String(v.prefix(40)) } }
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("GRADE").font(blockFont(15)).foregroundStyle(Brand.aqua)
-                    HStack(spacing: 8) {
-                        ForEach(Me.grades, id: \.self) { g in
-                            let on = grade == g
-                            Button { grade = g } label: {
-                                Text("\(g)TH").font(blockFont(20))
-                                    .foregroundStyle(on ? Brand.ink : .white.opacity(0.75))
-                                    .frame(maxWidth: .infinity).frame(height: 48)
-                                    .background(on ? Brand.aqua : Brand.panel)
-                            }
-                            .buttonStyle(PressStyle())
-                            .accessibilityLabel("\(g)th grade")
-                            .accessibilityAddTraits(on ? .isSelected : [])
-                        }
-                    }
-                    .sensoryFeedback(.selection, trigger: grade)
-                }
+                ProfileFields(name: $name, grade: $grade)
             }
             .padding(20)
             .padding(.top, 14)

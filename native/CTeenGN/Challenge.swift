@@ -122,7 +122,8 @@ struct ChallengeSheet: View {
     @State private var day = When.iso(When.startOfToday())
     @State private var busy = false
     @State private var problem: String?
-    @State private var askProfile = false
+    @State private var name = ""
+    @State private var grade = ""
     @State private var camera = false
     @State private var library = false
     @State private var picked: PhotosPickerItem?
@@ -145,31 +146,64 @@ struct ChallengeSheet: View {
                 if let a = challenge.about, !a.isEmpty {
                     Text(a).font(.body).foregroundStyle(.white.opacity(0.8)).lineSpacing(3)
                 }
+                if !joined && !store.me.hasProfile {
+                    // The name form sits on the page itself, so joining needs no second pop-up.
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("TO JOIN, ADD YOUR NAME").font(blockFont(22)).foregroundStyle(.white)
+                        Text("The rabbi and the others in the challenge see your first name. That's all we ask for.")
+                            .font(.footnote).foregroundStyle(.white.opacity(0.65))
+                        ProfileFields(name: $name, grade: $grade)
+                    }
+                }
             }
             .padding(20)
-            .padding(.top, 14)
+            .padding(.top, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)
         .refreshable { await loadWall() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !joined {
-                SheetButton(title: busy ? "Joining…" : "Join the challenge") {
-                    if store.me.hasProfile { join() } else { askProfile = true }
+                let ready = store.me.hasProfile || ProfileFields.ready(name, grade)
+                VStack(spacing: 8) {
+                    if let problem {
+                        Text(problem).font(.footnote.weight(.semibold)).foregroundStyle(Brand.orange)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    SheetButton(title: busy ? "Joining…" : "Join the challenge") {
+                        if !store.me.hasProfile {
+                            store.me.name = name.trimmingCharacters(in: .whitespaces)
+                            store.me.grade = grade
+                        }
+                        join()
+                    }
+                    .disabled(busy || !ready)
+                    .opacity(ready ? 1 : 0.35)
                 }
-                .disabled(busy)
                 .padding(.horizontal, 20).padding(.vertical, 12)
                 .background(Brand.night)
             }
         }
-        .overlay(alignment: .topTrailing) { CloseButton { dismiss() } }
-        .presentationDetents(joined ? [.large] : [.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Brand.night)
-        .task(id: "\(joined)|\(day)") { if joined { await loadWall() } }
-        .sheet(isPresented: $askProfile) {
-            AboutYouSheet(title: "Join the challenge", button: "Save and join") { join() }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Button { dismiss() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.left").font(.system(size: 14, weight: .black))
+                        Text("BACK").font(blockFont(18))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12).frame(height: 40)
+                    .background(Brand.panel)
+                }
+                .buttonStyle(PressStyle())
+                Spacer()
+            }
+            .padding(.horizontal, 20).padding(.vertical, 8)
+            .background(Brand.night)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Brand.night.ignoresSafeArea())
+        .task(id: "\(joined)|\(day)") { if joined { await loadWall() } }
         .fullScreenCover(isPresented: $camera) {
             CameraPicker { img in if let img { shot = Shot(image: img) } }.ignoresSafeArea()
         }
@@ -192,9 +226,6 @@ struct ChallengeSheet: View {
         .sheet(item: $open) { p in
             PhotoViewer(challengeId: challenge.id, key: p.key, wall: $wall) { await loadWall() }
         }
-        .alert("Hold on", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(problem ?? "") }
     }
 
     private func join() {
@@ -228,7 +259,6 @@ struct ChallengeSheet: View {
                          color: challenge.id == "tefillin" ? Brand.aqua : .white)
                 .frame(width: 84, height: 84)
         }
-        .padding(.trailing, 44)
     }
 
     @ViewBuilder private var prize: some View {

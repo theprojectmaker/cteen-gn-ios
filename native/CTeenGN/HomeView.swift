@@ -217,7 +217,7 @@ struct HomeView: View {
             EventSheet(occ: o)
         }
         .sheet(item: $openPost) { PostSheet(post: $0) }
-        .sheet(item: $openChallenge) { ch in
+        .fullScreenCover(item: $openChallenge) { ch in
             ChallengeSheet(challenge: ch)
         }
     }
@@ -314,7 +314,7 @@ struct HomeView: View {
         if e.posterOnly {
             // Poster only: the flyer says the rest.
             if e.signsUpInApp {
-                RSVPButton(occ: o, wide: true)
+                RSVPButton(occ: o, wide: true, needsName: { openEvent = o })
             } else if let s = e.url, let u = URL(string: s) {
                 SheetButton(title: "Register", icon: "arrow.up.right") { openURL(u) }
             } else {
@@ -338,7 +338,7 @@ struct HomeView: View {
                 .foregroundStyle(L.kind == .stamp ? Brand.aqua : .white.opacity(0.85))
             HStack(spacing: 10) {
                 if e.signsUpInApp {
-                    RSVPButton(occ: o, wide: false)
+                    RSVPButton(occ: o, wide: false, needsName: { openEvent = o })
                 } else if let s = e.url, let u = URL(string: s) {
                     PrimaryButton(title: "Register", icon: "arrow.up.right") { openURL(u) }
                 }
