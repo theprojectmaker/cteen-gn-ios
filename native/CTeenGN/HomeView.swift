@@ -174,7 +174,6 @@ struct HomeView: View {
     @State private var openChallenge: Challenge?
     @State private var openPost: Post?
     @State private var scrolled = false
-    @State private var previewNote = false
 
     private let look = Look(kind: .stamp)
 
@@ -219,12 +218,7 @@ struct HomeView: View {
         }
         .sheet(item: $openPost) { PostSheet(post: $0) }
         .sheet(item: $openChallenge) { ch in
-            ChallengeSheet(challenge: ch, onJoin: { previewNote = true })
-        }
-        .alert("Preview", isPresented: $previewNote) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Joining a challenge isn't in the native version yet. Challenges still run in the current app.")
+            ChallengeSheet(challenge: ch)
         }
     }
 
@@ -423,7 +417,7 @@ struct HomeView: View {
                                         eyebrow: "Challenge", title: c.shortTitle,
                                         line: c.prize.map { "Win a \($0.main.prefix(1).lowercased() + $0.main.dropFirst())" }
                                             ?? "\(c.goal ?? 30) days in a row",
-                                        button: "Join") { openChallenge = c }
+                                        button: store.isJoined(c.id) ? "Check in" : "Join") { openChallenge = c }
                     }
                     if store.showShareLight {
                         ChallengeBanner(art: .menorah, color: Brand.orange,

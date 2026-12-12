@@ -1,0 +1,664 @@
+import SwiftUI
+import PhotosUI
+
+// The challenge page: join, streak, daily photo check-in, and the wall of everyone's photos.
+// Works the way the Expo app does: the wall is for members, and members have an account on the
+// chapter server (first name and grade only), made the first time they join.
+
+// MARK: Data
+
+struct Wall: Decodable {
+    var day: String
+    var posts: [Post]
+    var waiting: [Waiting]
+    var members: Int
+    var me: Stats?
+
+    struct Post: Decodable, Identifiable, Hashable {
+        let key: String
+        var name: String
+        var at: String?
+        var mine: Bool
+        var caption: String?
+        var reactions: [Reaction]
+        var comments: [Comment]
+        var url: String
+        var id: String { key }
+    }
+    struct Reaction: Decodable, Hashable { let emoji: String; var count: Int; var mine: Bool }
+    struct Comment: Decodable, Hashable { var name: String; var text: String; var at: String?; var leader: Bool? }
+    struct Waiting: Decodable, Hashable { var name: String; var out: Bool; var mine: Bool }
+    struct Stats: Decodable, Hashable {
+        var count: Int; var streak: Int; var strikes: Int; var out: Bool; var goal: Int; var done: Bool
+    }
+}
+
+extension Store {
+    static let offline = "Can't reach CTeen GN right now. Check your connection."
+
+    private func message(_ e: Error) -> String { (e as? ServerError)?.message ?? Self.offline }
+
+    /// Who is asking, for the server: the account once there is one.
+    private var creds: [String: Any] { ["id": me.accountId ?? "", "token": me.token ?? ""] }
+
+    /// Makes the account the photo wall needs (first name and grade), once.
+    private func ensureAccount() async throws {
+        if me.accountId != nil, me.token != nil { return }
+        let r = try await post("account", ["name": me.name, "grade": me.grade])
+        guard let id = (r["account"] as? [String: Any])?["id"] as? String, let token = r["token"] as? String else {
+            throw ServerError(message: "Something went wrong. Try again.")
+        }
+        me.accountId = id
+        me.token = token
+    }
+
+    func isJoined(_ id: String) -> Bool { me.joined?.contains(id) == true }
+
+    func joinChallenge(_ id: String) async -> String? {
+        do {
+            try await ensureAccount()
+            _ = try await post("challenges/\(id)/join", creds)
+            me.joined = (me.joined ?? []).union([id])
+            return nil
+        } catch { return message(error) }
+    }
+
+    func wall(_ id: String, day: String) async -> Result<Wall, ServerError> {
+        var c = URLComponents(url: Self.api.appending(path: "challenges/\(id)/wall"), resolvingAgainstBaseURL: false)!
+        c.queryItems = [URLQueryItem(name: "id", value: me.accountId), URLQueryItem(name: "token", value: me.token),
+                        URLQueryItem(name: "day", value: day)]
+        do {
+            var req = URLRequest(url: c.url!)
+            req.timeoutInterval = 30
+            let (data, res) = try await URLSession.shared.data(for: req)
+            if let http = res as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+                if http.statusCode == 403 { me.joined?.remove(id) }
+                return .failure(ServerError(message: obj?["error"] as? String ?? "Something went wrong. Try again."))
+            }
+            return .success(try JSONDecoder().decode(Wall.self, from: data))
+        } catch { return .failure(ServerError(message: Self.offline)) }
+    }
+
+    /// Posts today's photo (a small JPEG as base64). Nil when it worked.
+    func checkin(_ id: String, photo: String, caption: String) async -> String? {
+        var body = creds
+        body["photo"] = photo
+        body["caption"] = caption
+        body["device"] = me.device
+        do { _ = try await post("challenges/\(id)/checkin", body); return nil } catch { return message(error) }
+    }
+
+    func react(_ id: String, key: String, emoji: String) async {
+        var body = creds
+        body["key"] = key
+        body["emoji"] = emoji
+        _ = try? await post("challenges/\(id)/react", body)
+    }
+
+    func comment(_ id: String, key: String, text: String) async -> String? {
+        var body = creds
+        body["key"] = key
+        body["text"] = text
+        body["device"] = me.device
+        do { _ = try await post("challenges/\(id)/comment", body); return nil } catch { return message(error) }
+    }
+
+    /// Tells the leaders about a photo so they can take it down.
+    func report(_ id: String, post p: Wall.Post) async -> Bool {
+        (try? await post("report", ["device": me.device, "kind": "photo", "name": p.name, "ref": p.key, "target": id])) != nil
+    }
+}
+
+// MARK: Page
+
+struct ChallengeSheet: View {
+    let challenge: Challenge
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var wall: Wall?
+    @State private var wallError: String?
+    @State private var day = When.iso(When.startOfToday())
+    @State private var busy = false
+    @State private var problem: String?
+    @State private var askProfile = false
+    @State private var camera = false
+    @State private var library = false
+    @State private var picked: PhotosPickerItem?
+    @State private var shot: Shot?
+    @State private var open: Wall.Post?
+
+    private var joined: Bool { store.isJoined(challenge.id) }
+    private var today: String { When.iso(When.startOfToday()) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                header
+                if joined {
+                    stats
+                    checkInBlock
+                    wallBlock
+                }
+                prize
+                if let a = challenge.about, !a.isEmpty {
+                    Text(a).font(.body).foregroundStyle(.white.opacity(0.8)).lineSpacing(3)
+                }
+            }
+            .padding(20)
+            .padding(.top, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollIndicators(.hidden)
+        .refreshable { await loadWall() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !joined {
+                SheetButton(title: busy ? "Joining…" : "Join the challenge") {
+                    if store.me.hasProfile { join() } else { askProfile = true }
+                }
+                .disabled(busy)
+                .padding(.horizontal, 20).padding(.vertical, 12)
+                .background(Brand.night)
+            }
+        }
+        .overlay(alignment: .topTrailing) { CloseButton { dismiss() } }
+        .presentationDetents(joined ? [.large] : [.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Brand.night)
+        .task(id: "\(joined)|\(day)") { if joined { await loadWall() } }
+        .sheet(isPresented: $askProfile) {
+            AboutYouSheet(title: "Join the challenge", button: "Save and join") { join() }
+        }
+        .fullScreenCover(isPresented: $camera) {
+            CameraPicker { img in if let img { shot = Shot(image: img) } }.ignoresSafeArea()
+        }
+        .photosPicker(isPresented: $library, selection: $picked, matching: .images)
+        .onChange(of: picked) { _, item in
+            guard let item else { return }
+            Task {
+                if let d = try? await item.loadTransferable(type: Data.self), let ui = UIImage(data: d) { shot = Shot(image: ui) }
+                picked = nil
+            }
+        }
+        .sheet(item: $shot) { s in
+            PostPhotoSheet(image: s.image) { caption in
+                guard let b64 = Shot.shrink(s.image) else { return "Couldn't read that photo. Try again." }
+                let err = await store.checkin(challenge.id, photo: b64, caption: caption)
+                if err == nil { day = today; await loadWall() }
+                return err
+            }
+        }
+        .sheet(item: $open) { p in
+            PhotoViewer(challengeId: challenge.id, key: p.key, wall: $wall) { await loadWall() }
+        }
+        .alert("Hold on", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(problem ?? "") }
+    }
+
+    private func join() {
+        busy = true
+        Task {
+            problem = await store.joinChallenge(challenge.id)
+            busy = false
+        }
+    }
+
+    private func loadWall() async {
+        guard joined else { return }
+        switch await store.wall(challenge.id, day: day) {
+        case .success(let w): withAnimation(.easeOut(duration: 0.2)) { wall = w }; wallError = nil
+        case .failure(let e): if wall?.day != day { wall = nil }; wallError = e.message
+        }
+    }
+
+    // MARK: pieces
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("CHALLENGE").font(blockFont(15)).foregroundStyle(Brand.aqua)
+                Text(challenge.title.uppercased())
+                    .font(blockFont(36)).foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            ChallengeArt(kind: challenge.id == "tefillin" ? .tefillin : .menorah,
+                         color: challenge.id == "tefillin" ? Brand.aqua : .white)
+                .frame(width: 84, height: 84)
+        }
+        .padding(.trailing, 44)
+    }
+
+    @ViewBuilder private var prize: some View {
+        if let prize = challenge.prize {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("PRIZE").font(blockFont(14)).foregroundStyle(Brand.orange)
+                Text(prize.main.uppercased()).font(blockFont(24)).foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !prize.detail.isEmpty {
+                    Text(prize.detail).font(.subheadline).foregroundStyle(.white.opacity(0.6))
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Brand.panel)
+            .overlay(alignment: .top) { Rectangle().fill(Brand.orange).frame(height: 4) }
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var stats: some View {
+        let me = wall?.me
+        return HStack(spacing: 8) {
+            stat(me.map { "\($0.streak)" } ?? "–", "Streak", Brand.orange)
+            stat(me.map { "\($0.count)/\($0.goal)" } ?? "–", challenge.every == "week" ? "Weeks" : "Days", Brand.aqua)
+            stat(me.map { "\($0.strikes)/3" } ?? "–", "Missed", .white.opacity(0.7))
+        }
+    }
+
+    private func stat(_ value: String, _ label: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(blockFont(34).monospacedDigit()).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label.uppercased()).font(blockFont(14)).foregroundStyle(color)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.panel)
+        .overlay(alignment: .top) { Rectangle().fill(color).frame(height: 3) }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var checkInBlock: some View {
+        if let me = wall?.me {
+            if me.out {
+                note("YOU'RE OUT", "You missed 3 days. Talk to Rabbi Zevy.", Brand.orange)
+            } else if me.done {
+                note(challenge.every == "week" ? "DONE THIS WEEK" : "DONE TODAY", "Your photo is on the wall. See you next time.", Brand.aqua)
+            } else {
+                Button {
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) { camera = true } else { library = true }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "camera.fill").font(.system(size: 17, weight: .bold))
+                        Text(challenge.every == "week" ? "TAKE THIS WEEK'S PHOTO" : "TAKE TODAY'S PHOTO").font(blockFont(22))
+                    }
+                    .foregroundStyle(Brand.ink)
+                    .frame(maxWidth: .infinity).frame(height: 56)
+                    .background(Brand.aqua)
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+    }
+
+    private func note(_ title: String, _ text: String, _ color: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: color == Brand.aqua ? "checkmark" : "xmark")
+                .font(.system(size: 16, weight: .black)).foregroundStyle(Brand.ink)
+                .frame(width: 40, height: 40).background(color)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(blockFont(22)).foregroundStyle(.white)
+                Text(text).font(.subheadline).foregroundStyle(.white.opacity(0.7))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var wallBlock: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("THE WALL").font(blockFont(24)).foregroundStyle(.white)
+                Spacer()
+                if let w = wall {
+                    Text("\(w.posts.count) OF \(w.posts.count + w.waiting.count) IN").font(blockFont(15)).foregroundStyle(Brand.aqua)
+                }
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(0..<7, id: \.self) { back in
+                        let d = When.cal.date(byAdding: .day, value: -back, to: When.startOfToday())!
+                        let iso = When.iso(d)
+                        let on = iso == day
+                        Button { day = iso } label: {
+                            Text(back == 0 ? "TODAY" : "\(When.weekday(d)) \(When.dayNumber(d))").font(blockFont(15))
+                                .foregroundStyle(on ? Brand.ink : .white.opacity(0.7))
+                                .padding(.horizontal, 12).frame(height: 34)
+                                .background(on ? Brand.aqua : Brand.panel)
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+
+            if let w = wall, w.day == day {
+                if w.posts.isEmpty {
+                    Text(day == today ? "No photos yet today. Be the first." : "No photos that day.")
+                        .font(.subheadline).foregroundStyle(.white.opacity(0.65))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14).background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
+                } else {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                        ForEach(w.posts) { p in
+                            Button { open = p } label: { WallTile(post: p) }.buttonStyle(PressStyle())
+                        }
+                    }
+                }
+                if !w.waiting.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("STILL TO GO · \(w.waiting.count)").font(blockFont(14)).foregroundStyle(.white.opacity(0.5))
+                        Text(w.waiting.map { $0.mine ? "\($0.name) (you)" : $0.name }.joined(separator: " · "))
+                            .font(.subheadline).foregroundStyle(.white.opacity(0.65))
+                    }
+                    .padding(.top, 4)
+                }
+            } else if let wallError {
+                Text(wallError).font(.subheadline).foregroundStyle(.white.opacity(0.65))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14).background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
+            } else {
+                ProgressView().tint(Brand.aqua).frame(maxWidth: .infinity).padding(.vertical, 30)
+            }
+        }
+    }
+}
+
+// MARK: Photos
+
+/// A photo just taken, waiting for its caption.
+struct Shot: Identifiable {
+    let id = UUID()
+    let image: UIImage
+
+    /// 720 wide JPEG as base64, the size the server takes.
+    static func shrink(_ img: UIImage) -> String? {
+        let scale = min(1, 720 / max(img.size.width, 1))
+        let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        let small = UIGraphicsImageRenderer(size: size, format: f).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        return small.jpegData(compressionQuality: 0.6)?.base64EncodedString()
+    }
+}
+
+/// The phone's camera, front lens first (it's a selfie).
+struct CameraPicker: UIViewControllerRepresentable {
+    let done: (UIImage?) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let p = UIImagePickerController()
+        p.sourceType = .camera
+        if UIImagePickerController.isCameraDeviceAvailable(.front) { p.cameraDevice = .front }
+        p.delegate = context.coordinator
+        return p
+    }
+    func updateUIViewController(_ vc: UIImagePickerController, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(_ p: CameraPicker) { parent = p }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            parent.dismiss()
+            parent.done(info[.originalImage] as? UIImage)
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            parent.dismiss()
+            parent.done(nil)
+        }
+    }
+}
+
+/// Look at the photo, add a few words, post it.
+private struct PostPhotoSheet: View {
+    let image: UIImage
+    /// Sends it; returns what went wrong, or nil.
+    let send: (String) async -> String?
+    @Environment(\.dismiss) private var dismiss
+    @State private var caption = ""
+    @State private var busy = false
+    @State private var problem: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("POST YOUR PHOTO").font(blockFont(32)).foregroundStyle(.white).padding(.trailing, 44)
+                Image(uiImage: image).resizable().scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: 380)
+                    .background(Brand.panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                TextField("Say something (optional)", text: $caption, axis: .vertical)
+                    .lineLimit(1...3)
+                    .padding(12)
+                    .foregroundStyle(.white)
+                    .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
+                    .onChange(of: caption) { _, v in if v.count > 140 { caption = String(v.prefix(140)) } }
+                if let problem {
+                    Text(problem).font(.subheadline.weight(.medium)).foregroundStyle(Brand.orange)
+                }
+                Text("Everyone in the challenge and the rabbi can see it. Photos are deleted after 30 days.")
+                    .font(.footnote).foregroundStyle(.white.opacity(0.55))
+            }
+            .padding(20).padding(.top, 14)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SheetButton(title: busy ? "Posting…" : "Post it") {
+                busy = true
+                Task {
+                    problem = await send(caption.trimmingCharacters(in: .whitespacesAndNewlines))
+                    busy = false
+                    if problem == nil { dismiss() }
+                }
+            }
+            .disabled(busy)
+            .padding(.horizontal, 20).padding(.vertical, 12)
+            .background(Brand.night)
+        }
+        .overlay(alignment: .topTrailing) { CloseButton { dismiss() } }
+        .presentationBackground(Brand.night)
+        .interactiveDismissDisabled(busy)
+    }
+}
+
+/// Wall photos, kept by their own key (their web address changes every time the wall loads).
+private enum WallPhotos {
+    static let cache = NSCache<NSString, UIImage>()
+    static func load(_ p: Wall.Post) async -> UIImage? {
+        if let hit = cache.object(forKey: p.key as NSString) { return hit }
+        guard let u = URL(string: p.url), let (d, _) = try? await URLSession.shared.data(from: u), let ui = UIImage(data: d) else { return nil }
+        cache.setObject(ui, forKey: p.key as NSString)
+        return ui
+    }
+}
+
+private struct WallImage: View {
+    let post: Wall.Post
+    var fill = true
+    @State private var image: UIImage?
+    var body: some View {
+        ZStack {
+            Brand.panel.brightness(0.04)
+            if let image {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
+            } else {
+                ProgressView().tint(.white.opacity(0.5))
+            }
+        }
+        .task(id: post.key) {
+            image = WallPhotos.cache.object(forKey: post.key as NSString)
+            if image == nil { image = await WallPhotos.load(post) }
+        }
+    }
+}
+
+private struct WallTile: View {
+    let post: Wall.Post
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear.aspectRatio(0.8, contentMode: .fit)
+                .overlay { WallImage(post: post) }
+                .clipped()
+            HStack(spacing: 6) {
+                Text((post.mine ? "You" : post.name).uppercased()).font(blockFont(16))
+                    .foregroundStyle(post.mine ? Brand.aqua : .white).lineLimit(1)
+                Spacer(minLength: 4)
+                let n = post.reactions.reduce(0) { $0 + $1.count }
+                if n > 0, let top = post.reactions.max(by: { $0.count < $1.count }) {
+                    Text("\(top.emoji) \(n)").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
+                }
+                if !post.comments.isEmpty {
+                    Image(systemName: "bubble.left.fill").font(.system(size: 10)).foregroundStyle(.white.opacity(0.5))
+                    Text("\(post.comments.count)").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
+                }
+            }
+            .padding(.horizontal, 10).frame(height: 36)
+        }
+        .background(Brand.panel)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(post.mine ? "Your" : "\(post.name)'s") photo")
+    }
+}
+
+/// One photo, big: reactions, comments, and a way to report it.
+private struct PhotoViewer: View {
+    let challengeId: String
+    let key: String
+    @Binding var wall: Wall?
+    let reload: () async -> Void
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var sending = false
+    @State private var note: String?
+    @FocusState private var typing: Bool
+
+    /// The five reactions Solomon asked for (the one place the app uses emoji).
+    private static let reactions = ["❤️", "🔥", "💪", "👏", "🙌"]
+
+    private var post: Wall.Post? { wall?.posts.first { $0.key == key } }
+
+    var body: some View {
+        ScrollView {
+            if let p = post {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text((p.mine ? "You" : p.name).uppercased()).font(blockFont(30)).foregroundStyle(.white)
+                        if let t = Self.clock(p.at) { Text(t).font(blockFont(15)).foregroundStyle(Brand.aqua) }
+                    }
+                    .padding(.trailing, 44)
+                    WallImage(post: p, fill: false)
+                        .frame(maxWidth: .infinity).frame(height: 420)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                    if let c = p.caption, !c.isEmpty {
+                        Text(c).font(.body).foregroundStyle(.white.opacity(0.9))
+                    }
+                    HStack(spacing: 6) {
+                        ForEach(Self.reactions, id: \.self) { e in
+                            let r = p.reactions.first { $0.emoji == e }
+                            Button {
+                                Task { await store.react(challengeId, key: key, emoji: e); await reload() }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text(e).font(.system(size: 20))
+                                    if let r { Text("\(r.count)").font(blockFont(16)).foregroundStyle(r.mine ? Brand.ink : .white) }
+                                }
+                                .frame(maxWidth: .infinity).frame(height: 44)
+                                .background(r?.mine == true ? Brand.aqua : Brand.panel)
+                            }
+                            .buttonStyle(PressStyle())
+                            .accessibilityLabel("React \(e)\(r.map { ", \($0.count)" } ?? "")")
+                        }
+                    }
+                    .sensoryFeedback(.impact(weight: .light), trigger: p.reactions)
+
+                    if !p.comments.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(Array(p.comments.enumerated()), id: \.offset) { _, c in
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(c.name.uppercased()).font(blockFont(14))
+                                        .foregroundStyle(c.leader == true ? Brand.orange : Brand.aqua)
+                                    Text(c.text).font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                                }
+                            }
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
+                    }
+                    if let note { Text(note).font(.subheadline.weight(.medium)).foregroundStyle(Brand.orange) }
+                    if !p.mine {
+                        Button {
+                            Task { note = await store.report(challengeId, post: p) ? "Reported. The leaders will take a look." : Store.offline }
+                        } label: {
+                            Text("REPORT THIS PHOTO").font(blockFont(14)).foregroundStyle(.white.opacity(0.5))
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                }
+                .padding(20).padding(.top, 14)
+            } else {
+                Text("That photo is gone.").font(.subheadline).foregroundStyle(.white.opacity(0.65)).padding(40)
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 8) {
+                TextField("Add a comment", text: $text)
+                    .focused($typing)
+                    .submitLabel(.send)
+                    .onSubmit(send)
+                    .padding(.horizontal, 12).frame(height: 46)
+                    .foregroundStyle(.white)
+                    .background(Brand.panel)
+                Button(action: send) {
+                    Image(systemName: "arrow.up").font(.system(size: 16, weight: .black)).foregroundStyle(Brand.ink)
+                        .frame(width: 46, height: 46).background(Brand.aqua)
+                }
+                .buttonStyle(PressStyle())
+                .disabled(sending || text.trimmingCharacters(in: .whitespaces).isEmpty)
+                .opacity(text.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
+                .accessibilityLabel("Send comment")
+            }
+            .padding(.horizontal, 20).padding(.vertical, 10)
+            .background(Brand.night)
+        }
+        .overlay(alignment: .topTrailing) { CloseButton { dismiss() } }
+        .presentationBackground(Brand.night)
+        .presentationDragIndicator(.visible)
+    }
+
+    private func send() {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, !sending else { return }
+        sending = true
+        Task {
+            note = await store.comment(challengeId, key: key, text: t)
+            if note == nil { text = ""; typing = false; await reload() }
+            sending = false
+        }
+    }
+
+    /// "2026-12-11T15:04:05.000Z" -> "10:04 AM"
+    private static func clock(_ iso: String?) -> String? {
+        guard let iso else { return nil }
+        let p = ISO8601DateFormatter()
+        p.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let d = p.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
+        let f = DateFormatter()
+        f.timeZone = When.ny
+        f.locale = Locale(identifier: "en_US")
+        f.dateFormat = "h:mm a"
+        return f.string(from: d)
+    }
+}

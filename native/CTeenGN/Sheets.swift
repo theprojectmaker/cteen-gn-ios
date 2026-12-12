@@ -132,64 +132,6 @@ struct EventSheet: View {
     }
 }
 
-struct ChallengeSheet: View {
-    let challenge: Challenge
-    let onJoin: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("CHALLENGE").font(blockFont(15)).foregroundStyle(Brand.aqua)
-                        Text(challenge.title.uppercased())
-                            .font(blockFont(36)).foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                    ChallengeArt(kind: challenge.id == "tefillin" ? .tefillin : .menorah,
-                                 color: challenge.id == "tefillin" ? Brand.aqua : .white)
-                        .frame(width: 84, height: 84)
-                }
-                .padding(.trailing, 44)
-                if let prize = challenge.prize {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("PRIZE").font(blockFont(14)).foregroundStyle(Brand.orange)
-                        Text(prize.main.uppercased()).font(blockFont(24)).foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if !prize.detail.isEmpty {
-                            Text(prize.detail).font(.subheadline).foregroundStyle(.white.opacity(0.6))
-                        }
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Brand.panel)
-                    .overlay(alignment: .top) { Rectangle().fill(Brand.orange).frame(height: 4) }
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .accessibilityElement(children: .combine)
-                }
-                if let a = challenge.about, !a.isEmpty {
-                    Text(a).font(.body).foregroundStyle(.white.opacity(0.8)).lineSpacing(3)
-                }
-            }
-            .padding(20)
-            .padding(.top, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            SheetButton(title: "Join the challenge", action: onJoin)
-                .padding(.horizontal, 20).padding(.vertical, 12)
-                .background(Brand.night)
-        }
-        .overlay(alignment: .topTrailing) { CloseButton { dismiss() } }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Brand.night)
-    }
-}
-
 /// The wide aqua block at the bottom of a sheet.
 struct SheetButton: View {
     let title: String

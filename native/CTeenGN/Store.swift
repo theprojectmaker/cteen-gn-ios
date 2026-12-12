@@ -172,7 +172,9 @@ final class Store {
     /// Removes this phone's sign-ups from the server and forgets the name and grade.
     func deleteMyData() async -> String? {
         do {
-            _ = try await post("account/delete", ["device": me.device])
+            var body: [String: Any] = ["device": me.device]
+            if let id = me.accountId, let token = me.token { body["id"] = id; body["token"] = token }
+            _ = try await post("account/delete", body)
             var blank = Me.fresh()
             blank.seenPosts = me.seenPosts
             me = blank
@@ -187,10 +189,10 @@ final class Store {
 
     struct ServerError: Error { let message: String }
 
-    private func post(_ path: String, _ body: [String: String]) async throws -> [String: Any] {
+    func post(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
         var req = URLRequest(url: Self.api.appending(path: path))
         req.httpMethod = "POST"
-        req.timeoutInterval = 30
+        req.timeoutInterval = 45
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, res) = try await URLSession.shared.data(for: req)
@@ -267,6 +269,11 @@ struct Me: Codable, Equatable {
     var going: Set<String> = []
     /// Feed posts already seen (nil until the first load, so nothing shows as new on day one).
     var seenPosts: Set<String>?
+    /// The account on the chapter server, made the first time a challenge is joined (the photo wall needs one).
+    var accountId: String?
+    var token: String?
+    /// Challenges joined.
+    var joined: Set<String>?
 
     static let grades = ["8", "9", "10", "11", "12"]
     private static let key = "cteengn.native.me"
