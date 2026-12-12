@@ -22,6 +22,8 @@ final class Store {
     /// How many are going, per sign-up list.
     var goingCount: [String: Int] = [:]
     var showAccount = false
+    /// The confirmation on screen right now, if any.
+    var toast: Toast?
 
     func load() async {
         loading = true

@@ -87,6 +87,7 @@ struct EventSheet: View {
         }
         .overlay(alignment: .topTrailing) { CloseButton { dismiss() } }
         .presentationDragIndicator(.visible)
+        .toasts(lift: 100)
         .presentationBackground(Brand.night)
     }
 

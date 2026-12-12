@@ -203,6 +203,7 @@ struct ChallengeSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Brand.night.ignoresSafeArea())
+        .toasts(lift: 24)
         .task(id: "\(joined)|\(day)") { if joined { await loadWall() } }
         .fullScreenCover(isPresented: $camera) {
             CameraPicker { img in if let img { shot = Shot(image: img) } }.ignoresSafeArea()
@@ -219,7 +220,7 @@ struct ChallengeSheet: View {
             PostPhotoSheet(image: s.image) { caption in
                 guard let b64 = Shot.shrink(s.image) else { return "Couldn't read that photo. Try again." }
                 let err = await store.checkin(challenge.id, photo: b64, caption: caption)
-                if err == nil { day = today; await loadWall() }
+                if err == nil { day = today; await loadWall(); store.flash("Posted", "Your photo is on the wall") }
                 return err
             }
         }
@@ -233,6 +234,7 @@ struct ChallengeSheet: View {
         Task {
             problem = await store.joinChallenge(challenge.id)
             busy = false
+            if problem == nil { store.flash("You're in", challenge.title) }
         }
     }
 

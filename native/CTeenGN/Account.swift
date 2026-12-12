@@ -82,7 +82,15 @@ struct RSVPButton: View {
         Task {
             problem = await store.signup(occ, on: on)
             busy = false
-            if problem == nil, on { done += 1; asking = false }
+            if problem == nil {
+                if on {
+                    done += 1
+                    asking = false
+                    store.flash("You're in", "\(occ.event.title) · \(occ.dayText.capitalized)")
+                } else {
+                    store.flash("You're off the list", occ.event.title, good: false)
+                }
+            }
         }
     }
 }
