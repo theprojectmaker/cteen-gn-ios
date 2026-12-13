@@ -14,6 +14,9 @@ final class Store {
     /// Starts from the copy saved last time, so the app opens with content at once and refreshes behind it.
     var content = Store.savedContent() ?? ChapterContent()
     var shabbat: ShabbatTimes?
+    /// Events and the live contest read from the CTeen website.
+    var portalEvents: [EventItem] = []
+    var portalContest: PortalContest?
     var loading = false
     var failed = false
 
@@ -216,7 +219,7 @@ final class Store {
 
     // MARK: what Home shows
 
-    var upcoming: [Occurrence] { Schedule.upcoming(content.events) }
+    var upcoming: [Occurrence] { Schedule.upcoming(allEvents) }
 
     var mainChallenge: Challenge? {
         let live = content.challenges.filter { $0.active == true }

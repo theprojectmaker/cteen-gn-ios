@@ -99,6 +99,9 @@ struct EventsView: View {
                 EmptyState(loading: store.loading, failed: store.failed).frame(maxWidth: .infinity).padding(.top, 120)
             } else {
                 LazyVStack(alignment: .leading, spacing: 16) {
+                    if let c = store.portalContest, c.live {
+                        ContestCard(contest: c).padding(.horizontal, 20)
+                    }
                     if hasBoth {
                         HStack(spacing: 8) {
                             chip("All", "all"); chip("Great Neck", "gn"); chip("International", "intl")

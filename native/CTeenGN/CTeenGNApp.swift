@@ -20,6 +20,7 @@ struct CTeenGNApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Brand.aqua)
                 .task { await store.load() }
+                .task { await store.loadPortal() }
                 #if DEBUG
                 // `-demoToast` at launch shows the confirmation without signing anyone up (for checking the look).
                 .task {

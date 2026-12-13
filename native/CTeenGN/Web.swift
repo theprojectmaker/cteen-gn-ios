@@ -73,6 +73,13 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate {
         // The portal signs in through a pop-up window that reports back to the page behind it and then closes itself.
         c.preferences.javaScriptCanOpenWindowsAutomatically = true
         c.userContentController.addUserScript(WKUserScript(source: Self.hideApple, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        #if DEBUG
+        // `-portalLog` at launch writes down what the website asks its server for (Caches/portal-log.txt), to learn its shapes.
+        if ProcessInfo.processInfo.arguments.contains("-portalLog") {
+            c.userContentController.add(PortalLog(), name: "plog")
+            c.userContentController.addUserScript(WKUserScript(source: PortalLog.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        #endif
         view = WKWebView(frame: .zero, configuration: c)
         super.init()
         view.customUserAgent = Self.safari
@@ -211,6 +218,8 @@ struct WebSheet: View {
         }
         .background(Brand.night)
         .task { if model == nil { model = WebModel(url: link.url) } }
+        // Signing in or out on the website changes what the app can show from it.
+        .onDisappear { Task { await store.loadContest() } }
         .onChange(of: model?.signedIn) { _, v in
             if let v, store.me.portalIn != v { store.me.portalIn = v }
         }
@@ -292,3 +301,23 @@ struct WebsiteCard: View {
         .buttonStyle(PressStyle())
     }
 }
+
+#if DEBUG
+final class PortalLog: NSObject, WKScriptMessageHandler {
+    static let script = """
+    (function(){var send=function(o){try{window.webkit.messageHandlers.plog.postMessage(JSON.stringify(o));}catch(e){}};
+    var of=window.fetch;window.fetch=function(i,o){var u=(typeof i==='string')?i:(i&&i.url)||'';var m=(o&&o.method)||(i&&i.method)||'GET';var b=(o&&typeof o.body==='string')?o.body.slice(0,400):'';
+    return of.apply(this,arguments).then(function(r){try{if(/apiv/.test(u)){r.clone().text().then(function(t){send({m:m,u:u,s:r.status,b:b,t:t.slice(0,1500)});});}}catch(e){}return r;});};
+    var oo=XMLHttpRequest.prototype.open,os=XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open=function(m,u){this.__m=m;this.__u=u;return oo.apply(this,arguments);};
+    XMLHttpRequest.prototype.send=function(b){var x=this;x.addEventListener('load',function(){try{if(/apiv/.test(x.__u)){send({m:x.__m,u:x.__u,s:x.status,b:(typeof b==='string')?b.slice(0,400):'',t:String(x.responseText||'').slice(0,1500)});}}catch(e){}});return os.apply(this,arguments);};})();
+    """
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let line = message.body as? String,
+              let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+        let url = dir.appending(path: "portal-log.txt")
+        if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(Data((line + "\n").utf8)); try? h.close() }
+        else { try? Data((line + "\n").utf8).write(to: url) }
+    }
+}
+#endif

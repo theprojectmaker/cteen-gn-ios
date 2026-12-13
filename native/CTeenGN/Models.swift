@@ -47,6 +47,8 @@ struct EventItem: Decodable, Identifiable, Hashable {
     var scope: String?
     var photos: [String]?
     var showGoing: Bool?
+    /// From the CTeen website: "male" or "female" when a trip is for boys or for girls only.
+    var onlyFor: String?
 
     var isWeekly: Bool { `repeat` == "weekly" }
     var signsUpInApp: Bool { signup == "app" }

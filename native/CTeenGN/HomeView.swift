@@ -211,6 +211,9 @@ struct HomeView: View {
                         // The opening screen: the next three events, one card filling the space between the bars.
                         upNext(events, L, cardHeight: max(420, screen.size.height - 38 - StampTabBar.height - (alert == nil ? 0 : 84)))
                     }
+                    if let c = store.portalContest, c.live {
+                        ContestCard(contest: c).padding(.horizontal, 20)
+                    }
                     if let sh = store.shabbat { shabbat(sh, L) }
                     if !store.latestPosts.isEmpty { fromRabbi(store.latestPosts) }
                     signOff

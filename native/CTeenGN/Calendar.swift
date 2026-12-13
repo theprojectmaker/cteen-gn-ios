@@ -81,7 +81,7 @@ struct CalendarView: View {
     var body: some View {
         let count = When.cal.range(of: .day, in: .month, for: month)!.count
         let last = When.cal.date(byAdding: .day, value: count - 1, to: month)!
-        let days = Schedule.byDay(store.content.events, from: month, to: last)
+        let days = Schedule.byDay(store.allEvents, from: month, to: last)
         let lead = When.cal.component(.weekday, from: month) - 1
         let today = When.startOfToday()
         let onPicked = days[When.iso(picked)] ?? []
@@ -176,7 +176,7 @@ struct CalendarView: View {
         let m = When.cal.date(byAdding: .month, value: by, to: month)!
         let count = When.cal.range(of: .day, in: .month, for: m)!.count
         let last = When.cal.date(byAdding: .day, value: count - 1, to: m)!
-        go(to: m, days: Schedule.byDay(store.content.events, from: m, to: last))
+        go(to: m, days: Schedule.byDay(store.allEvents, from: m, to: last))
     }
 
     /// Opens a month on today (if it is this month), else its first day with an event, else the 1st.
