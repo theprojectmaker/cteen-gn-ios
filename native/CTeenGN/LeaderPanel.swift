@@ -175,6 +175,7 @@ struct LeaderPanel: View {
                     tile("Live banner", "megaphone.fill", bannerLine) { BannerEditor() }
                     tile("Notification", "bell.badge.fill", "A message on every phone, or one challenge's members") { PushEditor() }
                     tile("Pop-up", "rectangle.portrait.on.rectangle.portrait.fill", popupLine) { PopupEditor() }
+                    tile("Personal invitations", "envelope.fill", "\(leader.list("invites").count) sent. Each teen answers yes or no") { InviteList() }
                 }
                 group("What's in the app") {
                     tile("Events and calendar", "calendar", "\(leader.list("events").count) events") { ItemList(kind: .events) }
@@ -225,7 +226,7 @@ struct LeaderPanel: View {
 
     private func tile<D: View>(_ title: String, _ icon: String, _ sub: String, @ViewBuilder to: @escaping () -> D) -> some View {
         NavigationLink {
-            to().onAppear { leader.flash = nil }
+            to()
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: icon).font(.system(size: 18, weight: .bold)).foregroundStyle(Brand.ink)
@@ -242,6 +243,7 @@ struct LeaderPanel: View {
             .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(PressStyle())
+        .simultaneousGesture(TapGesture().onEnded { leader.flash = nil })
     }
 }
 
@@ -380,11 +382,12 @@ private struct LNote: View {
 /// "Tapping it opens": nothing, or one of the chapter's events.
 private struct TargetPicker: View {
     @Binding var eventId: String
+    var label = "Tapping it opens"
     var body: some View {
         let events = Leader.shared.list("events")
         let title = events.first { $0["id"] as? String == eventId }?["title"] as? String
         VStack(alignment: .leading, spacing: 6) {
-            Text("TAPPING IT OPENS").font(blockFont(14)).foregroundStyle(.white.opacity(0.6))
+            Text(label.uppercased()).font(blockFont(14)).foregroundStyle(.white.opacity(0.6))
             Menu {
                 Button("Nothing") { eventId = "" }
                 ForEach(Array(events.enumerated()), id: \.offset) { _, e in
@@ -1083,5 +1086,163 @@ private struct PeopleView: View {
         if let a = r["age"] as? Int { parts.append("\(a)") }
         if let g = r["gender"] as? String, !g.isEmpty { parts.append(g.capitalized) }
         return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - Personal invitations
+
+private struct InviteList: View {
+    @State private var answers: [String: [J]] = [:]
+    @State private var problem: String?
+
+    var body: some View {
+        let items = Leader.shared.list("invites")
+        LPage(title: "Invitations") {
+            NavigationLink { InviteEditor(item: nil) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "plus").font(.system(size: 15, weight: .black))
+                    Text("NEW INVITATION").font(blockFont(22))
+                }
+                .foregroundStyle(Brand.ink).frame(maxWidth: .infinity).frame(height: 54).background(Brand.aqua)
+            }
+            .buttonStyle(PressStyle())
+            if let f = Leader.shared.flash {
+                Text(f).font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Brand.aqua)
+            }
+            LNote("An invitation shows at the top of Home with each teen's own first name, and waits for a yes or a no. A new one sends a notification to every phone.")
+            LProblem(text: problem)
+            if items.isEmpty { LNote("No invitations yet.") }
+            ForEach(Array(items.enumerated()), id: \.offset) { _, v in
+                let id = v["id"] as? String ?? ""
+                let rows = answers[id] ?? []
+                let yes = rows.filter { $0["answer"] as? String == "yes" }
+                let no = rows.filter { $0["answer"] as? String == "no" }
+                VStack(alignment: .leading, spacing: 8) {
+                    NavigationLink { InviteEditor(item: v) } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text((v["title"] as? String ?? "").uppercased()).font(blockFont(19)).foregroundStyle(.white)
+                                    .lineLimit(2).multilineTextAlignment(.leading)
+                                Text(sub(v)).font(.footnote).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.leading)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "pencil").font(.system(size: 14, weight: .bold)).foregroundStyle(.white.opacity(0.4))
+                        }
+                    }
+                    .buttonStyle(PressStyle())
+                    if !rows.isEmpty {
+                        Rectangle().fill(.white.opacity(0.1)).frame(height: 1)
+                        Text("YES · \(yes.count)").font(blockFont(14)).foregroundStyle(Brand.aqua)
+                        if !yes.isEmpty { Text(names(yes)).font(.footnote).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true) }
+                        Text("NO · \(no.count)").font(blockFont(14)).foregroundStyle(.white.opacity(0.5))
+                        if !no.isEmpty { Text(names(no)).font(.footnote).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true) }
+                    }
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Brand.panel).clipShape(RoundedRectangle(cornerRadius: 6))
+            }
+        }
+        .task {
+            do { answers = try await Leader.shared.call("GET", "admin/invite-responses")["responses"] as? [String: [J]] ?? [:] }
+            catch let e as LeaderError { problem = e.message } catch {}
+        }
+    }
+
+    private func names(_ rows: [J]) -> String { rows.compactMap { $0["name"] as? String }.joined(separator: ", ") }
+
+    private func sub(_ v: J) -> String {
+        var parts = [v["on"] as? Bool == false ? "Off" : "On"]
+        switch v["audience"] as? String { case "boys": parts.append("Boys"); case "girls": parts.append("Girls"); default: parts.append("Everyone") }
+        if let u = v["until"] as? String, !u.isEmpty { parts.append("Until " + ItemList.nice(u)) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+private struct InviteEditor: View {
+    let item: J?
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var v: J = [:]
+    @State private var on = true
+    @State private var remind = true
+    @State private var audience = "all"
+    @State private var eventId = ""
+    @State private var hasUntil = false
+    @State private var until = Date.now
+    @State private var busy = false
+    @State private var ask = false
+    @State private var askDelete = false
+    @State private var problem: String?
+
+    var body: some View {
+        let isNew = item == nil
+        LPage(title: isNew ? "New invitation" : "Edit invitation") {
+            LField(label: "What it's for", text: $v.str("title"), limit: 80, hint: "Shabbaton")
+            LField(label: "Your words", text: $v.str("message"), limit: 600, tall: true, hint: "{name}, I'd love to see you there.")
+            LNote("Write {name} where the teen's first name should go.")
+            LField(label: "Details (optional)", text: $v.str("details"), limit: 2000, tall: true)
+            TargetPicker(eventId: $eventId, label: "The event it's for (optional)")
+            LChips(label: "Who gets it", options: [("Everyone", "all"), ("Boys", "boys"), ("Girls", "girls")], value: $audience)
+            PhotoField(label: "Picture (optional)", url: $v.str("image"))
+            LToggle(label: "Has a last day", sub: "It stops showing after that day", on: $hasUntil)
+            if hasUntil {
+                DatePicker(selection: $until, in: When.startOfToday()..., displayedComponents: .date) {
+                    Text("Last day").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                }
+                .environment(\.timeZone, When.ny)
+                .padding(.horizontal, 14).padding(.vertical, 8).background(Brand.panel)
+            }
+            LToggle(label: "Remind until they answer", sub: "Twice a day, in the app teens use today", on: $remind)
+            if !isNew { LToggle(label: "Invitation is on", sub: "Off hides it from everyone", on: $on) }
+            LProblem(text: problem)
+            LSend(title: isNew ? "Send invitation" : "Save", busy: busy, off: (v["title"] as? String ?? "").trimmingCharacters(in: .whitespaces).count < 2) {
+                if isNew { ask = true } else { save() }
+            }
+            if !isNew {
+                Button { askDelete = true } label: {
+                    Text("DELETE INVITATION").font(blockFont(18)).foregroundStyle(Color(hex: 0xFF6B5E)).frame(maxWidth: .infinity).frame(height: 44)
+                }
+            }
+        }
+        .onAppear {
+            guard v.isEmpty else { return }
+            v = item ?? ["id": Leader.newId("v"), "at": ISO8601DateFormatter().string(from: .now)]
+            on = v["on"] as? Bool ?? true
+            remind = v["remind"] as? Bool ?? true
+            audience = ["boys", "girls"].contains(v["audience"] as? String ?? "") ? v["audience"] as! String : "all"
+            eventId = v["eventId"] as? String ?? ""
+            if let u = When.day(v["until"] as? String) { hasUntil = true; until = u }
+        }
+        .confirmationDialog("Send this invitation?", isPresented: $ask, titleVisibility: .visible) {
+            Button("Send and notify every phone") { save() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Every phone gets a notification that the rabbi sent a personal invitation.") }
+        .confirmationDialog("Delete this invitation?", isPresented: $askDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { finish("The invitation is deleted.") { await Leader.shared.remove("invites", id: v["id"] as? String ?? "") } }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private func save() {
+        var next = v
+        next["on"] = on
+        next["remind"] = remind
+        next["audience"] = audience
+        next["eventId"] = eventId
+        next["until"] = hasUntil ? When.iso(until) : ""
+        finish(item == nil ? "The invitation is sent." : "The invitation is saved.") { await Leader.shared.put("invites", next) }
+    }
+
+    private func finish(_ ok: String, _ work: @escaping () async -> String?) {
+        busy = true; problem = nil
+        Task {
+            problem = await work()
+            busy = false
+            if problem == nil {
+                Leader.shared.flash = ok
+                if !Leader.demo { await store.load() }
+                dismiss()
+            }
+        }
     }
 }
