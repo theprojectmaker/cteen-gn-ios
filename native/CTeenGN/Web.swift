@@ -42,13 +42,10 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate {
     var failed = false
     /// Signed in to the CTeen portal (nil until a portal page has been looked at).
     var signedIn: Bool?
+    /// A pop-up window the page opened (the portal's sign-in). It sits on top until it closes itself.
+    var popup: WKWebView?
     @ObservationIgnored private var watching: [NSKeyValueObservation] = []
 
-    // The portal opens its sign-in in a pop-up window; an iPhone web view has none, so open it in this window.
-    private static let sameWindow = """
-    (function(){try{window.open=function(u){try{if(u){window.location.href=String(u);}}catch(e){}
-    return {closed:false,close:function(){},focus:function(){},blur:function(){},postMessage:function(){},location:{href:''}};};}catch(e){}})();
-    """
     // Apple sign-in does not work inside an embedded browser, so that one button is hidden.
     private static let hideApple = """
     (function(){function hide(){try{
@@ -71,7 +68,8 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate {
         let c = WKWebViewConfiguration()
         c.websiteDataStore = .default()   // kept on the phone between visits
         c.allowsInlineMediaPlayback = true
-        c.userContentController.addUserScript(WKUserScript(source: Self.sameWindow, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        // The portal signs in through a pop-up window that reports back to the page behind it and then closes itself.
+        c.preferences.javaScriptCanOpenWindowsAutomatically = true
         c.userContentController.addUserScript(WKUserScript(source: Self.hideApple, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         view = WKWebView(frame: .zero, configuration: c)
         super.init()
@@ -90,16 +88,32 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate {
         view.load(URLRequest(url: url))
     }
 
+    func back() {
+        if let p = popup { if p.canGoBack { p.goBack() } else { closePopup() } } else { view.goBack() }
+    }
+
+    func closePopup() {
+        guard popup != nil else { return }
+        popup = nil
+        checkSession(after: 1.5)
+    }
+
+    private func checkSession(after seconds: Double = 0) {
+        Task { @MainActor in
+            if seconds > 0 { try? await Task.sleep(for: .seconds(seconds)) }
+            guard view.url?.host()?.lowercased().hasSuffix("cteen.com") == true else { return }
+            if let yes = try? await view.evaluateJavaScript(Self.hasSession) as? Bool { signedIn = yes }
+        }
+    }
+
     func retry() {
+        if let p = popup { p.reload(); return }
         failed = false
         if view.url == nil { view.load(URLRequest(url: start)) } else { view.reload() }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard webView.url?.host()?.lowercased().hasSuffix("cteen.com") == true else { return }
-        webView.evaluateJavaScript(Self.hasSession) { [weak self] r, _ in
-            Task { @MainActor in if let yes = r as? Bool { self?.signedIn = yes } }
-        }
+        if webView === view { checkSession() }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -107,20 +121,30 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate {
         // A cancelled load (a redirect, or tapping another link first) is not a failure.
         if e.domain == NSURLErrorDomain, e.code == NSURLErrorCancelled { return }
         if e.domain == "WebKitErrorDomain" { return }
-        failed = true
+        if webView === view { failed = true }
     }
 
-    /// Links that ask for a new window open in this one.
+    /// A page asked for a new window: give it a real one on top, so it can talk to the page that opened it.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if navigationAction.targetFrame == nil { webView.load(navigationAction.request) }
-        return nil
+        let p = WKWebView(frame: .zero, configuration: configuration)
+        p.customUserAgent = Self.safari
+        p.allowsBackForwardNavigationGestures = true
+        p.navigationDelegate = self
+        p.uiDelegate = self
+        popup = p
+        return p
+    }
+
+    /// The pop-up closed itself (sign-in done).
+    func webViewDidClose(_ webView: WKWebView) {
+        if webView === popup { closePopup() }
     }
 }
 
 private struct WebBox: UIViewRepresentable {
-    let model: WebModel
-    func makeUIView(context: Context) -> WKWebView { model.view }
+    let view: WKWebView
+    func makeUIView(context: Context) -> WKWebView { view }
     func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
@@ -147,8 +171,8 @@ struct WebSheet: View {
                 Text(link.title.uppercased()).font(blockFont(18)).foregroundStyle(.white.opacity(0.7))
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 4)
-                tool("chevron.left", "Back", on: model?.canBack == true) { model?.view.goBack() }
-                tool("chevron.right", "Forward", on: model?.canForward == true) { model?.view.goForward() }
+                tool("chevron.left", "Back", on: model?.canBack == true || model?.popup != nil) { model?.back() }
+                tool("chevron.right", "Forward", on: model?.canForward == true && model?.popup == nil) { model?.view.goForward() }
                 tool("arrow.clockwise", "Reload", on: true) { model?.retry() }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
@@ -164,7 +188,8 @@ struct WebSheet: View {
             ZStack {
                 Brand.night
                 if let model {
-                    WebBox(model: model).opacity(model.failed ? 0 : 1)
+                    WebBox(view: model.view).opacity(model.failed ? 0 : 1)
+                    if let p = model.popup { WebBox(view: p).id(ObjectIdentifier(p)).background(Brand.night) }
                     if model.failed {
                         VStack(spacing: 12) {
                             Text("CAN'T LOAD THIS PAGE").font(blockFont(24)).foregroundStyle(.white)
