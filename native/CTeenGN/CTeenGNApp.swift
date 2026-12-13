@@ -6,6 +6,7 @@ import UserNotifications
 @main
 struct CTeenGNApp: App {
     @State private var store = Store()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
         Fonts.registerFonts()
@@ -87,7 +88,11 @@ struct RootTabs: View {
             }
         }
         .fullScreenCover(isPresented: Binding(get: { needsWelcome }, set: { _ in })) { WelcomeFlow() }
-        .task { await store.checkNotify() }
+        .task { await store.checkNotify(); store.startPush() }
+        .onChange(of: store.notifyAllowed) { _, _ in store.startPush() }
+        .onReceive(NotificationCenter.default.publisher(for: .gotPushAddress)) { n in
+            if let hex = n.object as? String { Task { await store.registerPush(apns: hex) } }
+        }
         .task(id: store.remindersKey) { await store.scheduleReminders() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             Task { await store.checkNotify() }
