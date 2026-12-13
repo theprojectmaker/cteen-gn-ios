@@ -22,7 +22,7 @@ struct CTeenGNApp: App {
                 .task {
                     guard ProcessInfo.processInfo.arguments.contains("-demoToast") else { return }
                     try? await Task.sleep(for: .seconds(1.5))
-                    store.flash("You're in", "Sunday Teen Minyan · Sun, Dec 13")
+                    store.flash("You're in", "Sun, Dec 13 · Sunday Teen Minyan")
                 }
                 #endif
         }
@@ -55,7 +55,7 @@ struct RootTabs: View {
             Tab(value: AppTab.chapter) { ChapterView().toolbarVisibility(.hidden, for: .tabBar) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { StampTabBar(tab: $tab) }
-        .toasts(lift: StampTabBar.height + 44)
+        .toasts(lift: StampTabBar.height - 2)
         .sheet(isPresented: $store.showAccount) { AccountSheet() }
         .onChange(of: tab) { _, t in if t == .feed { store.markFeedSeen() } }
     }

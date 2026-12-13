@@ -86,7 +86,7 @@ struct RSVPButton: View {
                 if on {
                     done += 1
                     asking = false
-                    store.flash("You're in", "\(occ.event.title) · \(occ.dayText.capitalized)")
+                    store.flash("You're in", "\(occ.dayText.capitalized) · \(occ.event.title)")
                 } else {
                     store.flash("You're off the list", occ.event.title, good: false)
                 }

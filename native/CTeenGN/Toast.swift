@@ -21,30 +21,64 @@ extension Store {
     }
 }
 
+/// A tick that draws itself.
+private struct Tick: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + r.width * 0.08, y: r.minY + r.height * 0.55))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.38, y: r.minY + r.height * 0.84))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.94, y: r.minY + r.height * 0.16))
+        return p
+    }
+}
+
 private struct ToastBar: View {
     let toast: Toast
-    @State private var landed = false
+    @State private var drawn = false
+    @State private var drained = false
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: toast.good ? "checkmark" : "minus")
-                .font(.system(size: 18, weight: .black))
-                .foregroundStyle(toast.good ? Brand.aqua : .white)
-                .frame(width: 42, height: 42)
-                .background(Brand.ink)
-                .scaleEffect(landed ? 1 : 0.7)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(toast.title.uppercased()).font(blockFont(26)).foregroundStyle(Brand.ink)
-                if !toast.detail.isEmpty {
-                    Text(toast.detail).font(.footnote.weight(.semibold)).foregroundStyle(Brand.ink.opacity(0.75)).lineLimit(1)
+        let mark = toast.good ? Brand.aqua : Color.white
+        HStack(spacing: 0) {
+            // The stamp: a solid block with the tick drawing itself in.
+            ZStack {
+                mark
+                if toast.good {
+                    Tick().trim(from: 0, to: drawn ? 1 : 0)
+                        .stroke(Brand.ink, style: StrokeStyle(lineWidth: 4, lineCap: .square, lineJoin: .miter))
+                        .frame(width: 20, height: 18)
+                } else {
+                    Rectangle().fill(Brand.ink).frame(width: drawn ? 18 : 0, height: 4)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(width: 50)
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(toast.title.uppercased()).font(blockFont(24)).foregroundStyle(.white)
+                    .lineLimit(1).layoutPriority(1)
+                if !toast.detail.isEmpty {
+                    Text(toast.detail).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.65))
+                        .lineLimit(1).truncationMode(.tail)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
         }
-        .padding(10)
-        .background(toast.good ? Brand.aqua : Color.white)
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+        .frame(height: 50)
+        .background(Brand.panel)
+        // A thin line that runs out as the bar's time runs out.
+        .overlay(alignment: .bottomLeading) {
+            GeometryReader { g in
+                Rectangle().fill(mark).frame(width: drained ? 0 : g.size.width, height: 2)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .padding(.leading, 50)
+        }
+        .overlay { Rectangle().strokeBorder(mark.opacity(0.55), lineWidth: 1) }
+        .shadow(color: .black.opacity(0.5), radius: 16, y: 6)
         .padding(.horizontal, 20)
-        .onAppear { withAnimation(.easeOut(duration: 0.3).delay(0.12)) { landed = true } }
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.32).delay(0.18)) { drawn = true }
+            withAnimation(.linear(duration: 2.2).delay(0.2)) { drained = true }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isStaticText)
     }
