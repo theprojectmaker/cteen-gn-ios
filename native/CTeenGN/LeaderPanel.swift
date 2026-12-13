@@ -180,11 +180,15 @@ struct LeaderPanel: View {
                 group("What's in the app") {
                     tile("Events and calendar", "calendar", "\(leader.list("events").count) events") { ItemList(kind: .events) }
                     tile("Feed", "newspaper.fill", "\(leader.list("posts").count) posts") { ItemList(kind: .posts) }
+                    tile("Minyan times", "clock.fill", "On the Chapter tab. Paste a schedule to fill them in") { MinyanEditor() }
+                    tile("Challenges", "trophy.fill", challengeLine) { ChallengeList() }
+                    tile("Challenge photos", "photo.on.rectangle.angled", "Check or hide this week's check-ins") { PhotoReview() }
                 }
                 group("People") {
                     tile("Sign-up lists", "list.bullet.clipboard.fill", "Who is coming to each event") { SignupsView() }
                     tile("Questions", "questionmark.bubble.fill", "What teens asked the rabbi") { InboxView() }
                     tile("Everyone in the app", "person.3.fill", leader.owner ? "And who is a leader" : "Who signed up") { PeopleView() }
+                    CommentAlertsRow()
                 }
 
                 if leader.usesPasscode {
@@ -209,6 +213,12 @@ struct LeaderPanel: View {
         let a = leader.doc["alert"] as? J ?? [:]
         if a["on"] as? Bool == true, let t = a["title"] as? String, !t.isEmpty { return "Up now: \(t)" }
         return "A strip at the top of Home, for right now"
+    }
+
+    private var challengeLine: String {
+        let all = leader.list("challenges")
+        let on = all.filter { $0["active"] as? Bool != false }.count
+        return all.isEmpty ? "None right now" : "\(on) on, \(all.count - on) off"
     }
 
     private var popupLine: String {
@@ -250,7 +260,7 @@ struct LeaderPanel: View {
 // MARK: - Shared pieces
 
 /// A page inside the panel.
-private struct LPage<C: View>: View {
+struct LPage<C: View>: View {
     let title: String
     @ViewBuilder let content: () -> C
     var body: some View {
@@ -267,7 +277,7 @@ private struct LPage<C: View>: View {
     }
 }
 
-private struct LField: View {
+struct LField: View {
     let label: String
     @Binding var text: String
     var limit = 80
@@ -297,7 +307,7 @@ private struct LField: View {
     }
 }
 
-private struct LToggle: View {
+struct LToggle: View {
     let label: String
     var sub = ""
     @Binding var on: Bool
@@ -314,7 +324,7 @@ private struct LToggle: View {
     }
 }
 
-private struct LChips: View {
+struct LChips: View {
     let label: String
     let options: [(title: String, value: String)]
     @Binding var value: String
@@ -341,7 +351,7 @@ private struct LChips: View {
     }
 }
 
-private struct LSend: View {
+struct LSend: View {
     let title: String
     var busy = false
     var off = false
@@ -362,7 +372,7 @@ private struct LSend: View {
     }
 }
 
-private struct LProblem: View {
+struct LProblem: View {
     let text: String?
     var body: some View {
         if let text {
@@ -371,7 +381,7 @@ private struct LProblem: View {
     }
 }
 
-private struct LNote: View {
+struct LNote: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
@@ -380,7 +390,7 @@ private struct LNote: View {
 }
 
 /// "Tapping it opens": nothing, or one of the chapter's events.
-private struct TargetPicker: View {
+struct TargetPicker: View {
     @Binding var eventId: String
     var label = "Tapping it opens"
     var body: some View {
@@ -409,7 +419,7 @@ private struct TargetPicker: View {
 }
 
 /// One uploaded picture with a way to change or remove it.
-private struct PhotoField: View {
+struct PhotoField: View {
     let label: String
     @Binding var url: String
     @State private var pick: PhotosPickerItem?
@@ -790,6 +800,14 @@ private struct EventEditor: View {
             if managed {
                 LNote("This event is set in the app's code, so it can't be changed here. Ask Solomon.")
             }
+            if isNew {
+                AIHelper(kind: .event) { r in
+                    for k in ["title", "time", "place", "about", "who", "price"] {
+                        if let v = r[k] as? String, !v.isEmpty { e[k] = v }
+                    }
+                    if let d = When.day(r["date"] as? String) { start = d; end = d }
+                }
+            }
             LField(label: "Name", text: $e.str("title"), limit: 80)
             day("Date", $start)
             LToggle(label: "More than one day", on: $manyDays)
@@ -903,6 +921,13 @@ private struct PostEditor: View {
     var body: some View {
         let isNew = item == nil
         LPage(title: isNew ? "New post" : "Edit post") {
+            if isNew {
+                AIHelper(kind: .post) { r in
+                    if let t = r["title"] as? String { p["title"] = t }
+                    if let b = r["body"] as? String { p["body"] = b }
+                    if let k = r["kind"] as? String { kind = k }
+                }
+            }
             LField(label: "Headline", text: $p.str("title"), limit: 120)
             LField(label: "Words", text: $p.str("body"), limit: 1500, tall: true)
             LChips(label: "Kind", options: ["News", "Events", "Photos", "Rewards", "Food"].map { (title: $0, value: $0) }, value: $kind)

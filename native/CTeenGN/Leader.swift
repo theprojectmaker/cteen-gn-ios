@@ -175,6 +175,10 @@ final class Leader {
         case "admin/media": return ["url": "https://cteen-gn.pages.dev/api/media/demo"]
         case "admin/push": return ["push": ["phones": 0, "sent": 0]]
         case "admin/alert": return ["content": doc]
+        case "admin/photos": return ["photos": [] as [J]]
+        case "admin/minyan-from-text": return ["minyan": doc["minyan"] ?? [:]]
+        case "admin/ai-draft": return ["title": "Practice headline", "body": "Practice mode: the AI's words would appear here.", "kind": "News"]
+        case "admin/ai-event": return ["title": "Practice event", "about": "Practice mode: the AI's plan would appear here."]
         default: return ["ok": true, "owner": true]
         }
     }

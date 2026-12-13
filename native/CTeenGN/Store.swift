@@ -253,8 +253,9 @@ final class Store {
     /// A minyan time as typed, or worked out from this week's Shabbat times ("@candles", "@havdalah+10").
     func minyanTime(_ raw: String?) -> String? {
         guard let raw = raw?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
-        guard raw.hasPrefix("@") else { return raw }
-        let parts = raw.dropFirst().split(separator: "+")
+        let code = MinyanWords.code(raw)
+        guard code.hasPrefix("@") else { return raw }
+        let parts = code.dropFirst().split(separator: "+")
         let base = parts.first.map(String.init) ?? ""
         let add = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
         guard let from = base == "candles" ? shabbat?.candles : base == "havdalah" ? shabbat?.havdalah : nil,
