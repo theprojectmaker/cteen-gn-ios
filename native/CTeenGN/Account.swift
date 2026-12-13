@@ -140,7 +140,55 @@ struct ProfileFields: View {
     }
 }
 
-/// First name and grade. Nothing else is asked for.
+/// The rest of the sign-up, same as the Expo app: age, and boy or girl.
+struct ProfileExtras: View {
+    @Binding var age: Int?
+    @Binding var gender: String
+
+    static func ready(_ age: Int?, _ gender: String) -> Bool { age != nil && !gender.isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("AGE").font(blockFont(15)).foregroundStyle(Brand.aqua)
+                HStack(spacing: 6) {
+                    ForEach(Me.ages, id: \.self) { a in
+                        let on = age == a
+                        Button { age = a } label: {
+                            Text(a == 18 ? "18+" : "\(a)").font(blockFont(18))
+                                .foregroundStyle(on ? Brand.ink : .white.opacity(0.75))
+                                .frame(maxWidth: .infinity).frame(height: 44)
+                                .background(on ? Brand.aqua : Brand.panel)
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel(a == 18 ? "18 or older" : "\(a) years old")
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .sensoryFeedback(.selection, trigger: age)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("I'M A").font(blockFont(15)).foregroundStyle(Brand.aqua)
+                HStack(spacing: 8) {
+                    ForEach(["boy", "girl"], id: \.self) { g in
+                        let on = gender == g
+                        Button { gender = g } label: {
+                            Text(g.uppercased()).font(blockFont(20))
+                                .foregroundStyle(on ? Brand.ink : .white.opacity(0.75))
+                                .frame(maxWidth: .infinity).frame(height: 46)
+                                .background(on ? Brand.aqua : Brand.panel)
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .sensoryFeedback(.selection, trigger: gender)
+            }
+        }
+    }
+}
+
+/// Your profile: first name, grade, age, and boy or girl.
 struct AboutYouSheet: View {
     var title = "About you"
     var button = "Save"
@@ -149,6 +197,8 @@ struct AboutYouSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var grade = ""
+    @State private var age: Int?
+    @State private var gender = ""
 
     var body: some View {
         let ready = name.trimmingCharacters(in: .whitespaces).count >= 2 && !grade.isEmpty
@@ -156,12 +206,13 @@ struct AboutYouSheet: View {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title.uppercased()).font(blockFont(34)).foregroundStyle(.white)
-                    Text("The rabbi sees your first name and grade on the sign-up list. That's all we ask for.")
+                    Text("The rabbi sees your first name and grade on the sign-up list. Age and boy or girl help him plan the right events.")
                         .font(.subheadline).foregroundStyle(.white.opacity(0.65))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.trailing, 44)
                 ProfileFields(name: $name, grade: $grade)
+                ProfileExtras(age: $age, gender: $gender)
             }
             .padding(20)
             .padding(.top, 14)
@@ -172,6 +223,9 @@ struct AboutYouSheet: View {
             SheetButton(title: button) {
                 store.me.name = name.trimmingCharacters(in: .whitespaces)
                 store.me.grade = grade
+                store.me.age = age
+                store.me.gender = gender
+                Task { await store.syncProfile() }
                 dismiss()
                 then()
             }
@@ -181,8 +235,8 @@ struct AboutYouSheet: View {
             .background(Brand.night)
         }
         .overlay(alignment: .topTrailing) { CloseButton { dismiss() } }
-        .onAppear { name = store.me.name; grade = store.me.grade }
-        .presentationDetents([.medium, .large])
+        .onAppear { name = store.me.name; grade = store.me.grade; age = store.me.age; gender = store.me.gender ?? "" }
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(Brand.night)
     }
@@ -212,7 +266,7 @@ struct AccountSheet: View {
                             .frame(width: 56, height: 56).background(Brand.aqua)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(me.hasProfile ? me.name.uppercased() : "NOT SET UP YET").font(blockFont(24)).foregroundStyle(.white)
-                            Text(me.hasProfile ? "\(me.grade)th grade" : "Add your first name and grade to sign up for events.")
+                            Text(me.hasProfile ? me.about : "Add your first name and grade to sign up for events.")
                                 .font(.subheadline).foregroundStyle(.white.opacity(0.65))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -259,13 +313,26 @@ struct AccountSheet: View {
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
+                    SectionLabel("CTeen website", Brand.aqua)
+                    WebsiteCard()
+                    if store.me.portalIn == true {
+                        Button { Task { await store.forgetWebsite() } } label: {
+                            Text("SIGN OUT OF THE WEBSITE").font(blockFont(16)).foregroundStyle(.white.opacity(0.7))
+                                .padding(.horizontal, 14).frame(height: 36)
+                                .overlay(Rectangle().strokeBorder(.white.opacity(0.25), lineWidth: 2))
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
                     SectionLabel("Notifications", Brand.aqua)
                     NotifyCard()
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
                     SectionLabel("Your data", .white.opacity(0.5))
-                    Text("Your name and grade stay on this phone. They go to the chapter only on the sign-up lists you join.")
+                    Text("Your profile stays on this phone. It goes to the chapter only on the sign-up lists and challenges you join. Your CTeen website login is kept by the website's own cookies on this phone.")
                         .font(.footnote).foregroundStyle(.white.opacity(0.55))
                         .fixedSize(horizontal: false, vertical: true)
                     Button { askDelete = true } label: {
@@ -296,13 +363,14 @@ struct AccountSheet: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This takes you off every sign-up list and forgets your name and grade on this phone. It can't be undone.")
+            Text("This takes you off every sign-up list, forgets your profile on this phone and signs you out of the CTeen website. It can't be undone.")
         }
         .alert("That didn't work", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(problem ?? "")
         }
+        .inAppLinks()
         .presentationDragIndicator(.visible)
         .presentationBackground(Brand.night)
     }

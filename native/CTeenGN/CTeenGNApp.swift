@@ -70,6 +70,7 @@ struct RootTabs: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { StampTabBar(tab: $tab) }
         .toasts(lift: StampTabBar.height - 2)
+        .inAppLinks()
         .sheet(isPresented: $store.showAccount) { AccountSheet() }
         .sheet(item: $noteEvent) { EventSheet(occ: $0) }
         .fullScreenCover(item: $noteChallenge) { ChallengeSheet(challenge: $0) }

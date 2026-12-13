@@ -44,12 +44,27 @@ extension Store {
     /// Makes the account the photo wall needs (first name and grade), once.
     private func ensureAccount() async throws {
         if me.accountId != nil, me.token != nil { return }
-        let r = try await post("account", ["name": me.name, "grade": me.grade])
+        let r = try await post("account", profileBody)
         guard let id = (r["account"] as? [String: Any])?["id"] as? String, let token = r["token"] as? String else {
             throw ServerError(message: "Something went wrong. Try again.")
         }
         me.accountId = id
         me.token = token
+    }
+
+    private var profileBody: [String: Any] {
+        var b: [String: Any] = ["name": me.name, "grade": me.grade]
+        if let a = me.age { b["age"] = a }
+        if let g = me.gender, !g.isEmpty { b["gender"] = g }
+        return b
+    }
+
+    /// After editing the profile: if the chapter server already has an account for this phone, update it too.
+    func syncProfile() async {
+        guard let id = me.accountId, let token = me.token else { return }
+        var b = profileBody
+        b["id"] = id; b["token"] = token
+        _ = try? await post("account", b)
     }
 
     func isJoined(_ id: String) -> Bool { me.joined?.contains(id) == true }

@@ -7,6 +7,8 @@ struct WelcomeFlow: View {
     @State private var step = 0
     @State private var name = ""
     @State private var grade = ""
+    @State private var age: Int?
+    @State private var gender = ""
     @State private var asking = false
 
     var body: some View {
@@ -60,17 +62,26 @@ struct WelcomeFlow: View {
     }
 
     private var aboutYou: some View {
-        let ready = ProfileFields.ready(name, grade)
+        let ready = ProfileFields.ready(name, grade) && ProfileExtras.ready(age, gender)
         return VStack(alignment: .leading, spacing: 0) {
-            Text("WHO ARE YOU?").font(blockFont(44)).foregroundStyle(.white).padding(.top, 36)
-            Text("Your first name and grade. The rabbi sees them on a list when you sign up for something. That's all we ask for.")
-                .font(.subheadline).foregroundStyle(.white.opacity(0.65)).padding(.top, 6)
-                .fixedSize(horizontal: false, vertical: true)
-            ProfileFields(name: $name, grade: $grade).padding(.top, 26)
-            Spacer()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("WHO ARE YOU?").font(blockFont(44)).foregroundStyle(.white).padding(.top, 28)
+                    Text("The rabbi sees your first name and grade on a list when you sign up for something. Age and boy or girl help him plan the right events.")
+                        .font(.subheadline).foregroundStyle(.white.opacity(0.65)).padding(.top, 6)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ProfileFields(name: $name, grade: $grade).padding(.top, 22)
+                    ProfileExtras(age: $age, gender: $gender).padding(.top, 14)
+                }
+                .padding(.bottom, 12)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             SheetButton(title: "Continue", icon: "arrow.right") {
                 store.me.name = name.trimmingCharacters(in: .whitespaces)
                 store.me.grade = grade
+                store.me.age = age
+                store.me.gender = gender
                 next()
             }
             .disabled(!ready).opacity(ready ? 1 : 0.35)

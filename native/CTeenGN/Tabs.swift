@@ -306,6 +306,10 @@ struct ChapterView: View {
                             .padding(.horizontal, 20)
                         }
                     }
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionTitle("CTeen website", color: Brand.aqua)
+                        WebsiteCard().padding(.horizontal, 20)
+                    }
                     if !about.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             SectionTitle("About us", color: Brand.aqua)

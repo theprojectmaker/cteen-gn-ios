@@ -188,6 +188,7 @@ final class Store {
             blank.welcomed = true
             blank.remindersOff = me.remindersOff
             me = blank
+            await forgetWebsite()
             await loadCounts()
             return nil
         } catch let e as ServerError {
@@ -290,6 +291,20 @@ struct Me: Codable, Equatable {
     var welcomed: Bool?
     /// Reminders turned off in the app (iPhone may still allow them).
     var remindersOff: Bool?
+    /// Asked at sign-up, same as the Expo app: how old, and boy or girl ("boy" / "girl").
+    var age: Int?
+    var gender: String?
+    /// Signed in to the CTeen website inside the app.
+    var portalIn: Bool?
+
+    static let ages = [12, 13, 14, 15, 16, 17, 18]
+    /// "10th grade · 15 · Boy"
+    var about: String {
+        var parts = ["\(grade)th grade"]
+        if let age { parts.append(age >= 18 ? "18+" : "\(age)") }
+        if let g = gender, !g.isEmpty { parts.append(g.capitalized) }
+        return parts.joined(separator: " · ")
+    }
 
     static let grades = ["8", "9", "10", "11", "12"]
     private static let key = "cteengn.native.me"
