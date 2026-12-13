@@ -134,7 +134,8 @@ struct ChallengeSheet: View {
 
     @State private var wall: Wall?
     @State private var wallError: String?
-    @State private var day = When.iso(When.startOfToday())
+    @State private var day = When.iso(ChallengeSheet.lastWrapDay())
+    @State private var showRules = false
     @State private var busy = false
     @State private var problem: String?
     @State private var name = ""
@@ -147,6 +148,14 @@ struct ChallengeSheet: View {
 
     private var joined: Bool { store.isJoined(challenge.id) }
     private var today: String { When.iso(When.startOfToday()) }
+    /// No tefillin on Shabbat, so Saturdays have no photos and no wall.
+    private static func isShabbat(_ d: Date) -> Bool { When.cal.component(.weekday, from: d) == 7 }
+    private var shabbatToday: Bool { challenge.id == "tefillin" && Self.isShabbat(When.startOfToday()) }
+    /// Today, or Friday when today is Shabbat.
+    private static func lastWrapDay() -> Date {
+        let t = When.startOfToday()
+        return isShabbat(t) ? When.cal.date(byAdding: .day, value: -1, to: t)! : t
+    }
 
     var body: some View {
         ScrollView {
@@ -157,9 +166,25 @@ struct ChallengeSheet: View {
                     checkInBlock
                     wallBlock
                 }
-                prize
-                if let a = challenge.about, !a.isEmpty {
-                    Text(a).font(.body).foregroundStyle(.white.opacity(0.8)).lineSpacing(3)
+                if joined {
+                    // Already in: the prize and rules fold away so the page is just today, the wall and progress.
+                    Button { withAnimation(.snappy(duration: 0.25)) { showRules.toggle() } } label: {
+                        HStack {
+                            Text("PRIZE AND RULES").font(blockFont(18)).foregroundStyle(.white.opacity(0.75))
+                            Spacer()
+                            Image(systemName: "chevron.down").font(.system(size: 13, weight: .heavy))
+                                .foregroundStyle(.white.opacity(0.5)).rotationEffect(.degrees(showRules ? 180 : 0))
+                        }
+                        .padding(.horizontal, 14).frame(height: 46)
+                        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(PressStyle())
+                }
+                if !joined || showRules {
+                    prize
+                    if let a = challenge.about, !a.isEmpty {
+                        Text(a).font(.body).foregroundStyle(.white.opacity(0.8)).lineSpacing(3)
+                    }
                 }
                 if !joined && !store.me.hasProfile {
                     // The name form sits on the page itself, so joining needs no second pop-up.
@@ -297,25 +322,34 @@ struct ChallengeSheet: View {
         }
     }
 
+    /// One panel: how far along, as a number and a bar, with streak and misses as a single quiet line.
     private var stats: some View {
         let me = wall?.me
-        return HStack(spacing: 8) {
-            stat(me.map { "\($0.streak)" } ?? "–", "Streak", Brand.orange)
-            stat(me.map { "\($0.count)/\($0.goal)" } ?? "–", challenge.every == "week" ? "Weeks" : "Days", Brand.aqua)
-            stat(me.map { "\($0.strikes)/3" } ?? "–", "Missed", .white.opacity(0.7))
+        let goal = max(1, me?.goal ?? 30)
+        let count = me?.count ?? 0
+        let unit = challenge.every == "week" ? "WEEKS" : "DAYS"
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(me == nil ? "–" : "\(count)").font(blockFont(52).monospacedDigit()).foregroundStyle(.white)
+                Text("OF \(goal) \(unit)").font(blockFont(20)).foregroundStyle(Brand.aqua)
+                Spacer(minLength: 0)
+            }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(.white.opacity(0.1))
+                    Rectangle().fill(Brand.aqua).frame(width: g.size.width * min(1, CGFloat(count) / CGFloat(goal)))
+                }
+            }
+            .frame(height: 8)
+            if let me {
+                let left = max(0, 3 - me.strikes)
+                Text("Streak \(me.streak)  ·  \(left) \(left == 1 ? "miss" : "misses") left")
+                    .font(.subheadline).foregroundStyle(.white.opacity(0.65))
+            }
         }
-    }
-
-    private func stat(_ value: String, _ label: String, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(blockFont(34).monospacedDigit()).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-            Text(label.uppercased()).font(blockFont(14)).foregroundStyle(color)
-        }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Brand.panel)
-        .overlay(alignment: .top) { Rectangle().fill(color).frame(height: 3) }
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
         .accessibilityElement(children: .combine)
     }
 
@@ -323,6 +357,8 @@ struct ChallengeSheet: View {
         if let me = wall?.me {
             if me.out {
                 note("YOU'RE OUT", "You missed 3 days. Talk to Rabbi Zevy.", Brand.orange)
+            } else if shabbatToday {
+                note("SHABBAT", "No tefillin and no photos today. It doesn't count as a miss. See you Sunday.", Brand.aqua, icon: "moon.stars.fill")
             } else if me.done {
                 note(challenge.every == "week" ? "DONE THIS WEEK" : "DONE TODAY", "Your photo is on the wall. See you next time.", Brand.aqua)
             } else {
@@ -342,9 +378,9 @@ struct ChallengeSheet: View {
         }
     }
 
-    private func note(_ title: String, _ text: String, _ color: Color) -> some View {
+    private func note(_ title: String, _ text: String, _ color: Color, icon: String? = nil) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: color == Brand.aqua ? "checkmark" : "xmark")
+            Image(systemName: icon ?? (color == Brand.aqua ? "checkmark" : "xmark"))
                 .font(.system(size: 16, weight: .black)).foregroundStyle(Brand.ink)
                 .frame(width: 40, height: 40).background(color)
             VStack(alignment: .leading, spacing: 2) {
@@ -369,8 +405,11 @@ struct ChallengeSheet: View {
             }
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
-                    ForEach(0..<7, id: \.self) { back in
-                        let d = When.cal.date(byAdding: .day, value: -back, to: When.startOfToday())!
+                    // The last week, without Shabbat (no photos that day).
+                    let days = (0..<8).map { When.cal.date(byAdding: .day, value: -$0, to: When.startOfToday())! }
+                        .filter { challenge.id != "tefillin" || !Self.isShabbat($0) }
+                    ForEach(days, id: \.self) { d in
+                        let back = When.cal.dateComponents([.day], from: d, to: When.startOfToday()).day ?? 0
                         let iso = When.iso(d)
                         let on = iso == day
                         Button { day = iso } label: {
@@ -398,14 +437,6 @@ struct ChallengeSheet: View {
                             Button { open = p } label: { WallTile(post: p) }.buttonStyle(PressStyle())
                         }
                     }
-                }
-                if !w.waiting.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("STILL TO GO · \(w.waiting.count)").font(blockFont(14)).foregroundStyle(.white.opacity(0.5))
-                        Text(w.waiting.map { $0.mine ? "\($0.name) (you)" : $0.name }.joined(separator: " · "))
-                            .font(.subheadline).foregroundStyle(.white.opacity(0.65))
-                    }
-                    .padding(.top, 4)
                 }
             } else if let wallError {
                 Text(wallError).font(.subheadline).foregroundStyle(.white.opacity(0.65))
