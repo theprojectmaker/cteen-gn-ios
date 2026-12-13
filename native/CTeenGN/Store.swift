@@ -26,6 +26,7 @@ final class Store {
     var toast: Toast?
     /// Set to jump to another tab (a "See all" on Home).
     var goTo: AppTab?
+    var showNotes = false
 
     func load() async {
         loading = true
@@ -278,6 +279,8 @@ struct Me: Codable, Equatable {
     var token: String?
     /// Challenges joined.
     var joined: Set<String>?
+    /// Notifications already looked at.
+    var seenNotes: Set<String>?
 
     static let grades = ["8", "9", "10", "11", "12"]
     private static let key = "cteengn.native.me"

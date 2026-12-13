@@ -126,6 +126,7 @@ private struct Wordmark: View {
 /// Clear at the top of the page; once you scroll it turns solid with an orange rule underneath.
 struct TopBar: View {
     var scrolled: Bool
+    var openChallenge: (Challenge) -> Void = { _ in }
     @Environment(Store.self) private var store
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
@@ -142,6 +143,38 @@ struct TopBar: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("CTeen Great Neck")
             Spacer()
+            HStack(spacing: 8) {
+            // Whatever is live right now (the Tefillin Challenge), one tap away.
+            ForEach(store.content.challenges.filter { $0.active == true }.prefix(2)) { c in
+                Button { openChallenge(c) } label: {
+                    Group {
+                        if c.id == "tefillin" { ChallengeArt(kind: .tefillin, color: Brand.aqua).frame(width: 24, height: 24) }
+                        else { Image(systemName: "trophy.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Brand.aqua) }
+                    }
+                    .frame(width: 36, height: 36)
+                    .background(Brand.panel)
+                    .overlay { Rectangle().strokeBorder(Brand.aqua.opacity(0.6), lineWidth: 1) }
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(c.title)
+            }
+            Button { store.showNotes = true } label: {
+                Image(systemName: "bell.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(Brand.panel)
+                    .overlay(alignment: .topTrailing) {
+                        let n = store.unseenNotes
+                        if n > 0 {
+                            Text("\(min(n, 9))").font(blockFont(12)).foregroundStyle(Brand.ink)
+                                .frame(width: 16, height: 16).background(Brand.orange, ignoresSafeAreaEdges: [])
+                                .offset(x: 5, y: -5)
+                        }
+                    }
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(store.unseenNotes > 0 ? "Notifications, \(store.unseenNotes) new" : "Notifications")
             Button { store.showAccount = true } label: {
                 Image(systemName: "person.fill")
                     .font(.system(size: 16, weight: .bold))
@@ -151,6 +184,7 @@ struct TopBar: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel("Account")
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 2)
@@ -182,7 +216,7 @@ struct HomeView: View {
         NavigationStack {
             GeometryReader { screen in
             ScrollView {
-                VStack(alignment: .leading, spacing: 34) {
+                VStack(alignment: .leading, spacing: 44) {
                     let events = Array(store.upcoming.prefix(3))
                     let alert = store.liveAlert
                     if let alert { AlertBanner(alert: alert).padding(.bottom, -28) }
@@ -194,8 +228,6 @@ struct HomeView: View {
                         upNext(events, L, cardHeight: max(420, screen.size.height - 38 - StampTabBar.height - (alert == nil ? 0 : 84)))
                     }
                     if let sh = store.shabbat { shabbat(sh, L) }
-                    goingOn(L)
-                    if !events.isEmpty { thisWeek }
                     if !store.latestPosts.isEmpty { fromRabbi(store.latestPosts) }
                     signOff
                 }
@@ -208,7 +240,7 @@ struct HomeView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 8 } action: { _, v in
                 withAnimation(.easeOut(duration: 0.2)) { scrolled = v }
             }
-            .safeAreaInset(edge: .top, spacing: 0) { TopBar(scrolled: scrolled) }
+            .safeAreaInset(edge: .top, spacing: 0) { TopBar(scrolled: scrolled) { openChallenge = $0 } }
             .toolbarVisibility(.hidden, for: .navigationBar)
             .refreshable { await store.load() }
         }
@@ -217,6 +249,20 @@ struct HomeView: View {
             EventSheet(occ: o)
         }
         .sheet(item: $openPost) { PostSheet(post: $0) }
+        .fullScreenCover(isPresented: Bindable(store).showNotes) {
+            NotesPage { go in
+                store.showNotes = false
+                // Let the page close before the next one opens.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                    switch go {
+                    case .feed: store.goTo = .feed
+                    case .event(let o): openEvent = o
+                    case .challenge(let c): openChallenge = c
+                    case .nothing: break
+                    }
+                }
+            }
+        }
         .fullScreenCover(item: $openChallenge) { ch in
             ChallengeSheet(challenge: ch)
         }
@@ -403,50 +449,6 @@ struct HomeView: View {
             }
         }
     }
-
-    // MARK: 3. Going on now
-
-    @ViewBuilder private func goingOn(_ L: Look) -> some View {
-        let c = store.mainChallenge
-        if c != nil || store.showShareLight {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionTitle("Going on now", color: Brand.aqua)
-                if let c, store.showShareLight {
-                    // Two things on: side by side, so neither takes a whole screen.
-                    HStack(alignment: .top, spacing: 10) {
-                        ChallengeTile(art: c.id == "tefillin" ? .tefillin : .menorah, color: Brand.aqua,
-                                      eyebrow: "Challenge", title: c.shortTitle,
-                                      line: c.prize.map { "Win a \($0.main.prefix(1).lowercased() + $0.main.dropFirst())" }
-                                          ?? "\(c.goal ?? 30) days in a row",
-                                      button: store.isJoined(c.id) ? "Check in" : "Join") { openChallenge = c }
-                        ChallengeTile(art: .menorah, color: Brand.orange,
-                                      eyebrow: "Chanukah contest", title: "Share the Light",
-                                      line: "Light, give menorahs, win prizes",
-                                      button: "Join") { openURL(Store.shareLightURL) }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, L.margin)
-                } else {
-                VStack(spacing: L.kind == .poster ? 0 : 12) {
-                    if let c {
-                        ChallengeBanner(art: c.id == "tefillin" ? .tefillin : .menorah, color: Brand.aqua,
-                                        eyebrow: "Challenge", title: c.shortTitle,
-                                        line: c.prize.map { "Win a \($0.main.prefix(1).lowercased() + $0.main.dropFirst())" }
-                                            ?? "\(c.goal ?? 30) days in a row",
-                                        button: store.isJoined(c.id) ? "Check in" : "Join") { openChallenge = c }
-                    }
-                    if store.showShareLight {
-                        ChallengeBanner(art: .menorah, color: Brand.orange,
-                                        eyebrow: "Chanukah contest", title: "Share the Light",
-                                        line: "Light, give menorahs, win prizes",
-                                        button: "Join") { openURL(Store.shareLightURL) }
-                    }
-                }
-                .padding(.horizontal, L.margin)
-                }
-            }
-        }
-    }
 }
 
 // MARK: - More sections (Stamp look)
@@ -468,28 +470,6 @@ extension HomeView {
             .contentMargins(.horizontal, 20, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
-        }
-    }
-
-    /// The next seven days: tap a day to see what is on.
-    var thisWeek: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "This week", color: Brand.aqua, link: "Calendar") { store.goTo = .calendar }
-            WeekStrip { openEvent = $0 }
-        }
-    }
-
-    /// Weekly events: a stamped day block, the name, and when.
-    func everyWeek(_ list: [Occurrence]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Every week", color: Brand.aqua)
-            VStack(spacing: 10) {
-                ForEach(list) { o in
-                    Button { openEvent = o } label: { WeeklyRow(occ: o) }
-                        .buttonStyle(PressStyle())
-                }
-            }
-            .padding(.horizontal, 20)
         }
     }
 
