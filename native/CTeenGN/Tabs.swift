@@ -93,25 +93,48 @@ struct EventsView: View {
     var body: some View {
         let all = store.upcoming
         let hasBoth = all.contains { $0.event.scope == "intl" } && all.contains { $0.event.scope != "intl" }
-        let list = all.filter { scope == "all" || (scope == "intl") == ($0.event.scope == "intl") }
+        let mine = all.filter(store.isGoing)
+        let shown = scope == "mine" && mine.isEmpty ? "all" : scope
+        let list = all.filter { o in
+            switch shown {
+            case "mine": return store.isGoing(o)
+            case "intl": return o.event.scope == "intl"
+            case "gn": return o.event.scope != "intl"
+            default: return true
+            }
+        }
         StampPage(title: "Events") {
             if all.isEmpty {
                 EmptyState(loading: store.loading, failed: store.failed).frame(maxWidth: .infinity).padding(.top, 120)
             } else {
-                LazyVStack(alignment: .leading, spacing: 16) {
+                LazyVStack(alignment: .leading, spacing: 10) {
                     if let c = store.portalContest, c.live {
-                        ContestCard(contest: c).padding(.horizontal, 20)
+                        ContestCard(contest: c).padding(.horizontal, 20).padding(.bottom, 6)
                     }
-                    if hasBoth {
-                        HStack(spacing: 8) {
-                            chip("All", "all"); chip("Great Neck", "gn"); chip("International", "intl")
+                    if hasBoth || !mine.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 8) {
+                                chip("All", "all", all.count, shown)
+                                if !mine.isEmpty { chip("Going", "mine", mine.count, shown) }
+                                if hasBoth {
+                                    chip("Great Neck", "gn", all.count { $0.event.scope != "intl" }, shown)
+                                    chip("International", "intl", all.count { $0.event.scope == "intl" }, shown)
+                                }
+                            }
+                            .padding(.horizontal, 20)
                         }
-                        .padding(.horizontal, 20)
+                        .scrollIndicators(.hidden)
+                        .padding(.bottom, 6)
                     }
-                    ForEach(months(list), id: \.name) { m in
-                        SectionTitle(m.name, color: Brand.orange).padding(.top, 8)
+                    if let first = list.first {
+                        Button { openEvent = first } label: { NextUpCard(occ: first) }
+                            .buttonStyle(PressStyle())
+                            .padding(.horizontal, 20)
+                    }
+                    ForEach(months(Array(list.dropFirst())), id: \.name) { m in
+                        SectionTitle(m.name, color: Brand.orange).padding(.top, 14).padding(.bottom, 2)
                         ForEach(m.items) { o in
-                            Button { openEvent = o } label: { EventCard(occ: o) }
+                            Button { openEvent = o } label: { EventRow(occ: o) }
                                 .buttonStyle(PressStyle())
                                 .padding(.horizontal, 20)
                         }
@@ -122,15 +145,19 @@ struct EventsView: View {
         .sheet(item: $openEvent) { o in EventSheet(occ: o) }
     }
 
-    private func chip(_ title: String, _ value: String) -> some View {
-        let on = scope == value
+    private func chip(_ title: String, _ value: String, _ count: Int, _ shown: String) -> some View {
+        let on = shown == value
         return Button { withAnimation(.snappy) { scope = value } } label: {
-            Text(title.uppercased()).font(blockFont(16))
-                .foregroundStyle(on ? Brand.ink : .white.opacity(0.7))
-                .padding(.horizontal, 14).frame(height: 36)
-                .background(on ? Brand.aqua : Brand.panel)
+            HStack(spacing: 6) {
+                Text(title.uppercased()).font(blockFont(16))
+                Text("\(count)").font(blockFont(13)).opacity(on ? 0.6 : 0.5)
+            }
+            .foregroundStyle(on ? Brand.ink : .white.opacity(0.7))
+            .padding(.horizontal, 14).frame(height: 36)
+            .background(on ? Brand.aqua : Brand.panel)
         }
         .buttonStyle(PressStyle())
+        .accessibilityLabel("\(title), \(count)")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -149,58 +176,162 @@ struct EventsView: View {
     }
 }
 
-private struct EventCard: View {
-    let occ: Occurrence
-    @Environment(Store.self) private var store
+extension Occurrence {
+    /// "6:00 PM · JCC", for rows that already show the date.
+    var timePlaceLine: String {
+        var parts: [String] = []
+        if let c = clock { let p = When.clockParts(c); parts.append("\(p.time) \(p.ampm)") }
+        else if let t = event.time, !t.isEmpty { parts.append(t) }
+        if let p = event.place, !p.isEmpty { parts.append(p) }
+        return parts.joined(separator: " · ").uppercased()
+    }
+}
+
+/// Loads an event's picture once and hands it to the card.
+private struct EventArt<Content: View>: View {
+    let event: EventItem
+    @ViewBuilder let content: (UIImage?) -> Content
     @State private var image: UIImage?
     var body: some View {
+        content(image)
+            .task(id: event.id) {
+                if image == nil { image = Pictures.cached(event.picture) }
+                guard image == nil else { return }
+                let ui = await Pictures.load(event.picture)
+                withAnimation(.easeOut(duration: 0.25)) { image = ui }
+            }
+    }
+}
+
+/// The soonest event, big, at the top of the list.
+private struct NextUpCard: View {
+    let occ: Occurrence
+    @Environment(Store.self) private var store
+    var body: some View {
         let e = occ.event
-        VStack(alignment: .leading, spacing: 0) {
-            if let image, Pictures.isPoster(e.picture) || image.size.width / max(image.size.height, 1) < 0.95 {
-                // A flyer: shown whole, at its own shape.
-                Image(uiImage: image).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: .infinity)
-            } else {
-                Color.clear.frame(height: 170)
-                    .overlay {
-                        ZStack {
-                            Brand.panel.brightness(0.04)
-                            if let image { Image(uiImage: image).resizable().scaledToFill() }
-                        }
+        EventArt(event: e) { image in
+            Group {
+                if let image, Pictures.isPoster(e.picture) || image.size.width / max(image.size.height, 1) < 0.95 {
+                    // A flyer: shown whole beside the details, so it never fills the screen.
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(uiImage: image).resizable().aspectRatio(contentMode: .fit)
+                            .frame(width: 128)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                        details
                     }
-                    .clipped()
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                let tag = occ.tag(.now)
-                if !tag.isEmpty || e.scope == "intl" {
-                    HStack(spacing: 6) {
-                        if !tag.isEmpty { Stamp(text: tag, color: Brand.orange, size: 14) }
-                        if e.scope == "intl" { Stamp(text: "International", color: .white, size: 14) }
-                    }
-                }
-                if store.isGoing(occ) { Stamp(text: "You're in", color: Brand.aqua, size: 14) }
-                Text(e.title.uppercased()).font(blockFont(26)).foregroundStyle(.white)
-                    .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-                HStack(alignment: .firstTextBaseline) {
-                    Text(occ.whenWhereLine).font(blockFont(16)).foregroundStyle(Brand.aqua)
-                        .lineLimit(2).multilineTextAlignment(.leading)
-                    Spacer(minLength: 8)
-                    if let p = e.price, !p.isEmpty {
-                        Text(p.uppercased()).font(blockFont(16)).foregroundStyle(.white.opacity(0.6))
+                    .padding(14)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Color.clear.frame(height: 180)
+                            .overlay {
+                                ZStack {
+                                    Brand.panel.brightness(0.04)
+                                    if let image { Image(uiImage: image).resizable().scaledToFill() }
+                                }
+                            }
+                            .clipped()
+                        details.padding(14)
                     }
                 }
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.panel)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(alignment: .top) { Brand.orange.frame(height: 3) }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var details: some View {
+        let e = occ.event
+        let tag = occ.tag(.now)
+        let going = store.isGoing(occ)
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 6) {
+                Stamp(text: tag.isEmpty ? "Next up" : tag, color: Brand.orange, size: 14)
+                if e.scope == "intl" { Stamp(text: "International", color: .white, size: 14) }
+            }
+            Text(e.title.uppercased()).font(blockFont(28)).foregroundStyle(.white)
+                .lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+            Text(occ.whenWhereLine).font(blockFont(16)).foregroundStyle(Brand.aqua)
+                .lineLimit(3).multilineTextAlignment(.leading)
+            if let p = e.price, !p.isEmpty {
+                Text(p.uppercased()).font(blockFont(15)).foregroundStyle(.white.opacity(0.6))
+            }
+            if e.showGoing == true, let n = store.goingCount[occ.rsvpKey], n > 0 {
+                Text("\(n) GOING").font(blockFont(15)).foregroundStyle(.white.opacity(0.6))
+            }
+            HStack(spacing: 6) {
+                if going {
+                    Stamp(text: "You're in", color: Brand.aqua, size: 14)
+                } else {
+                    Text(e.signsUpInApp ? "SIGN UP" : "DETAILS").font(blockFont(16))
+                    Image(systemName: "arrow.right").font(.system(size: 13, weight: .black))
+                }
+            }
+            .foregroundStyle(Brand.orange)
+            .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One event as a short row: the date on the left, what and where, a small picture.
+private struct EventRow: View {
+    let occ: Occurrence
+    @Environment(Store.self) private var store
+    var body: some View {
+        let e = occ.event
+        let tag = occ.tag(.now)
+        let going = store.isGoing(occ)
+        let manyDays = When.daysBetween(occ.start, occ.end) > 0
+        HStack(alignment: .center, spacing: 12) {
+            VStack(spacing: 0) {
+                Text(When.weekday(occ.start)).font(blockFont(13)).foregroundStyle(Brand.aqua)
+                Text("\(When.dayNumber(occ.start))").font(blockFont(30)).foregroundStyle(.white)
+                Text(manyDays ? "TO \(When.month(occ.end)) \(When.dayNumber(occ.end))" : When.month(occ.start))
+                    .font(blockFont(manyDays ? 11 : 13)).foregroundStyle(.white.opacity(0.55))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(width: 56)
+            Rectangle().fill(going ? Brand.aqua : .white.opacity(0.12)).frame(width: 2).padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: 4) {
+                if !tag.isEmpty || going || e.scope == "intl" {
+                    HStack(spacing: 5) {
+                        if going { Stamp(text: "You're in", color: Brand.aqua, size: 12) }
+                        if !tag.isEmpty { Stamp(text: tag, color: Brand.orange, size: 12) }
+                        if e.scope == "intl" { Stamp(text: "Intl", color: .white, size: 12) }
+                    }
+                }
+                Text(e.title.uppercased()).font(blockFont(20)).foregroundStyle(.white)
+                    .lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.leading)
+                let line = [occ.timePlaceLine, (e.price ?? "").uppercased()].filter { !$0.isEmpty }.joined(separator: " · ")
+                if !line.isEmpty {
+                    Text(line).font(blockFont(14)).foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(2).multilineTextAlignment(.leading)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if e.picture != nil {
+                EventArt(event: e) { image in
+                    Color.clear.frame(width: 68, height: 68)
+                        .overlay {
+                            ZStack {
+                                Brand.panel.brightness(0.05)
+                                if let image { Image(uiImage: image).resizable().scaledToFill() }
+                            }
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+                .accessibilityHidden(true)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Brand.panel)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .accessibilityElement(children: .combine)
-        .task(id: e.id) {
-            if image == nil { image = Pictures.cached(e.picture) }
-            guard image == nil else { return }
-            let ui = await Pictures.load(e.picture)
-            withAnimation(.easeOut(duration: 0.25)) { image = ui }
-        }
     }
 }
 
