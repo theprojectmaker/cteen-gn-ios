@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-13, Solomon (Mac): the native SwiftUI rebuild (`native/`, branch `mac`) was uploaded to TestFlight from the Mac as version 1.2.0 (build 200), under the same app ID as the Expo app, so it replaces it for testers. It needs iOS 26. On first launch it reads the Expo app's saved data (AsyncStorage `cteengn.v3`) so profiles, accounts, sign-ups and challenges carry over; that was tested on a made-up copy only, not on a real phone. Heads-up: Expo builds from `main` are still 1.1.0, lower than 1.2.0, and OTA updates do not reach the rebuild. `main` was not changed.
+
 - 2026-12-10 · Solomon (Mac) · Native SwiftUI preview of Home in `native/` (open native/CTeenGN.xcodeproj). Separate app (bundle id com.solyapps.cteengn.native), reads live /api/content and Hebcal, never writes; I'm in / Join only show a "preview" note. Other tabs are placeholders. Does not touch the Expo app or the build. On branch `mac`, not shipped.
 - 2026-12-07 · Solomon · Cleanup pass: header shows the chapter (no longer repeats the next event); Chapter tab lost its duplicate title block and the "Next at the Chabad house" card; Feed pins only today/tomorrow events; Events cards use "I'm in" (one tap) like Home; Inbox merges a message sent twice; Settings lost the duplicate "Edit profile" row; someone out of a challenge no longer sees Snap or reminders. No server change. Not tried on a real iPhone.
 - 2026-12-07 Solomon: Calendar shows holidays (orange dot, start and end times) and Shabbat start and end times, from Hebcal for 11024 (src/jewishDates.ts). App Store pass is now on main and the server is deployed.
