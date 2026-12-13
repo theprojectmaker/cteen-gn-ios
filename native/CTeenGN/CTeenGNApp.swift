@@ -21,6 +21,7 @@ struct CTeenGNApp: App {
                 .tint(Brand.aqua)
                 .task { await store.load() }
                 .task { await store.loadPortal() }
+                .task(id: store.me.accountId) { await Leader.shared.check(store.me) }
                 #if DEBUG
                 // `-demoToast` at launch shows the confirmation without signing anyone up (for checking the look).
                 .task {

@@ -347,6 +347,8 @@ struct AccountSheet: View {
                     .buttonStyle(PressStyle())
                     .disabled(deleting)
                 }
+
+                LeaderAccountRow()
             }
             .padding(20)
             .padding(.top, 14)

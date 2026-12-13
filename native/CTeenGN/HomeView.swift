@@ -158,6 +158,7 @@ struct TopBar: View {
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(c.title)
             }
+            LeaderButton()
             BellButton()
             Button { store.showAccount = true } label: {
                 Image(systemName: "person.fill")
