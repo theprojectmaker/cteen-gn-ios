@@ -43,7 +43,9 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate {
     /// Signed in to the CTeen portal (nil until a portal page has been looked at).
     var signedIn: Bool?
     /// A pop-up window the page opened (the portal's sign-in). It sits on top until it closes itself.
-    var popup: WKWebView?
+    /// Sign-in opens a window that opens another (Google's), so they stack; the last one is on top.
+    var popups: [WKWebView] = []
+    var popup: WKWebView? { popups.last }
     @ObservationIgnored private var watching: [NSKeyValueObservation] = []
 
     // Apple sign-in does not work inside an embedded browser, so that one button is hidden.
@@ -89,13 +91,14 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     func back() {
-        if let p = popup { if p.canGoBack { p.goBack() } else { closePopup() } } else { view.goBack() }
+        if let p = popup { if p.canGoBack { p.goBack() } else { close(p) } } else { view.goBack() }
     }
 
-    func closePopup() {
-        guard popup != nil else { return }
-        popup = nil
-        checkSession(after: 1.5)
+    func close(_ p: WKWebView) {
+        guard let i = popups.firstIndex(where: { $0 === p }) else { return }
+        // Windows opened from this one go with it.
+        popups.removeSubrange(i...)
+        if popups.isEmpty { checkSession(after: 1.5) }
     }
 
     private func checkSession(after seconds: Double = 0) {
@@ -132,13 +135,13 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate {
         p.allowsBackForwardNavigationGestures = true
         p.navigationDelegate = self
         p.uiDelegate = self
-        popup = p
+        popups.append(p)
         return p
     }
 
     /// The pop-up closed itself (sign-in done).
     func webViewDidClose(_ webView: WKWebView) {
-        if webView === popup { closePopup() }
+        close(webView)
     }
 }
 
@@ -189,7 +192,7 @@ struct WebSheet: View {
                 Brand.night
                 if let model {
                     WebBox(view: model.view).opacity(model.failed ? 0 : 1)
-                    if let p = model.popup { WebBox(view: p).id(ObjectIdentifier(p)).background(Brand.night) }
+                    ForEach(model.popups, id: \.self) { p in WebBox(view: p).background(Color.white) }
                     if model.failed {
                         VStack(spacing: 12) {
                             Text("CAN'T LOAD THIS PAGE").font(blockFont(24)).foregroundStyle(.white)
