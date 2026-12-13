@@ -91,12 +91,17 @@ struct CalendarView: View {
                             let list = days[When.iso(d)] ?? []
                             let j = store.jewish[When.iso(d)] ?? []
                             let light = j.first { $0.kind == .candles } ?? j.first { $0.kind == .havdalah }
+                            let slot = lead + i
+                            // Ripples from the top left corner to the bottom right.
+                            Materialize(trigger: month, delay: Double(slot / 7 + slot % 7) * 0.028, seed: slot + 1,
+                                        color: d == picked ? Brand.aqua : d == today ? Brand.orange.opacity(0.7) : .white.opacity(0.22)) {
                             DayCell(number: i + 1, events: list.count, mine: list.contains(where: store.isGoing),
                                     time: light?.time?.replacingOccurrences(of: " AM", with: "").replacingOccurrences(of: " PM", with: ""),
                                     timeLabel: light.map { "\($0.title) \($0.time ?? "")" },
                                     holiday: j.contains { $0.kind == .holiday },
                                     isToday: d == today, picked: d == picked, past: d < today) {
                                 withAnimation(.snappy(duration: 0.2)) { picked = d }
+                            }
                             }
                         }
                     }
