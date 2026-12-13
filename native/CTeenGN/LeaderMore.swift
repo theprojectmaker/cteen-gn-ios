@@ -275,12 +275,14 @@ private struct PhotoRow: View {
     let photo: J
     let changed: (String) -> Void
     @State private var image: UIImage?
+    @State private var gone: Set<String> = []
     @State private var busy = false
     @State private var problem: String?
 
     var body: some View {
         let status = photo["status"] as? String ?? ""
         let key = photo["key"] as? String ?? ""
+        VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .top, spacing: 12) {
             Group {
                 if let image { Image(uiImage: image).resizable().scaledToFill() } else { Brand.night.overlay { ProgressView().tint(.white.opacity(0.4)) } }
@@ -300,8 +302,26 @@ private struct PhotoRow: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(10).background(Brand.panel).clipShape(RoundedRectangle(cornerRadius: 6))
+        .padding(10)
+        comments(key)
+        }
+        .background(Brand.panel).clipShape(RoundedRectangle(cornerRadius: 6))
         .task(id: key) { await loadImage(key) }
+    }
+
+    @ViewBuilder private func comments(_ key: String) -> some View {
+        let list = (photo["comments"] as? [J] ?? []).filter { !gone.contains($0["at"] as? String ?? "") }
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(Array(list.enumerated()), id: \.offset) { _, c in
+                    CommentLine(comment: c) {
+                        _ = try await Leader.shared.call("POST", "admin/comment-delete", ["key": key, "at": c["at"] as? String ?? ""])
+                        gone.insert(c["at"] as? String ?? "")
+                    }
+                }
+            }
+            .padding(.horizontal, 10).padding(.bottom, 8).padding(.leading, 16)
+        }
     }
 
     private var dayLine: String {
@@ -399,13 +419,13 @@ struct CommentAlertsRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Image(systemName: on ? "bell.and.waves.left.and.right.fill" : "bubble.left.and.text.bubble.right.fill")
-                    .font(.system(size: 17, weight: .bold)).foregroundStyle(Brand.ink)
-                    .frame(width: 42, height: 42).background(on ? Brand.aqua : Brand.orange)
+            HStack(spacing: 14) {
+                Image(systemName: on ? "bell.and.waves.left.and.right.fill" : "bell.fill")
+                    .font(.system(size: 18, weight: .bold)).foregroundStyle(Brand.ink)
+                    .frame(width: 42, height: 42).background(Brand.aqua)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(on ? "COMMENT ALERTS ARE ON" : "GET COMMENT ALERTS").font(blockFont(20)).foregroundStyle(.white)
-                    Text(on ? "This phone hears about every new comment." : "A notification on this phone for each new comment.")
+                    Text("COMMENT ALERTS").font(blockFont(20)).foregroundStyle(.white)
+                    Text(on ? "On. This phone hears about every new comment." : "A notification on this phone for each new comment")
                         .font(.footnote).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -435,6 +455,205 @@ struct CommentAlertsRow: View {
                 problem = "Notifications are off for CTeen GN. Turn them on in iPhone Settings first."
             }
             busy = false
+        }
+    }
+}
+
+// MARK: - Chapter info cards
+
+/// The cards on the Chapter tab: where we meet, who we are, and so on.
+struct InfoList: View {
+    var body: some View {
+        let items = Leader.shared.list("info")
+        LPage(title: "Chapter info") {
+            LNote("The cards on the Chapter tab. Tap one to change it.")
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                NavigationLink { InfoEditor(item: item) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: InfoEditor.symbol(item["icon"] as? String)).font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(Brand.aqua).frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item["title"] as? String ?? "").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                            Text(item["body"] as? String ?? "").font(.caption).foregroundStyle(.white.opacity(0.5)).lineLimit(2)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .black)).foregroundStyle(.white.opacity(0.3))
+                    }
+                    .padding(12).background(Brand.panel)
+                }
+                .buttonStyle(PressStyle())
+            }
+            NavigationLink { InfoEditor(item: [:]) } label: {
+                Text("ADD A CARD").font(blockFont(18)).foregroundStyle(Brand.aqua)
+                    .frame(maxWidth: .infinity).frame(height: 48)
+                    .overlay(Rectangle().strokeBorder(Brand.aqua.opacity(0.6), lineWidth: 2))
+            }
+            .buttonStyle(PressStyle())
+        }
+    }
+}
+
+private struct InfoEditor: View {
+    let item: J
+    @Environment(\.dismiss) private var dismiss
+    @State private var c: J = [:]
+    @State private var icon = "info"
+    @State private var busy = false
+    @State private var problem: String?
+    @State private var asking = false
+
+    static let icons: [(title: String, value: String)] = [
+        ("Info", "info"), ("Place", "pin"), ("People", "users"), ("World", "globe"), ("Food", "food"),
+        ("School", "cap"), ("Learning", "book"), ("Heart", "heart"), ("Star", "star"), ("Calendar", "calendar"),
+    ]
+    static func symbol(_ icon: String?) -> String {
+        switch icon ?? "" {
+        case "pin": "mappin.and.ellipse"
+        case "users": "person.2.fill"
+        case "globe": "globe"
+        case "food": "fork.knife"
+        case "cap": "graduationcap.fill"
+        case "book": "book.fill"
+        case "heart": "heart.fill"
+        case "star": "star.fill"
+        case "calendar": "calendar"
+        default: "info.circle.fill"
+        }
+    }
+
+    var body: some View {
+        let isNew = (item["id"] as? String ?? "").isEmpty
+        LPage(title: isNew ? "New card" : "Card") {
+            LChips(label: "Icon", options: Self.icons, value: $icon)
+            LField(label: "Title", text: $c.str("title"), limit: 60)
+            LField(label: "Text", text: $c.str("body"), limit: 600, tall: true)
+            LProblem(text: problem)
+            LSend(title: "Save", busy: busy, off: (c["title"] as? String ?? "").trimmingCharacters(in: .whitespaces).count < 2) { save() }
+            if !isNew {
+                Button { asking = true } label: {
+                    Text("REMOVE THIS CARD").font(blockFont(16)).foregroundStyle(Brand.orange)
+                        .frame(maxWidth: .infinity).frame(height: 44)
+                }
+                .buttonStyle(PressStyle())
+                .confirmationDialog("Remove this card from the Chapter tab?", isPresented: $asking, titleVisibility: .visible) {
+                    Button("Remove", role: .destructive) { remove() }
+                }
+            }
+        }
+        .onAppear {
+            guard c.isEmpty else { return }
+            c = item
+            if (c["id"] as? String ?? "").isEmpty { c["id"] = Leader.newId("i") }
+            icon = item["icon"] as? String ?? "info"
+        }
+    }
+
+    private func save() {
+        busy = true; problem = nil
+        var next = c
+        next["icon"] = icon
+        Task {
+            if let p = await Leader.shared.put("info", next) { problem = p } else {
+                Leader.shared.flash = "Chapter info saved."
+                dismiss()
+            }
+            busy = false
+        }
+    }
+
+    private func remove() {
+        busy = true; problem = nil
+        Task {
+            if let p = await Leader.shared.remove("info", id: c["id"] as? String ?? "") { problem = p } else {
+                Leader.shared.flash = "Card removed."
+                dismiss()
+            }
+            busy = false
+        }
+    }
+}
+
+// MARK: - Comments on Feed posts
+
+/// Every Feed post that has comments, newest first, with a way to remove one.
+struct CommentReview: View {
+    @State private var rows: [(post: J, comments: [J])] = []
+    @State private var loading = false
+    @State private var problem: String?
+
+    var body: some View {
+        LPage(title: "Feed comments") {
+            LNote("Comments teens wrote on Feed posts. Remove anything that shouldn't be there. Photo comments are under Challenge photos.")
+            LProblem(text: problem)
+            if loading && rows.isEmpty { ProgressView().tint(Brand.aqua).frame(maxWidth: .infinity).padding(.top, 20) }
+            else if rows.isEmpty, problem == nil { LNote("No comments yet.") }
+            ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text((row.post["title"] as? String ?? "Post").uppercased()).font(blockFont(18)).foregroundStyle(.white).lineLimit(2)
+                    ForEach(Array(row.comments.enumerated()), id: \.offset) { _, c in
+                        CommentLine(comment: c) {
+                            try await Leader.shared.call("POST", "admin/post-comment-delete", ["post": row.post["id"] as? String ?? "", "at": c["at"] as? String ?? ""])
+                            rows[i].comments.removeAll { $0["at"] as? String == c["at"] as? String }
+                        }
+                    }
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Brand.panel)
+            }
+        }
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        loading = true; problem = nil
+        let posts = Leader.shared.list("posts")
+        var out: [(post: J, comments: [J])] = []
+        if Leader.demo { rows = []; loading = false; return }
+        for p in posts.prefix(40) {
+            guard let id = p["id"] as? String,
+                  let url = Optional(Store.api.appendingPathComponent("posts/\(id)/comments")),
+                  let (data, _) = try? await URLSession.shared.data(from: url),
+                  let j = try? JSONSerialization.jsonObject(with: data) as? J,
+                  let list = j["comments"] as? [J], !list.isEmpty else { continue }
+            out.append((p, list.reversed()))
+        }
+        rows = out.sorted { ($0.comments.first?["at"] as? String ?? "") > ($1.comments.first?["at"] as? String ?? "") }
+        loading = false
+    }
+}
+
+/// One comment with a Remove button that asks first.
+struct CommentLine: View {
+    let comment: J
+    let remove: () async throws -> Void
+    @State private var asking = false
+    @State private var busy = false
+    @State private var problem: String?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(comment["name"] as? String ?? "Someone").font(.caption.weight(.bold)).foregroundStyle(Brand.aqua)
+                Text(comment["text"] as? String ?? "").font(.footnote).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                if let problem { Text(problem).font(.caption.weight(.semibold)).foregroundStyle(Brand.orange) }
+            }
+            Spacer(minLength: 0)
+            Button { asking = true } label: {
+                Image(systemName: busy ? "hourglass" : "trash").font(.system(size: 13, weight: .bold)).foregroundStyle(Brand.orange)
+                    .frame(width: 34, height: 34)
+            }
+            .buttonStyle(PressStyle())
+            .disabled(busy)
+            .accessibilityLabel("Remove comment")
+            .confirmationDialog("Remove this comment?", isPresented: $asking, titleVisibility: .visible) {
+                Button("Remove", role: .destructive) {
+                    busy = true; problem = nil
+                    Task {
+                        do { try await remove() } catch let e as LeaderError { problem = e.message } catch { problem = "Try again." }
+                        busy = false
+                    }
+                }
+            }
         }
     }
 }

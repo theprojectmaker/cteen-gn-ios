@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-13, Solomon (Mac, branch `mac`): native leader panel adds Chapter info (edit, add and remove the Chapter tab cards), Feed comments (read and remove comments on posts), and remove buttons on challenge photo comments. Events tile now says how many are coming up. Uses existing server routes, no deploy needed. Build 1.2.0 (203).
+
 - 2026-12-13, Solomon (Mac, branch `mac`): native app. Swipe invitations off Home. Doubled notifications fixed in the app (it reuses the first app's Expo installation id, so a phone keeps one push token). Leader panel: minyan times (paste a schedule, AI fills it), challenges on/off and text, challenge photo review, AI writing for new posts and events, comment alerts, and "Hey {name}," on notifications with a lock-screen preview. Dark-blue launch screen. **Server change waiting for Solomon to deploy** (`server/functions/api/[[path]].js`): push/register stores the first name (KV `pushname`), pushAll fills `{name}` per phone, the invitation notification says "Hey {name}", and admin/check returns `features: ["names"]`. The panel only offers names once that is deployed. Uploaded to TestFlight as 1.2.0 (202).
 
 - 2026-12-13, Solomon (Mac): the native SwiftUI rebuild (`native/`, branch `mac`) was uploaded to TestFlight from the Mac as version 1.2.0 (build 200), under the same app ID as the Expo app, so it replaces it for testers. It needs iOS 26. On first launch it reads the Expo app's saved data (AsyncStorage `cteengn.v3`) so profiles, accounts, sign-ups and challenges carry over; that was tested on a made-up copy only, not on a real phone. Heads-up: Expo builds from `main` are still 1.1.0, lower than 1.2.0, and OTA updates do not reach the rebuild. `main` was not changed.

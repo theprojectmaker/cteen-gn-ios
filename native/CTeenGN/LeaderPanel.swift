@@ -178,15 +178,17 @@ struct LeaderPanel: View {
                     tile("Personal invitations", "envelope.fill", "\(leader.list("invites").count) sent. Each teen answers yes or no") { InviteList() }
                 }
                 group("What's in the app") {
-                    tile("Events and calendar", "calendar", "\(leader.list("events").count) events") { ItemList(kind: .events) }
+                    tile("Events and calendar", "calendar", eventsLine) { ItemList(kind: .events) }
                     tile("Feed", "newspaper.fill", "\(leader.list("posts").count) posts") { ItemList(kind: .posts) }
                     tile("Minyan times", "clock.fill", "On the Chapter tab. Paste a schedule to fill them in") { MinyanEditor() }
+                    tile("Chapter info", "info.circle.fill", "\(leader.list("info").count) cards on the Chapter tab") { InfoList() }
                     tile("Challenges", "trophy.fill", challengeLine) { ChallengeList() }
                     tile("Challenge photos", "photo.on.rectangle.angled", "Check or hide this week's check-ins") { PhotoReview() }
                 }
                 group("People") {
                     tile("Sign-up lists", "list.bullet.clipboard.fill", "Who is coming to each event") { SignupsView() }
                     tile("Questions", "questionmark.bubble.fill", "What teens asked the rabbi") { InboxView() }
+                    tile("Feed comments", "text.bubble.fill", "Read and remove comments on posts") { CommentReview() }
                     tile("Everyone in the app", "person.3.fill", leader.owner ? "And who is a leader" : "Who signed up") { PeopleView() }
                     CommentAlertsRow()
                 }
@@ -213,6 +215,13 @@ struct LeaderPanel: View {
         let a = leader.doc["alert"] as? J ?? [:]
         if a["on"] as? Bool == true, let t = a["title"] as? String, !t.isEmpty { return "Up now: \(t)" }
         return "A strip at the top of Home, for right now"
+    }
+
+    private var eventsLine: String {
+        let today = When.iso(Date())
+        let all = leader.list("events")
+        let coming = all.filter { ($0["end"] as? String ?? $0["start"] as? String ?? "") >= today }.count
+        return all.isEmpty ? "None yet. Add one" : "\(coming) coming up, \(all.count) in all"
     }
 
     private var challengeLine: String {
