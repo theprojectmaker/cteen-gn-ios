@@ -37,6 +37,34 @@ struct CalendarView: View {
     @State private var month = CalendarView.monthStart(.now)
     @State private var picked = When.startOfToday()
     @State private var openEvent: Occurrence?
+    /// The blue tile's flight: where it was, where it is going, and how far along (0 to 1).
+    @State private var swarmFrom = 0
+    @State private var swarmTo: Int?
+    @State private var swarm: Double = 1
+    /// The squares have (nearly) arrived, so the day under them can switch to dark text.
+    @State private var landed = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// A day's place in its month's grid, counted left to right, top to bottom.
+    private static func slot(_ d: Date) -> Int {
+        When.cal.component(.weekday, from: monthStart(d)) - 1 + When.dayNumber(d) - 1
+    }
+
+    private func fly(from old: Int, to slot: Int) {
+        var still = Transaction(); still.disablesAnimations = true
+        withTransaction(still) { swarmFrom = old; swarmTo = slot; swarm = reduceMotion ? 1 : 0 }
+        guard !reduceMotion, old != slot else { swarm = 1; landed = true; return }
+        withTransaction(still) { landed = false }
+        var seconds = 0.55
+        #if DEBUG
+        // `-slowPixels` at launch stretches it out so it can be looked at.
+        if ProcessInfo.processInfo.arguments.contains("-slowPixels") { seconds = 8 }
+        #endif
+        DispatchQueue.main.async { withAnimation(.easeInOut(duration: seconds)) { swarm = 1 } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds * 0.72) {
+            if swarmTo == slot { withAnimation(.easeOut(duration: 0.12)) { landed = true } }
+        }
+    }
 
     private static func monthStart(_ d: Date) -> Date {
         When.cal.date(from: When.cal.dateComponents([.year, .month], from: d))!
@@ -85,29 +113,27 @@ struct CalendarView: View {
                     }
                     .accessibilityHidden(true)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
+                        // (the blue tile under the picked day is drawn by PickSwarm, behind the whole grid)
                         ForEach(Array(0..<lead).map { -1 - $0 }, id: \.self) { _ in Color.clear.frame(height: DayCell.height) }
                         ForEach(0..<count, id: \.self) { i in
                             let d = When.cal.date(byAdding: .day, value: i, to: month)!
                             let list = days[When.iso(d)] ?? []
                             let j = store.jewish[When.iso(d)] ?? []
                             let light = j.first { $0.kind == .candles } ?? j.first { $0.kind == .havdalah }
-                            let slot = lead + i
-                            // Ripples from the top left corner to the bottom right.
-                            Materialize(trigger: month, delay: Double(slot / 7 + slot % 7) * 0.028, seed: slot + 1,
-                                        color: d == picked ? Brand.aqua : d == today ? Brand.orange.opacity(0.7) : .white.opacity(0.22)) {
                             DayCell(number: i + 1, events: list.count, mine: list.contains(where: store.isGoing),
                                     time: light?.time?.replacingOccurrences(of: " AM", with: "").replacingOccurrences(of: " PM", with: ""),
                                     timeLabel: light.map { "\($0.title) \($0.time ?? "")" },
                                     holiday: j.contains { $0.kind == .holiday },
-                                    isToday: d == today, picked: d == picked, past: d < today) {
+                                    isToday: d == today, picked: d == picked && landed, past: d < today) {
                                 withAnimation(.snappy(duration: 0.2)) { picked = d }
-                            }
                             }
                         }
                     }
+                    .modifier(PickSwarm(progress: swarm, from: swarmFrom, to: swarmTo ?? Self.slot(picked)))
                 }
                 .padding(10)
                 .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
+                .onChange(of: picked) { old, new in fly(from: Self.slot(old), to: Self.slot(new)) }
                 .gesture(DragGesture(minimumDistance: 30).onEnded { g in
                     guard abs(g.translation.width) > abs(g.translation.height) * 1.5 else { return }
                     step(g.translation.width < 0 ? 1 : -1)
@@ -196,7 +222,6 @@ private struct DayCell: View {
                 .opacity(past && !picked ? 0.5 : 1)
             }
             .frame(maxWidth: .infinity).frame(height: Self.height)
-            .background(picked ? Brand.aqua : .clear)
             .overlay(alignment: .top) {
                 // A holiday: a thin orange rule over the day.
                 if holiday && !picked { Rectangle().fill(Brand.orange.opacity(past ? 0.4 : 1)).frame(height: 2).padding(.horizontal, 6) }
