@@ -182,7 +182,7 @@ struct HomeView: View {
         NavigationStack {
             GeometryReader { screen in
             ScrollView {
-                VStack(alignment: .leading, spacing: 40) {
+                VStack(alignment: .leading, spacing: 34) {
                     let events = Array(store.upcoming.prefix(3))
                     let alert = store.liveAlert
                     if let alert { AlertBanner(alert: alert).padding(.bottom, -28) }
@@ -195,8 +195,8 @@ struct HomeView: View {
                     }
                     if let sh = store.shabbat { shabbat(sh, L) }
                     goingOn(L)
+                    if !events.isEmpty { thisWeek }
                     if !store.latestPosts.isEmpty { fromRabbi(store.latestPosts) }
-                    if !store.weekly.isEmpty { everyWeek(store.weekly) }
                     signOff
                 }
                 .padding(.top, 4)
@@ -411,6 +411,22 @@ struct HomeView: View {
         if c != nil || store.showShareLight {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle("Going on now", color: Brand.aqua)
+                if let c, store.showShareLight {
+                    // Two things on: side by side, so neither takes a whole screen.
+                    HStack(alignment: .top, spacing: 10) {
+                        ChallengeTile(art: c.id == "tefillin" ? .tefillin : .menorah, color: Brand.aqua,
+                                      eyebrow: "Challenge", title: c.shortTitle,
+                                      line: c.prize.map { "Win a \($0.main.prefix(1).lowercased() + $0.main.dropFirst())" }
+                                          ?? "\(c.goal ?? 30) days in a row",
+                                      button: store.isJoined(c.id) ? "Check in" : "Join") { openChallenge = c }
+                        ChallengeTile(art: .menorah, color: Brand.orange,
+                                      eyebrow: "Chanukah contest", title: "Share the Light",
+                                      line: "Light, give menorahs, win prizes",
+                                      button: "Join") { openURL(Store.shareLightURL) }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, L.margin)
+                } else {
                 VStack(spacing: L.kind == .poster ? 0 : 12) {
                     if let c {
                         ChallengeBanner(art: c.id == "tefillin" ? .tefillin : .menorah, color: Brand.aqua,
@@ -427,6 +443,7 @@ struct HomeView: View {
                     }
                 }
                 .padding(.horizontal, L.margin)
+                }
             }
         }
     }
@@ -438,7 +455,7 @@ extension HomeView {
     /// The newest posts from the Feed, as a sideways row of photo cards.
     func fromRabbi(_ posts: [Post]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("From Rabbi Zevy", color: Brand.orange)
+            SectionHeader(title: "From Rabbi Zevy", color: Brand.orange) { store.goTo = .feed }
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 12) {
                     ForEach(posts) { p in
@@ -451,6 +468,14 @@ extension HomeView {
             .contentMargins(.horizontal, 20, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
+        }
+    }
+
+    /// The next seven days: tap a day to see what is on.
+    var thisWeek: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "This week", color: Brand.aqua, link: "Calendar") { store.goTo = .calendar }
+            WeekStrip { openEvent = $0 }
         }
     }
 

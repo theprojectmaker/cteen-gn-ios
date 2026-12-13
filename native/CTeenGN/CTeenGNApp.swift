@@ -58,6 +58,7 @@ struct RootTabs: View {
         .toasts(lift: StampTabBar.height - 2)
         .sheet(isPresented: $store.showAccount) { AccountSheet() }
         .onChange(of: tab) { _, t in if t == .feed { store.markFeedSeen() } }
+        .onChange(of: store.goTo) { _, t in if let t { tab = t; store.goTo = nil } }
     }
 }
 

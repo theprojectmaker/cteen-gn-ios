@@ -24,6 +24,8 @@ final class Store {
     var showAccount = false
     /// The confirmation on screen right now, if any.
     var toast: Toast?
+    /// Set to jump to another tab (a "See all" on Home).
+    var goTo: AppTab?
 
     func load() async {
         loading = true
