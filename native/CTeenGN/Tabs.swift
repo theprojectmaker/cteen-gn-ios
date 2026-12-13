@@ -108,6 +108,7 @@ struct EventsView: View {
                 EmptyState(loading: store.loading, failed: store.failed).frame(maxWidth: .infinity).padding(.top, 120)
             } else {
                 LazyVStack(alignment: .leading, spacing: 10) {
+                    InviteCards().padding(.horizontal, 20)
                     if let c = store.portalContest, c.live {
                         ContestCard(contest: c).padding(.horizontal, 20).padding(.bottom, 6)
                     }

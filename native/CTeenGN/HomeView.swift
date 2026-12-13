@@ -205,12 +205,15 @@ struct HomeView: View {
                     let events = Array(store.upcoming.prefix(3))
                     let alert = store.liveAlert
                     if let alert { AlertBanner(alert: alert).padding(.bottom, -28) }
+                    // Personal invitations come first: they are waiting for an answer.
+                    let invites = store.myInvites.count
+                    if invites > 0 { InviteCards().padding(.horizontal, 20).padding(.bottom, -28) }
                     if events.isEmpty {
                         EmptyState(loading: store.loading, failed: store.failed)
                             .frame(maxWidth: .infinity, minHeight: screen.size.height - 20)
                     } else {
                         // The opening screen: the next three events, one card filling the space between the bars.
-                        upNext(events, L, cardHeight: max(420, screen.size.height - 38 - StampTabBar.height - (alert == nil ? 0 : 84)))
+                        upNext(events, L, cardHeight: max(420, screen.size.height - 38 - StampTabBar.height - (alert == nil ? 0 : 84) - CGFloat(min(invites, 2)) * 116))
                     }
                     if let c = store.portalContest, c.live {
                         ContestCard(contest: c).padding(.horizontal, 20)

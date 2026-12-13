@@ -24,6 +24,8 @@ final class Store {
     var me = Me.load() { didSet { me.save() } }
     /// How many are going, per sign-up list.
     var goingCount: [String: Int] = [:]
+    /// The `-demoPopup` sample has been closed (debug only).
+    var popupDemoDone = false
     var showAccount = false
     /// The confirmation on screen right now, if any.
     var toast: Toast?
@@ -299,6 +301,10 @@ struct Me: Codable, Equatable {
     var gender: String?
     /// Signed in to the CTeen website inside the app.
     var portalIn: Bool?
+    /// The last leaders' pop-up this phone closed.
+    var seenPopup: String?
+    /// Answers to personal invitations: invitation id -> "yes" / "no".
+    var inviteAnswers: [String: String]?
 
     static let ages = [12, 13, 14, 15, 16, 17, 18]
     /// "10th grade · 15 · Boy"

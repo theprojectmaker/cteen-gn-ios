@@ -42,7 +42,7 @@ extension Store {
     private var creds: [String: Any] { ["id": me.accountId ?? "", "token": me.token ?? ""] }
 
     /// Makes the account the photo wall needs (first name and grade), once.
-    private func ensureAccount() async throws {
+    func ensureAccount() async throws {
         if me.accountId != nil, me.token != nil { return }
         let r = try await post("account", profileBody)
         guard let id = (r["account"] as? [String: Any])?["id"] as? String, let token = r["token"] as? String else {

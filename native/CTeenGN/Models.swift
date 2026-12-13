@@ -10,8 +10,10 @@ struct ChapterContent: Decodable {
     var minyan: Minyan?
     var info: [InfoItem] = []
     var alert: LiveAlert?
+    var popup: Popup?
+    var invites: [Invite] = []
 
-    enum CodingKeys: String, CodingKey { case events, challenges, posts, minyan, info, alert }
+    enum CodingKeys: String, CodingKey { case events, challenges, posts, minyan, info, alert, popup, invites }
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -22,6 +24,8 @@ struct ChapterContent: Decodable {
         minyan = try? c.decode(Minyan.self, forKey: .minyan)
         info = (try? c.decode([InfoItem].self, forKey: .info)) ?? []
         alert = try? c.decode(LiveAlert.self, forKey: .alert)
+        popup = try? c.decode(Popup.self, forKey: .popup)
+        invites = (try? c.decode([Invite].self, forKey: .invites)) ?? []
     }
 }
 
@@ -163,4 +167,39 @@ struct JewishItem: Hashable, Identifiable {
     /// "4:09 PM", when the line has a clock time.
     let time: String?
     var id: String { "\(title)|\(time ?? "")" }
+}
+
+/// Where a pop-up or a banner leads: an event, a challenge or a Feed post.
+struct Target: Decodable, Hashable {
+    var type: String?
+    var id: String?
+}
+
+/// The leaders' pop-up card, shown once per phone each time a leader saves a new one.
+struct Popup: Decodable, Hashable {
+    var on: Bool?
+    var id: String?
+    var title: String?
+    var body: String?
+    var button: String?
+    var image: String?
+    var more: String?
+    var target: Target?
+
+    var live: Bool { on == true && !((title ?? "").isEmpty && (image ?? "").isEmpty) }
+}
+
+/// A personal invitation from the rabbi ("{name}, come to ..."), answered with yes or no.
+struct Invite: Decodable, Identifiable, Hashable {
+    let id: String
+    var on: Bool?
+    var title: String
+    var message: String?
+    var details: String?
+    var eventId: String?
+    var image: String?
+    /// "all", "boys" or "girls"
+    var audience: String?
+    /// Last day it shows, "2026-12-20", or empty.
+    var until: String?
 }

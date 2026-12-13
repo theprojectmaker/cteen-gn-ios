@@ -51,6 +51,7 @@ struct RootTabs: View {
     @State private var tab: AppTab = .home
     @State private var noteEvent: Occurrence?
     @State private var noteChallenge: Challenge?
+    @State private var notePost: Post?
     @Environment(Store.self) private var store
     /// First launch: nobody has been through the welcome and there is no name yet.
     private var needsWelcome: Bool {
@@ -76,6 +77,19 @@ struct RootTabs: View {
         .sheet(isPresented: $store.showAccount) { AccountSheet() }
         .sheet(item: $noteEvent) { EventSheet(occ: $0) }
         .fullScreenCover(item: $noteChallenge) { ChallengeSheet(challenge: $0) }
+        .sheet(item: $notePost) { PostSheet(post: $0) }
+        .overlay {
+            if !needsWelcome {
+                PopupLayer { t in
+                    switch t.type {
+                    case "event": noteEvent = store.upcoming.first { $0.event.id == t.id }
+                    case "challenge": noteChallenge = store.content.challenges.first { $0.id == t.id }
+                    case "post": notePost = store.content.posts.first { $0.id == t.id }
+                    default: break
+                    }
+                }
+            }
+        }
         .fullScreenCover(isPresented: $store.showNotes) {
             NotesPage { go in
                 store.showNotes = false
