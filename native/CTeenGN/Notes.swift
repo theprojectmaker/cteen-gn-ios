@@ -74,6 +74,7 @@ struct NotesPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("NOTIFICATIONS").font(blockFont(40)).foregroundStyle(.white)
+                if !store.remindersOn { NotifyCard() }
                 if notes.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("YOU'RE ALL CAUGHT UP").font(blockFont(22)).foregroundStyle(.white)

@@ -158,23 +158,7 @@ struct TopBar: View {
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(c.title)
             }
-            Button { store.showNotes = true } label: {
-                Image(systemName: "bell.fill")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(Brand.panel)
-                    .overlay(alignment: .topTrailing) {
-                        let n = store.unseenNotes
-                        if n > 0 {
-                            Text("\(min(n, 9))").font(blockFont(12)).foregroundStyle(Brand.ink)
-                                .frame(width: 16, height: 16).background(Brand.orange, ignoresSafeAreaEdges: [])
-                                .offset(x: 5, y: -5)
-                        }
-                    }
-            }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel(store.unseenNotes > 0 ? "Notifications, \(store.unseenNotes) new" : "Notifications")
+            BellButton()
             Button { store.showAccount = true } label: {
                 Image(systemName: "person.fill")
                     .font(.system(size: 16, weight: .bold))
@@ -249,20 +233,6 @@ struct HomeView: View {
             EventSheet(occ: o)
         }
         .sheet(item: $openPost) { PostSheet(post: $0) }
-        .fullScreenCover(isPresented: Bindable(store).showNotes) {
-            NotesPage { go in
-                store.showNotes = false
-                // Let the page close before the next one opens.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                    switch go {
-                    case .feed: store.goTo = .feed
-                    case .event(let o): openEvent = o
-                    case .challenge(let c): openChallenge = c
-                    case .nothing: break
-                    }
-                }
-            }
-        }
         .fullScreenCover(item: $openChallenge) { ch in
             ChallengeSheet(challenge: ch)
         }

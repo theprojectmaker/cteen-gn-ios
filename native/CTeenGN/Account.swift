@@ -258,6 +258,11 @@ struct AccountSheet: View {
                     }
                 }
 
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionLabel("Notifications", Brand.aqua)
+                    NotifyCard()
+                }
+
                 VStack(alignment: .leading, spacing: 10) {
                     SectionLabel("Your data", .white.opacity(0.5))
                     Text("Your name and grade stay on this phone. They go to the chapter only on the sign-up lists you join.")

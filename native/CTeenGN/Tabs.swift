@@ -24,15 +24,18 @@ struct PageBar: View {
             Text(title.uppercased()).font(blockFont(34)).foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            Button { store.showAccount = true } label: {
-                Image(systemName: "person.fill")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Brand.ink)
-                    .frame(width: 36, height: 36)
-                    .background(Brand.aqua)
+            HStack(spacing: 8) {
+                BellButton()
+                Button { store.showAccount = true } label: {
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Brand.ink)
+                        .frame(width: 36, height: 36)
+                        .background(Brand.aqua)
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Account")
             }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel("Account")
         }
         .padding(.horizontal, 20)
         .padding(.top, 2)
@@ -288,16 +291,16 @@ struct ChapterView: View {
             if store.content.info.isEmpty && shabbat.isEmpty && weekday.isEmpty {
                 EmptyState(loading: store.loading, failed: store.failed).frame(maxWidth: .infinity).padding(.top, 120)
             } else {
-                VStack(alignment: .leading, spacing: 30) {
+                VStack(alignment: .leading, spacing: 34) {
                     hero(place)
                     if !shabbat.isEmpty || !weekday.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             SectionTitle("Minyan times", color: Brand.orange)
-                            VStack(alignment: .leading, spacing: 16) {
-                                if !shabbat.isEmpty { tiles("Shabbat", shabbat, Brand.orange) }
-                                if !weekday.isEmpty { tiles("Weekdays", weekday, Brand.aqua) }
+                            VStack(alignment: .leading, spacing: 10) {
+                                if !shabbat.isEmpty { table("Shabbat", shabbat, Brand.orange) }
+                                if !weekday.isEmpty { table("Weekdays", weekday, Brand.aqua) }
                                 if let n = m?.note, !n.isEmpty {
-                                    Text(n).font(.footnote).foregroundStyle(.white.opacity(0.55))
+                                    Text(n).font(.footnote).foregroundStyle(.white.opacity(0.55)).padding(.top, 2)
                                 }
                             }
                             .padding(.horizontal, 20)
@@ -306,11 +309,13 @@ struct ChapterView: View {
                     if !about.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             SectionTitle("About us", color: Brand.aqua)
-                            VStack(spacing: 10) {
+                            VStack(spacing: 0) {
                                 ForEach(Array(about.enumerated()), id: \.element.id) { i, item in
-                                    InfoCard(item: item, color: i % 2 == 0 ? Brand.aqua : Brand.orange)
+                                    if i > 0 { Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.leading, 14) }
+                                    InfoCard(item: item)
                                 }
                             }
+                            .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
                             .padding(.horizontal, 20)
                         }
                     }
@@ -319,34 +324,37 @@ struct ChapterView: View {
         }
     }
 
-    /// The chapter's name on an aqua block, with where it meets and a way to get there.
+    /// Who and where: the logo, the name, the address, and a way to get there.
     private func hero(_ place: InfoItem?) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("CTEEN").font(blockFont(64)).foregroundStyle(Brand.ink)
-            Text("GREAT NECK").font(blockFont(34)).foregroundStyle(Brand.ink).padding(.top, -14)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                if let logo = bundledImage("logo-mark") {
+                    Image(uiImage: logo).resizable().scaledToFit().frame(height: 64).accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: -2) {
+                    Text("CTEEN").font(blockFont(16)).foregroundStyle(Brand.aqua).kerning(1.5)
+                    Text("GREAT NECK").font(blockFont(34)).foregroundStyle(.white)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("CTeen Great Neck")
+            }
             if let place, let b = place.body, !b.isEmpty {
-                Text(b).font(.subheadline.weight(.medium)).foregroundStyle(Brand.ink.opacity(0.8))
+                Text(b).font(.subheadline).foregroundStyle(.white.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 10)
                 if let u = mapsURL(b) {
                     Button { openURL(u) } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "location.fill").font(.system(size: 13, weight: .bold))
                             Text("DIRECTIONS").font(blockFont(18))
                         }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16).frame(height: 44)
-                        .background(Brand.ink)
+                        .foregroundStyle(Brand.ink)
+                        .frame(maxWidth: .infinity).frame(height: 46)
+                        .background(Brand.aqua)
                     }
                     .buttonStyle(PressStyle())
-                    .padding(.top, 14)
                 }
             }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Brand.aqua)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
         .padding(.horizontal, 20)
     }
 
@@ -354,30 +362,26 @@ struct ChapterView: View {
         (list ?? []).compactMap { r in store.minyanTime(r.time).map { (r.label, $0) } }
     }
 
-    /// Times as a grid of tiles: the name small on top, the time big under it.
-    private func tiles(_ title: String, _ list: [(label: String, time: String)], _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(blockFont(17)).foregroundStyle(color)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                ForEach(Array(list.enumerated()), id: \.offset) { _, r in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(r.label).font(.footnote.weight(.medium)).foregroundStyle(.white.opacity(0.7))
-                            .lineLimit(2).multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        ForEach(r.time.components(separatedBy: "&").map { $0.trimmingCharacters(in: .whitespaces) }, id: \.self) { t in
-                            Text(t.uppercased()).font(blockFont(26).monospacedDigit()).foregroundStyle(.white)
-                                .lineLimit(1).minimumScaleFactor(0.6)
-                        }
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-                    .background(Brand.panel)
-                    .overlay(alignment: .top) { Rectangle().fill(color).frame(height: 3) }
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .accessibilityElement(children: .combine)
+    /// Times as a plain list: the name on the left, the time on the right.
+    private func table(_ title: String, _ list: [(label: String, time: String)], _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title.uppercased()).font(blockFont(15)).foregroundStyle(color)
+                .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 4)
+            ForEach(Array(list.enumerated()), id: \.offset) { i, r in
+                if i > 0 { Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.leading, 14) }
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(r.label).font(.body).foregroundStyle(.white.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Text(r.time.uppercased()).font(blockFont(20).monospacedDigit()).foregroundStyle(.white)
+                        .lineLimit(1).fixedSize()
                 }
+                .padding(.horizontal, 14).padding(.vertical, 12)
+                .accessibilityElement(children: .combine)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
@@ -397,9 +401,8 @@ private struct InfoCard: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Brand.ink)
-                .frame(width: 40, height: 40)
-                .background(color)
+                .foregroundStyle(color)
+                .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title.uppercased()).font(blockFont(20)).foregroundStyle(.white)
                 if let b = item.body, !b.isEmpty {
@@ -421,7 +424,6 @@ private struct InfoCard: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 6))
     }
 
     private var symbol: String {

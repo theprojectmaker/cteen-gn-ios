@@ -27,6 +27,9 @@ final class Store {
     /// Set to jump to another tab (a "See all" on Home).
     var goTo: AppTab?
     var showNotes = false
+    /// Whether iPhone lets the app send notifications. nil = never asked.
+    var notifyAllowed: Bool?
+    var welcomeDemoDone = false
 
     func load() async {
         loading = true
@@ -182,6 +185,8 @@ final class Store {
             _ = try await post("account/delete", body)
             var blank = Me.fresh()
             blank.seenPosts = me.seenPosts
+            blank.welcomed = true
+            blank.remindersOff = me.remindersOff
             me = blank
             await loadCounts()
             return nil
@@ -281,6 +286,10 @@ struct Me: Codable, Equatable {
     var joined: Set<String>?
     /// Notifications already looked at.
     var seenNotes: Set<String>?
+    /// The first-launch welcome has been seen.
+    var welcomed: Bool?
+    /// Reminders turned off in the app (iPhone may still allow them).
+    var remindersOff: Bool?
 
     static let grades = ["8", "9", "10", "11", "12"]
     private static let key = "cteengn.native.me"

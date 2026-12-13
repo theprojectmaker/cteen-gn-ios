@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 // CTeen GN, native version: five tabs in the Stamp look, event sign-up and an account page.
 
@@ -8,6 +9,7 @@ struct CTeenGNApp: App {
 
     init() {
         Fonts.registerFonts()
+        UNUserNotificationCenter.current().delegate = NotifyDelegate.shared
     }
 
     var body: some Scene {
@@ -44,7 +46,18 @@ enum AppTab: String, CaseIterable, Identifiable {
 /// TabView still keeps each tab alive (scroll position etc.); only its bar is hidden.
 struct RootTabs: View {
     @State private var tab: AppTab = .home
+    @State private var noteEvent: Occurrence?
+    @State private var noteChallenge: Challenge?
     @Environment(Store.self) private var store
+    /// First launch: nobody has been through the welcome and there is no name yet.
+    private var needsWelcome: Bool {
+        #if DEBUG
+        // `-welcome` at launch shows it again (for checking the look).
+        if ProcessInfo.processInfo.arguments.contains("-welcome") { return !store.welcomeDemoDone }
+        #endif
+        return store.me.welcomed != true && !store.me.hasProfile
+    }
+
     var body: some View {
         @Bindable var store = store
         TabView(selection: $tab) {
@@ -57,6 +70,28 @@ struct RootTabs: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { StampTabBar(tab: $tab) }
         .toasts(lift: StampTabBar.height - 2)
         .sheet(isPresented: $store.showAccount) { AccountSheet() }
+        .sheet(item: $noteEvent) { EventSheet(occ: $0) }
+        .fullScreenCover(item: $noteChallenge) { ChallengeSheet(challenge: $0) }
+        .fullScreenCover(isPresented: $store.showNotes) {
+            NotesPage { go in
+                store.showNotes = false
+                // Let the page close before the next one opens.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                    switch go {
+                    case .feed: tab = .feed
+                    case .event(let o): noteEvent = o
+                    case .challenge(let c): noteChallenge = c
+                    case .nothing: break
+                    }
+                }
+            }
+        }
+        .fullScreenCover(isPresented: Binding(get: { needsWelcome }, set: { _ in })) { WelcomeFlow() }
+        .task { await store.checkNotify() }
+        .task(id: store.remindersKey) { await store.scheduleReminders() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            Task { await store.checkNotify() }
+        }
         .onChange(of: tab) { _, t in if t == .feed { store.markFeedSeen() } }
         .onChange(of: store.goTo) { _, t in if let t { tab = t; store.goTo = nil } }
     }
