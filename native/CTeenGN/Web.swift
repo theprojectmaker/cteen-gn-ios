@@ -264,9 +264,7 @@ struct WebsiteCard: View {
         let inside = store.me.portalIn == true
         VStack(spacing: 0) {
             row("person.crop.circle", inside ? "My CTeen account" : "Sign in to CTeen",
-                inside ? "You're signed in on this phone" : "Sign in once. The app remembers you.", WebLink.portal)
-            line
-            row("globe.americas.fill", "International events", "Shabbatons, trips and summits", WebLink.portal)
+                inside ? "Events, trips and your profile. You're signed in." : "Events and trips. Sign in once, the app remembers you.", WebLink.portal)
             line
             row("clock.fill", "Service hours", "Log and see your hours", WebLink.service)
             line
