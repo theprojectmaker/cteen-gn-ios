@@ -326,7 +326,8 @@ struct Me: Codable, Equatable {
 
     static func load() -> Me {
         if let d = UserDefaults.standard.data(forKey: key), let m = try? JSONDecoder().decode(Me.self, from: d) { return m }
-        let m = fresh()
+        // First launch: carry over the profile from the first CTeen GN app if this phone had it.
+        let m = OldApp.me() ?? fresh()
         m.save()
         return m
     }

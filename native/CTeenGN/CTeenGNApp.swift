@@ -20,6 +20,9 @@ struct CTeenGNApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Brand.aqua)
                 .task { await store.load() }
+                #if DEBUG
+                .task { OldApp.selfTest() }
+                #endif
                 .task { await store.loadPortal() }
                 .task(id: store.me.accountId) { await Leader.shared.check(store.me) }
                 #if DEBUG
