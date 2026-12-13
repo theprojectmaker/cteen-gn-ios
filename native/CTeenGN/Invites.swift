@@ -69,6 +69,18 @@ extension Store {
         return nil
     }
 
+    /// The invitations shown at the top of Home: the open ones not swiped away.
+    var homeInvites: [Invite] {
+        let hidden = me.invitesHidden ?? []
+        return myInvites.filter { !hidden.contains($0.id) }
+    }
+
+    func hideInvite(_ id: String) {
+        var h = me.invitesHidden ?? []
+        h.insert(id)
+        me.invitesHidden = h
+    }
+
     /// Invitations still waiting for an answer that the rabbi wants reminders for.
     var invitesToRemind: [Invite] {
         let answers = me.inviteAnswers ?? [:]
@@ -76,9 +88,17 @@ extension Store {
     }
 
     /// "{name}, come along" -> "Solomon, come along"
+    /// Puts the teen's first name in for {name}. With no name yet it is left out cleanly, the same way the server
+    /// does it for notifications ("Hey {name}, come" -> "Hey, come"; "{name}, are you coming?" -> "Are you coming?").
     func personal(_ text: String) -> String {
-        let first = me.name.trimmingCharacters(in: .whitespaces).split(separator: " ").first.map(String.init) ?? "friend"
-        return text.replacingOccurrences(of: "{name}", with: first, options: .caseInsensitive)
+        guard text.range(of: "{name}", options: .caseInsensitive) != nil else { return text }
+        let first = me.name.trimmingCharacters(in: .whitespaces).split(separator: " ").first.map(String.init) ?? ""
+        if !first.isEmpty { return text.replacingOccurrences(of: "{name}", with: first, options: .caseInsensitive) }
+        var t = text.replacingOccurrences(of: #"\s*\{name\}\s*"#, with: " ", options: [.regularExpression, .caseInsensitive])
+        t = t.replacingOccurrences(of: #"\s+([,!?.])"#, with: "$1", options: .regularExpression)
+        t = t.replacingOccurrences(of: #"^[\s,!?.]+"#, with: "", options: .regularExpression)
+        t = t.trimmingCharacters(in: .whitespaces)
+        return t.prefix(1).uppercased() + t.dropFirst()
     }
 }
 
@@ -117,10 +137,10 @@ struct PopupLayer: View {
                         VStack(spacing: 10) {
                             Stamp(text: "From Rabbi Zevy", color: Brand.orange, size: 14)
                             if let t = p.title, !t.isEmpty {
-                                Text(t.uppercased()).font(blockFont(30)).foregroundStyle(.white).multilineTextAlignment(.center)
+                                Text(store.personal(t).uppercased()).font(blockFont(30)).foregroundStyle(.white).multilineTextAlignment(.center)
                             }
                             if let b = p.body, !b.isEmpty {
-                                Text(b).font(.body).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
+                                Text(store.personal(b)).font(.body).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
                             }
                             if let m = p.more, !m.isEmpty {
                                 Text(m).font(.footnote).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
@@ -174,16 +194,57 @@ struct PopupLayer: View {
 
 /// One band per invitation waiting for you, on Home and at the top of Events. Nothing when there are none.
 struct InviteCards: View {
+    /// On Home a card can be swiped away; on the Events tab every open invitation stays.
+    var home = false
     @Environment(Store.self) private var store
     @State private var openInvite: Invite?
     var body: some View {
-        let list = store.myInvites
+        let list = home ? store.homeInvites : store.myInvites
         if !list.isEmpty {
             VStack(spacing: 8) {
-                ForEach(list) { v in InviteBand(invite: v) { openInvite = v } }
+                ForEach(list) { v in
+                    if home {
+                        InviteBand(invite: v) { openInvite = v }
+                            .modifier(SwipeAway { store.hideInvite(v.id) })
+                            .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .leading).combined(with: .opacity)))
+                    } else {
+                        InviteBand(invite: v) { openInvite = v }
+                    }
+                }
             }
             .sheet(item: $openInvite) { InviteSheet(invite: $0) }
         }
+    }
+}
+
+/// Drag a card sideways past a third of its width and it slides off; let go sooner and it springs back.
+struct SwipeAway: ViewModifier {
+    let gone: () -> Void
+    @State private var dx: CGFloat = 0
+    @State private var width: CGFloat = 300
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .offset(x: dx)
+            .opacity(1 - min(abs(dx) / width, 1) * 0.6)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 18)
+                    .onChanged { g in
+                        // Only sideways drags; a mostly vertical one is the page scrolling.
+                        if abs(g.translation.width) > abs(g.translation.height) { dx = g.translation.width }
+                    }
+                    .onEnded { g in
+                        let far = abs(dx) > width / 3 || abs(g.predictedEndTranslation.width) > width * 0.8
+                        if far, abs(g.translation.width) > abs(g.translation.height) {
+                            withAnimation(.easeOut(duration: 0.2)) { dx = dx < 0 ? -width * 1.2 : width * 1.2 }
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { withAnimation(.snappy) { gone() } }
+                        } else {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { dx = 0 }
+                        }
+                    }
+            )
+            .accessibilityAction(named: "Hide from Home") { withAnimation(.snappy) { gone() } }
     }
 }
 

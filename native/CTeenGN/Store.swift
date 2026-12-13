@@ -305,6 +305,8 @@ struct Me: Codable, Equatable {
     var seenPopup: String?
     /// Answers to personal invitations: invitation id -> "yes" / "no".
     var inviteAnswers: [String: String]?
+    /// Invitations swiped off Home (they stay on the Events tab until answered).
+    var invitesHidden: Set<String>?
 
     static let ages = [12, 13, 14, 15, 16, 17, 18]
     /// "10th grade · 15 · Boy"

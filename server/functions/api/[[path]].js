@@ -225,6 +225,7 @@ async function eraseEverything(env, keys, device) {
   if (device) {
     await rewrite('inbox', (rows) => rows.filter((q) => q.device !== device));
     await rewrite('push', (all) => { delete all[device]; return all; });
+    await rewrite('pushname', (all) => { delete all[device]; return all; });
     await rewrite('pushoff:photos', (all) => { delete all[device]; return all; });
   }
   await rewrite('pushwho', (who) => { Object.keys(who).forEach((d) => { if (mine(who[d]) || d === device) delete who[d]; }); return who; });
@@ -405,12 +406,26 @@ async function logBroadcast(env, kind, title, text, target) {
   await env.CTEEN.put('broadcasts', JSON.stringify(list.slice(0, 100)));
 }
 
+// "{name}" in a notification becomes that phone's first name; with no name known it is left out cleanly
+// ("Hey {name}, see you" -> "Hey, see you"; "{name}, are you coming?" -> "Are you coming?").
+function withName(text, name) {
+  if (!text || text.indexOf('{name}') < 0) return text;
+  if (name) return text.split('{name}').join(name);
+  const t = text.replace(/\s*\{name\}\s*/g, ' ').replace(/\s+([,!?.])/g, '$1').replace(/^[\s,!?.]+/, '').replace(/\s{2,}/g, ' ').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 async function pushAll(env, title, body, data, image, only) {
   // dedupe: one phone can hold the same token under two device keys. `only` (a Set of device keys) narrows the audience.
-  const tokens = [...new Set(Object.entries((await env.CTEEN.get('push', 'json')) || {}).filter(([d]) => !only || only.has(d)).map(([, t]) => t))];
+  const entries = Object.entries((await env.CTEEN.get('push', 'json')) || {}).filter(([d]) => !only || only.has(d));
+  const named = String(title).includes('{name}') || String(body).includes('{name}');
+  const names = named ? (await env.CTEEN.get('pushname', 'json')) || {} : {};
+  const byToken = new Map();
+  for (const [d, t] of entries) if (!byToken.has(t) || (names[d] && !byToken.get(t))) byToken.set(t, names[d] || '');
+  const tokens = [...byToken.keys()];
   let sent = 0;
   for (let i = 0; i < tokens.length; i += 100) {
-    const batch = tokens.slice(i, i + 100).map((to) => ({ to, title, body, sound: 'default', data: { ...(data || {}), image: image || undefined }, ...(image ? { richContent: { image }, mutableContent: true } : {}) }));
+    const batch = tokens.slice(i, i + 100).map((to) => ({ to, title: withName(title, byToken.get(to)), body: withName(body, byToken.get(to)), sound: 'default', data: { ...(data || {}), image: image || undefined }, ...(image ? { richContent: { image }, mutableContent: true } : {}) }));
     const res = await fetch('https://exp.host/--/api/v2/push/send', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(batch) }).catch(() => null);
     if (res && res.ok) sent += batch.length;
   }
@@ -953,6 +968,13 @@ export async function onRequest({ request, env, params, waitUntil }) {
       if (!all[device] && Object.keys(all).length >= 5000) return bad('Full.', 409);
       all[device] = token;
       await env.CTEEN.put('push', JSON.stringify(all));
+      // First name only (already on the sign-up lists), so "Hey {name}" in a notification reads right on this phone.
+      const first = clean(body.name, 30).split(' ')[0];
+      const names = (await env.CTEEN.get('pushname', 'json')) || {};
+      if ((names[device] || '') !== first) {
+        if (first) names[device] = first; else delete names[device];
+        await env.CTEEN.put('pushname', JSON.stringify(names));
+      }
       // Remember whose phone this is, so a challenge reminder can go only to people in that challenge.
       if (idOk(body.account)) {
         const who = (await env.CTEEN.get('pushwho', 'json')) || {};
@@ -977,7 +999,8 @@ export async function onRequest({ request, env, params, waitUntil }) {
     if (path.startsWith('admin/')) {
       const auth = await isLeader(request, env);
       if (!auth.ok) return bad(auth.msg, auth.status);
-      if (path === 'admin/check' && method === 'POST') return json({ ok: true, owner: !!auth.owner });
+      // features: what this server can do, so a newer app only offers what works ("names": {name} in notifications).
+      if (path === 'admin/check' && method === 'POST') return json({ ok: true, owner: !!auth.owner, features: ['names'] });
       const save = async (next) => {
         const text = JSON.stringify(next);
         if (text.length > 400000) return bad('Too much content.', 413);
@@ -1016,7 +1039,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
         if (next.popup && next.popup.on && next.popup.title && (!current.popup || current.popup.id !== next.popup.id)) await logBroadcast(env, 'popup', next.popup.title, next.popup.body, next.popup.target);
         const oldInv = new Set((current.invites || []).map((v) => v.id));
         for (const v of (next.invites || []).filter((x) => x.on && !oldInv.has(x.id)).slice(0, 2)) {
-          await pushAll(env, "You're invited: " + v.title, 'Rabbi Zevy sent you a personal invitation. Open CTeen GN to answer.', { target: { type: 'invite', id: v.id } }, v.image);
+          await pushAll(env, "You're invited: " + v.title, 'Hey {name}, Rabbi Zevy sent you a personal invitation. Open CTeen GN to answer.', { target: { type: 'invite', id: v.id } }, v.image);
           await logBroadcast(env, 'event', "You're invited: " + v.title, v.message.replace(/\{name\}/g, '').slice(0, 200), null);
         }
         return json(withManaged(next));

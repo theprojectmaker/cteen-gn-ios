@@ -134,10 +134,10 @@ struct NotesPage: View {
                             .padding(.horizontal, 5).background(Brand.orange)
                     }
                 }
-                Text(n.title.uppercased()).font(blockFont(20)).foregroundStyle(.white)
+                Text(store.personal(n.title).uppercased()).font(blockFont(20)).foregroundStyle(.white)
                     .lineLimit(2).multilineTextAlignment(.leading)
                 if !n.detail.isEmpty {
-                    Text(n.detail).font(.footnote).foregroundStyle(.white.opacity(0.65))
+                    Text(store.personal(n.detail)).font(.footnote).foregroundStyle(.white.opacity(0.65))
                         .lineLimit(2).multilineTextAlignment(.leading)
                 }
             }

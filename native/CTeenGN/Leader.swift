@@ -59,6 +59,8 @@ final class Leader {
     var isLeader = false
     /// The rabbi (signed in with the passcode), who can also choose the other leaders.
     var owner = false
+    /// The deployed server fills in {name} per phone (it says so in admin/check). Until then the option stays hidden.
+    var names = false
     /// The chapter's content exactly as the server holds it, so a save never drops a field this app doesn't know.
     var doc: J = [:]
     /// A line shown on the panel after something worked ("Sent to 42 phones").
@@ -78,12 +80,13 @@ final class Leader {
     /// Asks the server whether this phone is a leader's. Called at launch and when the account changes.
     func check(_ me: Me) async {
         if let id = me.accountId, let token = me.token { account = "\(id):\(token)" } else { account = nil }
-        if Self.demo { isLeader = true; owner = true; return }
+        if Self.demo { isLeader = true; owner = true; names = true; return }
         guard usesPasscode || account != nil else { isLeader = false; owner = false; return }
         do {
             let r = try await call("POST", "admin/check", [:])
             isLeader = true
             owner = r["owner"] as? Bool ?? false
+            names = (r["features"] as? [String])?.contains("names") ?? false
         } catch let e as LeaderError where e.status == 401 && usesPasscode {
             // The passcode was changed: forget it, so it is never tried again, and fall back to the account.
             LeaderVault.clear()
@@ -101,6 +104,7 @@ final class Leader {
             LeaderVault.save(code)
             isLeader = true
             owner = r["owner"] as? Bool ?? true
+            names = (r["features"] as? [String])?.contains("names") ?? false
             return nil
         } catch let e as LeaderError {
             return e.message

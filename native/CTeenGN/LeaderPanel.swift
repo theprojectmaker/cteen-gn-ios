@@ -523,10 +523,30 @@ private struct PushEditor: View {
     @State private var title = ""
     @State private var text = ""
     @State private var audience = "all"
+    @State private var greeting = "hey"
     @State private var eventId = ""
     @State private var busy = false
     @State private var ask = false
     @State private var problem: String?
+
+    /// What is sent: the greeting goes in front of the message; the server puts each teen's first name in for {name}.
+    private var sentText: String {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch Leader.shared.names ? greeting : "none" {
+        case "hey": return t.isEmpty ? "Hey {name}!" : "Hey {name}, " + lowerFirst(t)
+        case "name": return t.isEmpty ? "{name}!" : "{name}, " + lowerFirst(t)
+        default: return t
+        }
+    }
+
+    /// "Come tonight" -> "come tonight" after the greeting, but "I", names and days keep their capital.
+    private func lowerFirst(_ t: String) -> String {
+        guard let f = t.first, f.isUppercase, t.count > 1 else { return t }
+        let word = t.split(separator: " ").first.map(String.init) ?? t
+        let keep = ["I", "Rabbi", "Shabbat", "CTeen", "Chabad", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        if keep.contains(word) || word.hasPrefix("I'") || word.allSatisfy({ $0.isUppercase }) { return t }
+        return f.lowercased() + t.dropFirst()
+    }
 
     var body: some View {
         let challenges = Leader.shared.list("challenges").filter { $0["active"] as? Bool != false }
@@ -536,7 +556,11 @@ private struct PushEditor: View {
         LPage(title: "Notification") {
             LNote("A message that lands on the lock screen. Sent to everyone, it is also kept in each phone's inbox. Sent to one challenge's members, it reaches only them.")
             LField(label: "Title", text: $title, limit: 60)
-            LField(label: "Message", text: $text, limit: 160, tall: true)
+            LField(label: "Message", text: $text, limit: 140, tall: true)
+            if Leader.shared.names {
+                LChips(label: "Start with their name", options: [("Hey Maya,", "hey"), ("Maya,", "name"), ("No name", "none")], value: $greeting)
+            }
+            PushPreview(title: title, text: sentText.replacingOccurrences(of: "{name}", with: "Maya"), named: Leader.shared.names)
             LChips(label: "Who gets it", options: who, value: $audience)
             TargetPicker(eventId: $eventId)
             LProblem(text: problem)
@@ -552,7 +576,7 @@ private struct PushEditor: View {
         busy = true; problem = nil
         Task {
             do {
-                var body: J = ["title": title, "text": text, "target": TargetPicker.target(eventId)]
+                var body: J = ["title": title, "text": sentText, "target": TargetPicker.target(eventId)]
                 if audience != "all" { body["audience"] = audience }
                 let r = try await Leader.shared.call("POST", "admin/push", body)
                 let n = (r["push"] as? J)?["sent"] as? Int ?? 0
@@ -560,6 +584,40 @@ private struct PushEditor: View {
                 dismiss()
             } catch let e as LeaderError { problem = e.message } catch { problem = "Something went wrong. Try again." }
             busy = false
+        }
+    }
+}
+
+/// How the notification will look on a teen's lock screen ("Maya" stands in for each teen's first name).
+private struct PushPreview: View {
+    let title: String
+    let text: String
+    var named = true
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("PREVIEW").font(blockFont(15)).foregroundStyle(Brand.aqua)
+            HStack(alignment: .top, spacing: 10) {
+                Group {
+                    if let logo = bundledImage("logo-mark") { Image(uiImage: logo).resizable().scaledToFit().padding(4) } else { Brand.aqua }
+                }
+                .frame(width: 34, height: 34).background(Brand.night).clipShape(RoundedRectangle(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(title.isEmpty ? "Title" : title).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(title.isEmpty ? .white.opacity(0.4) : .white).lineLimit(1)
+                        Spacer()
+                        Text("now").font(.caption).foregroundStyle(.white.opacity(0.5))
+                    }
+                    Text(text.isEmpty ? "Message" : text).font(.subheadline)
+                        .foregroundStyle(text.isEmpty ? .white.opacity(0.4) : .white.opacity(0.85)).lineLimit(4)
+                }
+            }
+            .padding(12)
+            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+            if named {
+                Text("Each teen sees their own first name. Phones that haven't given a name get it without one.")
+                    .font(.caption).foregroundStyle(.white.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

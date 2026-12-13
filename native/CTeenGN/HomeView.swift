@@ -206,8 +206,8 @@ struct HomeView: View {
                     let alert = store.liveAlert
                     if let alert { AlertBanner(alert: alert).padding(.bottom, -28) }
                     // Personal invitations come first: they are waiting for an answer.
-                    let invites = store.myInvites.count
-                    if invites > 0 { InviteCards().padding(.horizontal, 20).padding(.bottom, -28) }
+                    let invites = store.homeInvites.count
+                    if invites > 0 { InviteCards(home: true).padding(.horizontal, 20).padding(.bottom, -28) }
                     if events.isEmpty {
                         EmptyState(loading: store.loading, failed: store.failed)
                             .frame(maxWidth: .infinity, minHeight: screen.size.height - 20)
@@ -466,15 +466,16 @@ extension HomeView {
 /// The rabbi's live banner: an orange block with his words.
 struct AlertBanner: View {
     let alert: LiveAlert
+    @Environment(Store.self) private var store
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: "megaphone.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(Brand.ink)
             VStack(alignment: .leading, spacing: 1) {
                 if let t = alert.title, !t.isEmpty {
-                    Text(t.uppercased()).font(blockFont(20)).foregroundStyle(Brand.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(store.personal(t).uppercased()).font(blockFont(20)).foregroundStyle(Brand.ink).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 if let t = alert.text, !t.isEmpty {
-                    Text(t).font(.subheadline.weight(.medium)).foregroundStyle(Brand.ink.opacity(0.85)).lineLimit(2)
+                    Text(store.personal(t)).font(.subheadline.weight(.medium)).foregroundStyle(Brand.ink.opacity(0.85)).lineLimit(2)
                 }
             }
             Spacer(minLength: 0)
