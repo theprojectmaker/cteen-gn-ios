@@ -31,7 +31,7 @@ extension Store {
         #if DEBUG
         // `-demoInvite` at launch adds a made-up one. Answering it stays on this phone.
         if ProcessInfo.processInfo.arguments.contains("-demoInvite") {
-            all.append(Invite(id: "demo", on: true, title: "Sample invitation", message: "{name}, this is what a personal invitation looks like.",
+            all.append(Invite(id: Invite.demoId, on: true, title: "Sample invitation", message: "{name}, this is what a personal invitation looks like.",
                               details: "Only shown with the demo switch.", eventId: upcoming.first?.event.id, image: nil, audience: "all", until: ""))
         }
         #endif
@@ -52,7 +52,7 @@ extension Store {
 
     /// Tells the rabbi yes or no. Nil when it worked.
     func answerInvite(_ v: Invite, _ answer: String) async -> String? {
-        if v.id != "demo" {
+        if v.id != Invite.demoId {
             guard me.hasProfile else { return "Add your first name and grade first (Account, top right)." }
             do {
                 try await ensureAccount()
@@ -67,6 +67,12 @@ extension Store {
         a[v.id] = answer
         me.inviteAnswers = a
         return nil
+    }
+
+    /// Invitations still waiting for an answer that the rabbi wants reminders for.
+    var invitesToRemind: [Invite] {
+        let answers = me.inviteAnswers ?? [:]
+        return myInvites.filter { $0.remind != false && answers[$0.id] == nil }
     }
 
     /// "{name}, come along" -> "Solomon, come along"

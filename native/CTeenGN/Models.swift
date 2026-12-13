@@ -202,4 +202,9 @@ struct Invite: Decodable, Identifiable, Hashable {
     var audience: String?
     /// Last day it shows, "2026-12-20", or empty.
     var until: String?
+    /// The rabbi asked for reminders until it is answered (on unless he turned it off).
+    var remind: Bool?
+
+    /// The made-up one `-demoInvite` shows. Its answers never leave the phone.
+    static let demoId = "sample"
 }

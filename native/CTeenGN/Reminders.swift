@@ -72,6 +72,22 @@ extension Store {
                                                       trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: true)))
             }
         }
+        // An invitation you haven't answered: 10 AM and 6 PM for the next week, until you say yes or no
+        // (answering redoes the reminders, which drops these) or it passes its last day.
+        let first = me.name.trimmingCharacters(in: .whitespaces).split(separator: " ").first.map(String.init) ?? ""
+        var nudges = 0
+        for v in invitesToRemind.prefix(3) {
+            for d in 0..<7 {
+                guard let day = When.cal.date(byAdding: .day, value: d, to: When.startOfToday(now)) else { continue }
+                if let u = v.until, !u.isEmpty, When.iso(day) > u { continue }
+                for hour in [10, 18] {
+                    guard nudges < 28, let t = When.cal.date(bySettingHour: hour, minute: 0, second: 0, of: day), t > now else { continue }
+                    at(t, "invite.\(v.id).\(d).\(hour)", first.isEmpty ? "Are you coming?" : "\(first), are you coming?",
+                       "Rabbi Zevy invited you to \(v.title). Open CTeen GN to answer.")
+                    nudges += 1
+                }
+            }
+        }
         for r in requests.prefix(60) { try? await center.add(r) }
         #if DEBUG
         // For checking: what is waiting, written to a file; `-demoNotify` at launch also sends one in a few seconds.
@@ -86,9 +102,9 @@ extension Store {
         #endif
     }
 
-    /// Changes whenever the reminders need redoing (a sign-up, a challenge joined, the switch).
+    /// Changes whenever the reminders need redoing (a sign-up, a challenge joined, an invitation answered, the switch).
     var remindersKey: String {
-        (mySignups.map(\.rsvpKey) + (me.joined ?? []).sorted() + [remindersOn ? "on" : "off"]).joined(separator: "|")
+        (mySignups.map(\.rsvpKey) + (me.joined ?? []).sorted() + invitesToRemind.map { "inv." + $0.id + ($0.until ?? "") } + [remindersOn ? "on" : "off", me.name]).joined(separator: "|")
     }
 }
 
@@ -107,7 +123,7 @@ struct NotifyCard: View {
             }
             Text(allowed == false
                  ? "Notifications are turned off for CTeen GN in iPhone Settings."
-                 : "A reminder the night before and an hour before events you signed up for, and a morning reminder for a challenge you joined.")
+                 : "A reminder the night before and an hour before events you signed up for, a morning reminder for a challenge you joined, and a nudge twice a day for an invitation you haven't answered.")
                 .font(.footnote).foregroundStyle(.white.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)
             Button {
