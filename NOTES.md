@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-13, Solomon (Mac): native 1.2.0 (203) **submitted to App Store review** (status Waiting for Review). Listing from docs/app-store-listing.md, screenshots in docs/screenshots, age rating 13+, privacy label published, free, all countries except China mainland (it needs a Security Assessment and AI-content filing). A US/Canada pre-order dated Dec 15, 2026 was already set up and left as is. Leader names in notifications still need the server deploy from the PC.
+
 - 2026-12-13, Solomon (Mac, branch `mac`): native leader panel adds Chapter info (edit, add and remove the Chapter tab cards), Feed comments (read and remove comments on posts), and remove buttons on challenge photo comments. Events tile now says how many are coming up. Uses existing server routes, no deploy needed. Build 1.2.0 (203).
 
 - 2026-12-13, Solomon (Mac, branch `mac`): native app. Swipe invitations off Home. Doubled notifications fixed in the app (it reuses the first app's Expo installation id, so a phone keeps one push token). Leader panel: minyan times (paste a schedule, AI fills it), challenges on/off and text, challenge photo review, AI writing for new posts and events, comment alerts, and "Hey {name}," on notifications with a lock-screen preview. Dark-blue launch screen. **Server change waiting for Solomon to deploy** (`server/functions/api/[[path]].js`): push/register stores the first name (KV `pushname`), pushAll fills `{name}` per phone, the invitation notification says "Hey {name}", and admin/check returns `features: ["names"]`. The panel only offers names once that is deployed. Uploaded to TestFlight as 1.2.0 (202).
