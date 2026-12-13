@@ -55,13 +55,13 @@ struct CalendarView: View {
         withTransaction(still) { swarmFrom = old; swarmTo = slot; swarm = reduceMotion ? 1 : 0 }
         guard !reduceMotion, old != slot else { swarm = 1; landed = true; return }
         withTransaction(still) { landed = false }
-        var seconds = 0.55
+        var seconds = 0.38
         #if DEBUG
         // `-slowPixels` at launch stretches it out so it can be looked at.
         if ProcessInfo.processInfo.arguments.contains("-slowPixels") { seconds = 8 }
         #endif
-        DispatchQueue.main.async { withAnimation(.easeInOut(duration: seconds)) { swarm = 1 } }
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds * 0.72) {
+        DispatchQueue.main.async { withAnimation(.linear(duration: seconds)) { swarm = 1 } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds * 0.66) {
             if swarmTo == slot { withAnimation(.easeOut(duration: 0.12)) { landed = true } }
         }
     }

@@ -36,23 +36,30 @@ struct PickSwarm: ViewModifier, Animatable {
                     r ^= r << 13; r ^= r >> 7; r ^= r << 17
                     return Double(r % 10_000) / 10_000
                 }
+                // Which way the tile is heading, so the squares on the leading side set off first
+                // and the rest follow in a wave instead of everything scattering at once.
+                let vx = b.midX - a.midX, vy = b.midY - a.midY
+                let len = max(1, (vx * vx + vy * vy).squareRoot())
+                let ux = vx / len, uy = vy / len
+                let reach = (abs(ux) * w + abs(uy) * rowHeight) / 2
                 for y in 0..<n {
                     for x in 0..<n {
-                        // Each square leaves at its own moment and wanders a little on the way.
-                        let wait = next() * 0.38
-                        let wx = (next() - 0.5) * w * 1.5
-                        let wy = (next() - 0.5) * rowHeight * 1.5
-                        let t = min(1, max(0, (progress - wait) / 0.62))
-                        let e = t * t * (3 - 2 * t)
-                        let air = sin(.pi * e)
                         let ox = (CGFloat(x) + 0.5) * pw, oy = (CGFloat(y) + 0.5) * ph
+                        let ahead = ((ox - w / 2) * ux + (oy - rowHeight / 2) * uy) / max(1, reach)   // -1 back … 1 front
+                        let wait = 0.11 * (1 - ahead) + next() * 0.06
+                        let wx = (next() - 0.5) * w * 0.55
+                        let wy = (next() - 0.5) * rowHeight * 0.55
+                        let t = min(1, max(0, (progress - wait) / 0.72))
+                        // Smootherstep: no jerk leaving or arriving.
+                        let e = t * t * t * (t * (t * 6 - 15) + 10)
+                        let air = sin(.pi * e)
                         let cx = a.minX + (b.minX - a.minX) * e + ox + wx * air
                         let cy = a.minY + (b.minY - a.minY) * e + oy + wy * air
-                        let s = 1 - 0.45 * air
+                        let s = 1 - 0.3 * air
                         // A touch of overlap at rest so the tile is solid, with gaps opening in flight.
                         let sw = (pw + 0.6) * s, sh = (ph + 0.6) * s
                         ctx.fill(Path(CGRect(x: cx - sw / 2, y: cy - sh / 2, width: sw, height: sh)),
-                                 with: .color(color.opacity(1 - 0.25 * air)))
+                                 with: .color(color.opacity(1 - 0.15 * air)))
                     }
                 }
             }
