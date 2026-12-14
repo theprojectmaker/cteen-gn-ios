@@ -12,6 +12,8 @@ Remove your line when it ships.
 
 ## Log
 
+- 2026-12-14, Solomon (Mac): Apple approved native 1.2.0 (203) and it was released (status Ready for Distribution): downloadable in 172 countries; US and Canada as a pre-order that installs on Dec 15, 2026.
+
 - 2026-12-13, Solomon (Mac): native 1.2.0 (203) **submitted to App Store review** (status Waiting for Review). Listing from docs/app-store-listing.md, screenshots in docs/screenshots, age rating 13+, privacy label published, free, all countries except China mainland (it needs a Security Assessment and AI-content filing). A US/Canada pre-order dated Dec 15, 2026 was already set up and left as is. Leader names in notifications still need the server deploy from the PC.
 
 - 2026-12-13, Solomon (Mac, branch `mac`): native leader panel adds Chapter info (edit, add and remove the Chapter tab cards), Feed comments (read and remove comments on posts), and remove buttons on challenge photo comments. Events tile now says how many are coming up. Uses existing server routes, no deploy needed. Build 1.2.0 (203).
